@@ -1777,16 +1777,22 @@ describe('StreamableHTTPServerTransport with resumability', () => {
 // Test stateless mode
 describe('StreamableHTTPServerTransport in stateless mode', () => {
   let server: Hono
-  let transport: StreamableHTTPTransport
+  let transports: StreamableHTTPTransport[]
 
-  beforeEach(async () => {
-    const result = await createTestServer({ sessionIdGenerator: undefined })
-    server = result.server
-    transport = result.transport
+  beforeEach(() => {
+    transports = []
+    // Without sessions, each request needs its own server and transport
+    server = new Hono().all(async (c) => {
+      const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+      const transport = new StreamableHTTPTransport()
+      transports.push(transport)
+      await mcpServer.connect(transport)
+      return transport.handleRequest(c)
+    })
   })
 
   afterEach(async () => {
-    await stopTestServer({ transport })
+    await Promise.all(transports.map((transport) => stopTestServer({ transport })))
   })
 
   it('should operate without session ID validation', async () => {
@@ -1843,32 +1849,38 @@ describe('StreamableHTTPServerTransport in stateless mode', () => {
     expect(response2.status).toBe(200)
   })
 
-  it('should reject second SSE stream even in stateless mode', async () => {
-    // Despite no session ID requirement, the transport still only allows
-    // one standalone SSE stream at a time
-
-    // Initialize the server first
-    await sendPostRequest(server, TEST_MESSAGES.initialize)
-
-    // Open first SSE stream
-    const stream1 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
+  it('should not handle a second request with the same transport', async () => {
+    const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+    const transport = new StreamableHTTPTransport()
+    transports.push(transport)
+    await mcpServer.connect(transport)
+    const shared = new Hono().all((c) => transport.handleRequest(c))
+    const onError = vitest.fn()
+    shared.onError((error, c) => {
+      onError(error.message)
+      return c.text('Internal Server Error', 500)
     })
-    expect(stream1.status).toBe(200)
 
-    // Open second SSE stream - should still be rejected, stateless mode still only allows one
-    const stream2 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
-    })
-    expect(stream2.status).toBe(409) // Conflict - only one stream allowed
+    const response1 = await sendPostRequest(shared, TEST_MESSAGES.initialize)
+    expect(response1.status).toBe(200)
+
+    const response2 = await sendPostRequest(shared, TEST_MESSAGES.toolsList)
+    expect(response2.status).toBe(500)
+    expect(onError).toHaveBeenCalledWith(
+      'Stateless transport cannot be reused across requests. Create a new transport per request.'
+    )
+  })
+
+  it('should handle many requests with the same transport when it has sessions', async () => {
+    const result = await createTestServer()
+    transports.push(result.transport)
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const sessionId = initResponse.headers.get('mcp-session-id') ?? ''
+
+    const response1 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    const response2 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    expect(response1.status).toBe(200)
+    expect(response2.status).toBe(200)
   })
 })
 
@@ -2410,6 +2422,17 @@ describe('StreamableHTTPServerTransport DNS rebinding protection', () => {
       expect(response1.status).toBe(403)
       const body1 = await response1.json()
       expect(body1.error.message).toBe('Invalid Origin header: http://evil.com')
+
+      // A transport without sessions handles one request, so use a new one
+      await stopTestServer({ transport })
+      const result2 = await createTestServerWithDnsProtection({
+        sessionIdGenerator: undefined,
+        allowedHosts: ['localhost'],
+        allowedOrigins: ['http://localhost:3001'],
+        enableDnsRebindingProtection: true,
+      })
+      server = result2.server
+      transport = result2.transport
 
       // Test with valid origin
       const response2 = await server.request('/', {
