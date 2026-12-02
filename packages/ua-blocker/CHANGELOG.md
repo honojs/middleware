@@ -1,5 +1,11 @@
 # @hono/ua-blocker
 
+## 0.1.52
+
+### Patch Changes
+
+- [#2288](https://github.com/honojs/middleware/pull/2288) [`726f0a4`](https://github.com/honojs/middleware/commit/726f0a4f95d33762a861ea93b3abedd95d2070e3) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
 ## 0.1.51
 
 ### Patch Changes
