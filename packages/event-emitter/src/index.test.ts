@@ -21,6 +21,39 @@ describe('Event Emitter Middleware', () => {
       expect(ee.emitAsync).toBeDefined()
     })
 
+    it('should not modify the initial handlers object when adding or removing handlers', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const initial = vi.fn()
+      const added = vi.fn()
+      const handlers = { test: [initial] }
+      const ee = createEmitter<EventPayloadMap>(handlers)
+
+      ee.on('test', added)
+      expect(handlers.test).toEqual([initial])
+
+      ee.off('test', initial)
+      expect(handlers.test).toEqual([initial])
+    })
+
+    it('should not share handlers between emitters created from the same handlers object', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const initial = vi.fn()
+      const onlyFirst = vi.fn()
+      const handlers = { test: [initial] }
+      const first = createEmitter<EventPayloadMap>(handlers)
+      const second = createEmitter<EventPayloadMap>(handlers)
+
+      first.on('test', onlyFirst)
+      second.emit({} as Context, 'test', 'payload')
+
+      expect(initial).toHaveBeenCalledTimes(1)
+      expect(onlyFirst).not.toHaveBeenCalled()
+    })
+
     it('should create an emitter without initial handlers', () => {
       const ee = createEmitter()
       expect(ee).toBeDefined()
