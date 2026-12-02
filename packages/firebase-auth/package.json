@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.5.1",
-    "firebase-tools": "^15.26.0",
+    "firebase-tools": "^15.37.0",
     "hono": "^4.11.5",
     "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
