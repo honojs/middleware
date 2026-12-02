@@ -40,11 +40,11 @@
   "homepage": "https://github.com/honojs/middleware",
   "peerDependencies": {
     "hono": ">=3.0.0",
-    "stytch": "^12.43.1"
+    "stytch": "^14.3.0"
   },
   "devDependencies": {
     "hono": "^4.11.5",
-    "stytch": "^12.43.1",
+    "stytch": "^14.3.0",
     "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.7"
