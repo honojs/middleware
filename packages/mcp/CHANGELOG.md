@@ -1,5 +1,11 @@
 # @hono/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- [#2291](https://github.com/honojs/middleware/pull/2291) [`c36fff8`](https://github.com/honojs/middleware/commit/c36fff88f4dd725a9706db0027f20437aad59330) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - `StreamableHTTPTransport` without `sessionIdGenerator` now handles only one request and throws an error on the second one. A shared transport without sessions could send a response to another client. Create a transport for each request, or set `sessionIdGenerator`.
+
 ## 0.3.6
 
 ### Patch Changes
