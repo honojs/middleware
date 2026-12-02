@@ -31,6 +31,7 @@ import { streamSSE } from './streaming'
 
 export class StreamableHTTPTransport implements Transport {
   #started = false
+  #hasHandledRequest = false
   #initialized = false
   #onSessionInitialized?: (sessionId: string) => void | Promise<void>
   #onSessionClosed?: (sessionId: string) => void | Promise<void>
@@ -134,6 +135,15 @@ export class StreamableHTTPTransport implements Transport {
    * Handles an incoming HTTP request, whether GET or POST
    */
   async handleRequest(ctx: Context, parsedBody?: unknown): Promise<Response | undefined> {
+    // Responses are routed by the JSON-RPC request ID, which the client chooses. Without sessions,
+    // nothing ties a request to one client, so a reused transport can mix up the responses.
+    if (!this.#sessionIdGenerator && this.#hasHandledRequest) {
+      throw new Error(
+        'Stateless transport cannot be reused across requests. Create a new transport per request.'
+      )
+    }
+    this.#hasHandledRequest = true
+
     // Validate request headers for DNS rebinding protection
     const validationError = this.#validateRequestHeaders(ctx)
     if (validationError) {
