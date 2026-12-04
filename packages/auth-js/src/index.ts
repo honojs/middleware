@@ -95,6 +95,11 @@ export async function getAuthUser(c: Context): Promise<AuthUser | null> {
     },
   })) as Response
 
+  // Forward cookies set by Auth.js (e.g. a session token refreshed in the jwt callback)
+  for (const cookie of response.headers.getSetCookie()) {
+    c.header('Set-Cookie', cookie, { append: true })
+  }
+
   const session = (await response.json()) as Session | null
 
   return session?.user ? authUser : null
