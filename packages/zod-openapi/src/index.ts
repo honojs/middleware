@@ -39,6 +39,7 @@ import type {
 } from 'hono/utils/http-status'
 import type { JSONParsed, RemoveBlankRecord } from 'hono/utils/types'
 import { mergePath } from 'hono/utils/url'
+import type { InferInput } from 'hono/validator'
 import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
 import type { ZodType, ZodError } from 'zod'
@@ -99,8 +100,6 @@ type RequestPart<R extends RouteConfig, Part extends string> = Part extends keyo
   ? R['request'][Part]
   : {}
 
-type HasUndefined<T> = undefined extends T ? true : false
-
 type InputTypeBase<
   R extends RouteConfig,
   Part extends string,
@@ -110,10 +109,14 @@ type InputTypeBase<
     // (and re-deriving z.input) at every use site below.
     RequestPart<R, Part> extends infer Schema extends ZodType
     ? {
+        // Params, query, headers and cookies always arrive as strings, so a
+        // non-string schema input (e.g. `z.number()` or `z.coerce.number()`)
+        // is mapped to the type the client actually sends. Mirrors
+        // `@hono/zod-validator`.
         in: {
-          [K in Type]: HasUndefined<ValidationTargets[K]> extends true
-            ? { [K2 in keyof z.input<Schema>]?: z.input<Schema>[K2] }
-            : { [K2 in keyof z.input<Schema>]: z.input<Schema>[K2] }
+          [K in Type]: [z.input<Schema>] extends [ValidationTargets[K]]
+            ? z.input<Schema>
+            : InferInput<z.input<Schema>, K>
         }
         out: { [K in Type]: z.output<Schema> }
       }
