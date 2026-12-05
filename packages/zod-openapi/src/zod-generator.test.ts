@@ -1,8 +1,57 @@
+import { OpenApiGeneratorV3, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi'
+import { removeUriSchemePlugin } from '@hyperjump/browser'
+import '@hyperjump/json-schema/draft-04'
+import '@hyperjump/json-schema/openapi-3-1'
+import type { SchemaObject, Validator } from '@hyperjump/json-schema/openapi-3-2'
+import { registerSchema, validate } from '@hyperjump/json-schema/openapi-3-2'
 import { describe, expect, it } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
 import type { RouteConfig } from './index'
 import { OpenAPIHono, createRoute, z } from './index'
 
 const info = { title: 'API', version: '1.0.0' }
+
+// The official OpenAPI schemas, vendored unmodified from spec.openapis.org in test/openapi-schemas.
+// Retrieval over the network is turned off, so every reference resolves to a vendored file.
+removeUriSchemePlugin('http')
+removeUriSchemePlugin('https')
+const schemaDirectory = new URL('../test/openapi-schemas/', import.meta.url)
+for (const file of readdirSync(schemaDirectory)) {
+  if (file.endsWith('.json')) {
+    registerSchema(JSON.parse(readFileSync(new URL(file, schemaDirectory), 'utf8')) as SchemaObject)
+  }
+}
+
+const openAPISchemas = {
+  '3.0': await validate('https://spec.openapis.org/oas/3.0/schema/2024-10-18'),
+  '3.1': await validate('https://spec.openapis.org/oas/3.1/schema-base/2026-11-05'),
+  '3.2': await validate('https://spec.openapis.org/oas/3.2/schema-base/2026-11-12'),
+}
+
+type OpenAPIVersion = keyof typeof openAPISchemas
+type Json = Parameters<Validator>[0]
+
+// The instance locations the official schema reports, or undefined when the document is valid.
+function invalidLocations(document: unknown, version: OpenAPIVersion): string[] | undefined {
+  const output = openAPISchemas[version](document as Json, 'BASIC')
+  return output.valid ? undefined : (output.errors ?? []).map((error) => error.instanceLocation)
+}
+
+// Every document a test reads is also generated in each format the app can emit, and by the
+// default generator for the same definitions, and each one must pass the official schema.
+function expectValidDocuments(app: OpenAPIHono) {
+  const { definitions } = app.openAPIRegistry
+  const documents = [
+    ['3.0', app.getOpenAPIDocument({ openapi: '3.0.4', info })],
+    ['3.1', app.getOpenAPI31Document({ openapi: '3.1.2', info })],
+    ['3.2', app.getOpenAPI31Document({ openapi: '3.2.1', info })],
+    ['3.0', new OpenApiGeneratorV3(definitions).generateDocument({ openapi: '3.0.4', info })],
+    ['3.1', new OpenApiGeneratorV31(definitions).generateDocument({ openapi: '3.1.2', info })],
+  ] as const
+  documents.forEach(([version, document], index) => {
+    expect(invalidLocations(document, version), `document ${index} (${version})`).toBeUndefined()
+  })
+}
 
 function zodApp() {
   return new OpenAPIHono({ openAPIGenerator: 'zod' })
@@ -14,10 +63,12 @@ function register(app: OpenAPIHono, route: RouteConfig) {
 }
 
 function document31(app: OpenAPIHono): unknown {
+  expectValidDocuments(app)
   return app.getOpenAPI31Document({ openapi: '3.1.0', info })
 }
 
 function document30(app: OpenAPIHono): unknown {
+  expectValidDocuments(app)
   return app.getOpenAPIDocument({ openapi: '3.0.0', info })
 }
 
@@ -81,7 +132,9 @@ describe('openAPIGenerator option', () => {
     app.doc31('/doc', { openapi: '3.1.0', info })
     const res = await app.request('/doc')
     expect(res.status).toBe(200)
-    expect(responseSchema(await res.json(), '/kind', 'get')).toEqual({
+    const doc: unknown = await res.json()
+    expect(invalidLocations(doc, '3.1')).toBeUndefined()
+    expect(responseSchema(doc, '/kind', 'get')).toEqual({
       type: 'object',
       properties: { kind: { type: 'string', const: 'user' } },
       required: ['kind'],
@@ -613,9 +666,68 @@ describe('Generator options', () => {
       { openapi: '3.1.0', info },
       { unionPreferredType: 'oneOf', sortComponents: 'alphabetically' }
     )
+    expect(invalidLocations(doc, '3.1')).toBeUndefined()
     expect(Object.keys(pick(doc, 'components', 'schemas') as object)).toEqual(['Ant', 'Zebra'])
     expect(pick(responseSchema(doc, '/pets', 'get'), 'properties', 'pet')).toEqual({
       oneOf: [{ type: 'string' }, { type: 'number' }],
     })
+  })
+})
+
+describe('Official OpenAPI schemas', () => {
+  const app = zodApp()
+  register(app, {
+    method: 'get',
+    path: '/pets',
+    responses: { 200: jsonResponse(z.object({ name: z.string() }).openapi('Pet')) },
+  })
+  const documents: Record<OpenAPIVersion, unknown> = {
+    '3.0': app.getOpenAPIDocument({ openapi: '3.0.4', info }),
+    '3.1': app.getOpenAPI31Document({ openapi: '3.1.2', info }),
+    '3.2': app.getOpenAPI31Document({ openapi: '3.2.1', info }),
+  }
+
+  function withPetSchema(document: unknown, schema: unknown): unknown {
+    const copy = JSON.parse(JSON.stringify(document)) as {
+      components: { schemas: Record<string, unknown> }
+    }
+    copy.components.schemas['Pet'] = schema
+    return copy
+  }
+
+  it.each(['3.0', '3.1', '3.2'] as const)('rejects a %s document without info', (version) => {
+    expect(invalidLocations(documents[version], version)).toBeUndefined()
+    const { info: _info, ...withoutInfo } = documents[version] as { info: unknown }
+    expect(invalidLocations(withoutInfo, version)).toContain('#')
+  })
+
+  it.each(['3.1', '3.2'] as const)('checks Schema Objects in a %s document', (version) => {
+    expect(
+      invalidLocations(withPetSchema(documents[version], { type: 'strin' }), version)
+    ).toContain('#/components/schemas/Pet/type')
+  })
+
+  it('rejects OpenAPI 3.1 forms in a 3.0 document', () => {
+    expect(
+      invalidLocations(withPetSchema(documents['3.0'], { type: ['string', 'null'] }), '3.0')
+    ).toContain('#/components/schemas/Pet/type')
+    expect(invalidLocations(withPetSchema(documents['3.0'], { const: 'cat' }), '3.0')).toContain(
+      '#/components/schemas/Pet/const'
+    )
+  })
+
+  it('validates a QUERY route in a document labeled OpenAPI 3.2', () => {
+    const app = zodApp()
+    register(app, {
+      method: 'query',
+      path: '/search',
+      request: {
+        body: { content: { 'application/json': { schema: z.object({ text: z.string() }) } } },
+      },
+      responses: { 200: jsonResponse(z.array(z.string())) },
+    })
+    expect(
+      invalidLocations(app.getOpenAPI31Document({ openapi: '3.2.1', info }), '3.2')
+    ).toBeUndefined()
   })
 })
