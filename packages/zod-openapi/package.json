@@ -44,6 +44,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@hyperjump/browser": "^1.6.0",
+    "@hyperjump/json-schema": "^1.18.1",
     "hono": "^4.11.5",
     "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

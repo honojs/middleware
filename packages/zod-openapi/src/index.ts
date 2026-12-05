@@ -43,6 +43,7 @@ import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
 import type { ZodType, ZodError } from 'zod'
 import { z } from 'zod'
+import { generateZodDocument30, generateZodDocument31 } from './zod-generator'
 import { isZod } from './zod-typeguard'
 
 type MaybePromise<T> = Promise<T> | T
@@ -238,6 +239,11 @@ type ConvertPathType<T extends string> = T extends `${infer Start}/{${infer Para
 
 export type OpenAPIHonoOptions<E extends Env> = {
   defaultHook?: Hook<any, E, any, any>
+  /**
+   * How OpenAPI documents are generated. `'zod'` uses Zod's own `z.toJSONSchema()`.
+   * @default 'zod-to-openapi'
+   */
+  openAPIGenerator?: 'zod-to-openapi' | 'zod'
 }
 type HonoInit<E extends Env> = ConstructorParameters<typeof Hono>[0] & OpenAPIHonoOptions<E>
 
@@ -448,12 +454,14 @@ export class OpenAPIHono<
 > extends Hono<E, S, BasePath> {
   openAPIRegistry: OpenAPIRegistry
   defaultHook?: OpenAPIHonoOptions<E>['defaultHook']
+  #openAPIGenerator: NonNullable<OpenAPIHonoOptions<E>['openAPIGenerator']>
   #parentApp?: OpenAPIHono<any, any, any>
 
   constructor(init?: HonoInit<E>) {
     super(init)
     this.openAPIRegistry = new OpenAPIRegistry()
     this.defaultHook = init?.defaultHook
+    this.#openAPIGenerator = init?.openAPIGenerator ?? 'zod-to-openapi'
   }
 
   #resolveDefaultHook(): OpenAPIHonoOptions<any>['defaultHook'] {
@@ -683,8 +691,13 @@ export class OpenAPIHono<
     objectConfig: OpenAPIObjectConfig,
     generatorConfig?: OpenAPIGeneratorOptions
   ): OpenAPIObject => {
-    const generator = new OpenApiGeneratorV3(this.openAPIRegistry.definitions, generatorConfig)
-    const document = generator.generateDocument(objectConfig)
+    const document =
+      this.#openAPIGenerator === 'zod'
+        ? generateZodDocument30(this.openAPIRegistry.definitions, objectConfig, generatorConfig)
+        : new OpenApiGeneratorV3(
+            this.openAPIRegistry.definitions,
+            generatorConfig
+          ).generateDocument(objectConfig)
     // @ts-expect-error the _basePath is a private property
     return this._basePath ? addBasePathToDocument(document, this._basePath) : document
   }
@@ -693,8 +706,13 @@ export class OpenAPIHono<
     objectConfig: OpenAPIObjectConfig,
     generatorConfig?: OpenAPIGeneratorOptions
   ): OpenAPIV31bject => {
-    const generator = new OpenApiGeneratorV31(this.openAPIRegistry.definitions, generatorConfig)
-    const document = generator.generateDocument(objectConfig)
+    const document =
+      this.#openAPIGenerator === 'zod'
+        ? generateZodDocument31(this.openAPIRegistry.definitions, objectConfig, generatorConfig)
+        : new OpenApiGeneratorV31(
+            this.openAPIRegistry.definitions,
+            generatorConfig
+          ).generateDocument(objectConfig)
     // @ts-expect-error the _basePath is a private property
     return this._basePath ? addBasePathToDocument(document, this._basePath) : document
   }
@@ -824,6 +842,7 @@ export class OpenAPIHono<
     const cloned = super.basePath(path)
     const newApp = new OpenAPIHono<E, S, MergePath<BasePath, SubPath>>({
       defaultHook: this.defaultHook,
+      openAPIGenerator: this.#openAPIGenerator,
     })
     newApp.router = cloned.router
     newApp.routes = cloned.routes
