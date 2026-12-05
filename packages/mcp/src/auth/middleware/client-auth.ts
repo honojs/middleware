@@ -8,6 +8,7 @@ import {
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js'
 import type { MiddlewareHandler } from 'hono'
 import * as z from 'zod/v4'
+import { isJsonContentType } from '../helpers/utils.js'
 
 export type ClientAuthenticationMiddlewareOptions = {
   /**
@@ -37,7 +38,7 @@ export function authenticateClient({
     try {
       let body: any
 
-      if (c.req.header('Content-Type') === 'application/json') {
+      if (isJsonContentType(c.req.header('Content-Type'))) {
         body = await c.req.json()
       } else {
         body = await c.req.parseBody()

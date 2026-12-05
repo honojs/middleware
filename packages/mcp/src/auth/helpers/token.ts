@@ -10,6 +10,7 @@ import type { MiddlewareHandler } from 'hono'
 import { verifyChallenge } from 'pkce-challenge'
 import * as z from 'zod/v4'
 import type { ClientAuthenticationEnv } from '../middleware/client-auth'
+import { isJsonContentType } from './utils.js'
 
 const TokenRequestSchema = z.object({
   grant_type: z.string(),
@@ -37,7 +38,7 @@ export function tokenHandler(
     try {
       let body: any
 
-      if (c.req.header('Content-Type') === 'application/json') {
+      if (isJsonContentType(c.req.header('Content-Type'))) {
         body = await c.req.json()
       } else {
         body = await c.req.parseBody()
