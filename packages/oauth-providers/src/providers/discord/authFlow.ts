@@ -134,5 +134,34 @@ export class AuthFlow {
     if ('user' in response) {
       this.user = response.user
     }
+
+    // The /oauth2/@me response only contains a partial user object and
+    // never includes the email, even with the email scope. Fetch the
+    // full user from /users/@me to get it.
+    if (this.user && this.granted_scopes?.includes('email')) {
+      const userResponse = (await fetch('https://discord.com/api/users/@me', {
+        headers: {
+          authorization: `Bearer ${this.token?.token}`,
+        },
+      }).then((res) => res.json())) as DiscordUser | DiscordErrorResponse
+
+      if ('error_description' in userResponse) {
+        throw new HTTPException(400, { message: userResponse.error_description })
+      }
+      if ('error' in userResponse) {
+        throw new HTTPException(400, { message: userResponse.error })
+      }
+      if ('message' in userResponse && !('id' in userResponse)) {
+        throw new HTTPException(400, { message: userResponse.message })
+      }
+
+      if ('id' in userResponse) {
+        this.user = {
+          ...this.user,
+          email: userResponse.email,
+          verified: userResponse.verified,
+        }
+      }
+    }
   }
 }
