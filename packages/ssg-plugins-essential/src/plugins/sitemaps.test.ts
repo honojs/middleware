@@ -170,4 +170,24 @@ describe('Sitemap Plugin', () => {
     const expectedUrl = `<url><loc>https://example.com/${path.posix.join(normalizedDir, 'about')}</loc></url>`
     expect(sitemapContent).toContain(expectedUrl)
   })
+
+  it('should preserve full route name for *index routes such as /search-index', async () => {
+    const app = new Hono()
+    app.get('/', (c) => c.html('<h1>Home</h1>'))
+    app.get('/search-index', (c) => c.html('<h1>Search</h1>'))
+
+    await toSSG(app, mockFsModule, {
+      plugins: [sitemapPlugin({ baseUrl: 'https://example.com' })],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const expectedPath = path.join(DEFAULT_OUTPUT_DIR, 'sitemap.xml')
+    expect(writtenFiles[expectedPath]).toContain('<url><loc>https://example.com/</loc></url>')
+    expect(writtenFiles[expectedPath]).toContain(
+      '<url><loc>https://example.com/search-index</loc></url>'
+    )
+    expect(writtenFiles[expectedPath]).not.toContain(
+      '<url><loc>https://example.com/search-</loc></url>'
+    )
+  })
 })
