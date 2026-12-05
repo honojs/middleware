@@ -1,5 +1,5 @@
 import { html } from 'hono/html'
-import type { AfterGenerateHook, AfterResponseHook, BeforeRequestHook, SSGPlugin } from 'hono/ssg'
+import type { AfterGenerateHook, AfterResponseHook, SSGPlugin } from 'hono/ssg'
 import { DEFAULT_OUTPUT_DIR } from 'hono/ssg'
 import path from 'node:path'
 import { canonicalizeFilePath } from '../utils/canonicalizeFilePath'
@@ -12,6 +12,21 @@ const extractTitleFromHtml = (html: string): string => {
 const extractDescriptionFromHtml = (html: string): string | undefined => {
   const match = html.match(/<meta\s+name=["']description["']\s+content=["'](.*?)["']/i)
   return match ? match[1] : undefined
+}
+
+const normalizeRoutePath = (pathname: string): string => {
+  let routePath: string
+  try {
+    routePath = decodeURIComponent(pathname)
+  } catch {
+    routePath = pathname
+  }
+  if (routePath.endsWith('/index.html')) {
+    routePath = routePath.slice(0, -'index.html'.length) || '/'
+  } else if (routePath.endsWith('.html')) {
+    routePath = routePath.slice(0, -'.html'.length)
+  }
+  return routePath
 }
 
 type FeedType = 'rss2'
@@ -47,24 +62,24 @@ export type RssPluginOptions = {
  */
 
 export const rssPlugin = (options: RssPluginOptions): SSGPlugin => {
-  const feedItemMap: Record<string, FeedItem> = {}
-  const pendingPaths: string[] = []
+  const feedItemMap = new Map<string, FeedItem>()
+  const feedItems: FeedItem[] = []
   const canonicalize = options.canonicalize ?? true
-
-  const beforeRequestHook: BeforeRequestHook = async (request) => {
-    const url = new URL(request.url)
-    pendingPaths.push(url.pathname)
-    return request
-  }
 
   const afterResponseHook: AfterResponseHook = async (response) => {
     const contentType = response.headers.get('Content-Type') ?? ''
-    if (contentType.includes('text/html')) {
+    if (contentType.toLowerCase().includes('text/html')) {
       const html = await response.text()
-      const title = extractTitleFromHtml(html)
-      const description = extractDescriptionFromHtml(html)
-      const path = pendingPaths.shift() ?? ''
-      feedItemMap[path] = { title, description }
+      const item: FeedItem = {
+        title: extractTitleFromHtml(html),
+        description: extractDescriptionFromHtml(html),
+      }
+      if (response.url) {
+        const pathname = new URL(response.url).pathname
+        feedItemMap.set(normalizeRoutePath(pathname), item)
+      } else {
+        feedItems.push(item)
+      }
       return new Response(html, response)
     }
     return response
@@ -79,6 +94,7 @@ export const rssPlugin = (options: RssPluginOptions): SSGPlugin => {
       : `${options.baseUrl}/`
     const feedLink = `${normalizedBaseURL}${fileName}`
 
+    let fallbackIndex = 0
     const items = result.files
       .filter((file) => file.endsWith('.html'))
       .map((file) => {
@@ -88,13 +104,16 @@ export const rssPlugin = (options: RssPluginOptions): SSGPlugin => {
           options.baseUrl,
           canonicalize
         )
-        const meta = feedItemMap[routePath]
+        const meta = feedItemMap.get(routePath) ?? feedItems[fallbackIndex++]
         return {
           title: meta?.title ?? '',
           description: meta?.description ?? '',
           link: url,
         }
       })
+
+    feedItemMap.clear()
+    feedItems.length = 0
 
     const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
@@ -118,7 +137,6 @@ ${items
   }
 
   return {
-    beforeRequestHook,
     afterResponseHook,
     afterGenerateHook,
   }
