@@ -199,6 +199,44 @@ describe('Request parameters', () => {
   })
 })
 
+describe('Parameter metadata conflicts', () => {
+  const conflicts: { param: { name?: string; in?: 'header' }; error: string }[] = [
+    { param: { name: 'other' }, error: 'Conflicting name for the query parameter "page"' },
+    { param: { in: 'header' }, error: 'Conflicting location for the query parameter "page"' },
+  ]
+
+  it.each(conflicts)(
+    'rejects param metadata that contradicts the field ($error)',
+    ({ param, error }) => {
+      const app = zodApp()
+      register(app, {
+        method: 'get',
+        path: '/items',
+        request: { query: z.object({ page: z.string().openapi({ param }) }) },
+        responses: { 204: { description: 'No content' } },
+      })
+      expect(() => app.getOpenAPI31Document({ openapi: '3.1.0', info })).toThrow(error)
+    }
+  )
+
+  it('rejects a registered parameter used under another location', () => {
+    const app = zodApp()
+    const Token = app.openAPIRegistry.registerParameter(
+      'Token',
+      z.string().openapi({ param: { name: 'token', in: 'header' } })
+    )
+    register(app, {
+      method: 'get',
+      path: '/items',
+      request: { query: z.object({ token: Token }) },
+      responses: { 204: { description: 'No content' } },
+    })
+    expect(() => app.getOpenAPI31Document({ openapi: '3.1.0', info })).toThrow(
+      'Conflicting location for the query parameter "token"'
+    )
+  })
+})
+
 describe('Header parameters given as a list', () => {
   it('names each schema from its param metadata', () => {
     const app = zodApp()
@@ -212,6 +250,23 @@ describe('Header parameters given as a list', () => {
     })
     expect(pick(document31(app), 'paths', '/me', 'get', 'parameters')).toEqual([
       { name: 'x-api-key', in: 'header', required: true, schema: { type: 'string' } },
+    ])
+  })
+
+  it('refers to a registered header parameter', () => {
+    const app = zodApp()
+    const ApiKey = app.openAPIRegistry.registerParameter(
+      'ApiKey',
+      z.string().openapi({ param: { name: 'x-api-key', in: 'header' } })
+    )
+    register(app, {
+      method: 'get',
+      path: '/me',
+      request: { headers: [ApiKey] },
+      responses: { 204: { description: 'No content' } },
+    })
+    expect(pick(document31(app), 'paths', '/me', 'get', 'parameters')).toEqual([
+      { $ref: '#/components/parameters/ApiKey' },
     ])
   })
 })
@@ -390,6 +445,32 @@ describe('Request bodies and responses', () => {
     })
   })
 
+  it('documents bigints as integer strings and response headers like parameters', () => {
+    const app = zodApp()
+    register(app, {
+      method: 'get',
+      path: '/count',
+      responses: {
+        200: {
+          ...jsonResponse(z.object({ count: z.bigint() })),
+          headers: z.object({
+            etag: z.string().openapi({ description: 'Hash', param: { description: 'Entity tag' } }),
+          }),
+        },
+      },
+    })
+    const response = pick(document31(app), 'paths', '/count', 'get', 'responses', '200')
+    expect(pick(response, 'content', 'application/json', 'schema', 'properties', 'count')).toEqual({
+      type: 'string',
+      pattern: '^-?\\d+$',
+    })
+    expect(pick(response, 'headers', 'etag')).toEqual({
+      required: true,
+      description: 'Entity tag',
+      schema: { type: 'string', description: 'Hash' },
+    })
+  })
+
   it('documents dates as date-time strings', () => {
     const app = zodApp()
     register(app, {
@@ -402,6 +483,46 @@ describe('Request bodies and responses', () => {
       properties: { now: { type: 'string', format: 'date-time' } },
       required: ['now'],
       additionalProperties: false,
+    })
+  })
+})
+
+describe('Discriminated unions', () => {
+  const Cat = z.object({ kind: z.literal('cat'), lives: z.number() }).openapi('Cat')
+  const Dog = z.object({ kind: z.enum(['dog', 'puppy']), good: z.boolean() }).openapi('Dog')
+  const Pet = z.discriminatedUnion('kind', [Cat, Dog]).openapi('Pet')
+
+  it('maps discriminator values to named options', () => {
+    const app = zodApp()
+    register(app, { method: 'get', path: '/pet', responses: { 200: jsonResponse(Pet) } })
+    expect(pick(document31(app), 'components', 'schemas', 'Pet')).toEqual({
+      oneOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }],
+      discriminator: {
+        propertyName: 'kind',
+        mapping: {
+          cat: '#/components/schemas/Cat',
+          dog: '#/components/schemas/Dog',
+          puppy: '#/components/schemas/Dog',
+        },
+      },
+    })
+  })
+
+  it('maps request forms to the request components', () => {
+    const app = zodApp()
+    register(app, {
+      method: 'put',
+      path: '/pet',
+      request: { body: { content: { 'application/json': { schema: Pet } } } },
+      responses: { 200: jsonResponse(Pet) },
+    })
+    expect(pick(document31(app), 'components', 'schemas', 'PetInput', 'discriminator')).toEqual({
+      propertyName: 'kind',
+      mapping: {
+        cat: '#/components/schemas/CatInput',
+        dog: '#/components/schemas/DogInput',
+        puppy: '#/components/schemas/DogInput',
+      },
     })
   })
 })
@@ -470,6 +591,20 @@ describe('Defects of the default generator', () => {
 })
 
 describe('OpenAPI 3.0', () => {
+  it('adds null to the values of a nullable enum', () => {
+    const app = zodApp()
+    register(app, {
+      method: 'get',
+      path: '/size',
+      responses: { 200: jsonResponse(z.object({ size: z.enum(['s', 'm']).nullable() })) },
+    })
+    expect(pick(responseSchema(document30(app), '/size', 'get'), 'properties', 'size')).toEqual({
+      type: 'string',
+      enum: ['s', 'm', null],
+      nullable: true,
+    })
+  })
+
   it('uses the OpenAPI 3.0 forms of null and single literals', () => {
     const app = zodApp()
     register(app, {

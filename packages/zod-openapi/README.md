@@ -338,9 +338,10 @@ Schemas follow Zod's JSON Schema conversion, so the documents differ from the de
 - Request parameters and bodies are described by the schema's input type, and responses by its output type. Objects in responses have `additionalProperties: false`.
 - A named schema used by both requests and responses keeps its name for the response form. When the request form differs, it is published as `<name>Input`.
 - In OpenAPI 3.1, a single literal is a `const`, and a nullable schema is an `anyOf` with `{ type: 'null' }`.
-- A schema that Zod cannot represent, such as a transform in a response, becomes `{}` unless `.openapi()` describes it. Dates become `date-time` strings.
-- Discriminated unions have no `discriminator` object. Add one with `.openapi({ discriminator })`.
-- A recursive schema needs a name, given with `.openapi('Name')`.
+- A schema that Zod cannot represent, such as a transform in a response, becomes `{}` unless `.openapi()` describes it. Dates become `date-time` strings, and bigints integer strings.
+- A name given with `.openapi('Name')` stays with that schema. A later `.nullable()`, `.optional()` or refinement applies where it is used, not to the shared component.
+- An object built with `.extend()` is published in full rather than as an `allOf` of its base.
+- A recursive schema needs a name, given with `.openapi('Name')`. Naming `z.json()` is not supported yet.
 
 ### The Registry
 

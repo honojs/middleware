@@ -10,7 +10,7 @@ import type { OpenAPIObject as OpenAPIObject31 } from 'openapi3-ts/oas31'
 import type { ZodType } from 'zod'
 import { globalRegistry, toJSONSchema } from 'zod'
 import { $ZodRegistry } from 'zod/v4/core'
-import type { $ZodType, $ZodTypes } from 'zod/v4/core'
+import type { $ZodDiscriminatedUnionDef, $ZodType, $ZodTypes, $ZodUnionDef } from 'zod/v4/core'
 import { isZod } from './zod-typeguard'
 
 type JSONObject = { [key: string]: unknown }
@@ -155,6 +155,11 @@ function renameRefsInPlace(value: unknown, renames: Map<string, string>): void {
     for (const [key, child] of Object.entries(object)) {
       if (key === '$ref' && typeof child === 'string') {
         object[key] = renames.get(child) ?? child
+      } else if (key === 'mapping' && typeof child === 'object' && child !== null) {
+        const mapping = child as Record<string, string>
+        for (const [value, ref] of Object.entries(mapping)) {
+          mapping[value] = renames.get(ref) ?? ref
+        }
       } else {
         renameRefsInPlace(child, renames)
       }
@@ -186,13 +191,28 @@ class SchemaRenderer {
       metadata: this.metadata,
       unrepresentable: 'any',
       override: ({ zodSchema, jsonSchema }) => {
-        const { type } = zodSchema._zod.def
-        if (type === 'date') {
+        const def = zodSchema._zod.def
+        if (def.type === 'date') {
           jsonSchema.type = 'string'
           jsonSchema.format = 'date-time'
-        } else if (type === 'union' && unionPreferredType === 'oneOf' && jsonSchema.anyOf) {
-          jsonSchema.oneOf = jsonSchema.anyOf
-          delete jsonSchema.anyOf
+        } else if (def.type === 'bigint') {
+          jsonSchema.type = 'string'
+          jsonSchema.pattern = '^-?\\d+$'
+        } else if (def.type === 'union') {
+          const discriminator = this.#discriminator(def)
+          if (discriminator) {
+            jsonSchema.discriminator = discriminator
+          }
+          if (unionPreferredType === 'oneOf' && jsonSchema.anyOf) {
+            jsonSchema.oneOf = jsonSchema.anyOf
+            delete jsonSchema.anyOf
+          }
+        }
+        // In OpenAPI 3.0 `nullable` does not widen an `enum`, so null has to be one of its values.
+        if (jsonSchema.nullable === true && Array.isArray(jsonSchema.enum)) {
+          if (!jsonSchema.enum.includes(null)) {
+            jsonSchema.enum = [...jsonSchema.enum, null]
+          }
         }
       },
     })
@@ -216,6 +236,30 @@ class SchemaRenderer {
       this.#inputSchemas.push(result)
     }
     return result
+  }
+
+  // Like zod-to-openapi, a discriminated union of named objects maps each string
+  // discriminator value to the object's component.
+  #discriminator(
+    def: $ZodUnionDef | $ZodDiscriminatedUnionDef
+  ): { propertyName: string; mapping: Record<string, string> } | undefined {
+    if (!('discriminator' in def)) {
+      return undefined
+    }
+    const mapping: Record<string, string> = {}
+    for (const option of def.options) {
+      const name = this.metadata.get(option)?.id
+      const values = option._zod.propValues?.[def.discriminator]
+      if (typeof name !== 'string' || !values) {
+        return undefined
+      }
+      for (const value of values) {
+        if (typeof value === 'string') {
+          mapping[value] = schemaRef(name)
+        }
+      }
+    }
+    return { propertyName: def.discriminator, mapping }
   }
 
   #addNamed(io: IO, name: string, schema: JSONObject): void {
@@ -293,9 +337,23 @@ function objectShape(schema: $ZodType, location: string): Record<string, $ZodTyp
   throw new Error(`The ${location} parameters must be described by a \`z.object()\`.`)
 }
 
+function assertParameter(
+  name: string,
+  location: string,
+  declared: unknown,
+  field: 'name' | 'location'
+): void {
+  const actual = field === 'name' ? name : location
+  if (declared !== undefined && declared !== actual) {
+    throw new Error(
+      `Conflicting ${field} for the ${location} parameter "${name}": it is declared as ${JSON.stringify(declared)}.`
+    )
+  }
+}
+
 class DocumentBuilder {
   readonly #renderer: SchemaRenderer
-  readonly #registeredParameters = new Set<string>()
+  readonly #registeredParameters = new Map<string, { name: string; location: string }>()
   readonly #parameterComponents: Record<string, JSONObject> = {}
 
   constructor(renderer: SchemaRenderer) {
@@ -312,13 +370,10 @@ class DocumentBuilder {
     if (!refId || typeof location !== 'string') {
       throw new Error('A registered parameter needs `param.in`.')
     }
+    const parameterName = typeof name === 'string' ? name : refId
     this.#renderer.metadata.doNotName(schema)
-    this.#registeredParameters.add(refId)
-    this.#parameterComponents[refId] = this.#parameter(
-      typeof name === 'string' ? name : refId,
-      location,
-      schema
-    )
+    this.#registeredParameters.set(refId, { name: parameterName, location })
+    this.#parameterComponents[refId] = this.#parameter(parameterName, location, schema)
   }
 
   operation(route: RouteConfig): JSONObject {
@@ -332,7 +387,7 @@ class DocumentBuilder {
       }
     }
     if (parameters.length > 0 || operation.parameters) {
-      result.parameters = [...parameters, ...(operation.parameters ?? [])]
+      result.parameters = [...(operation.parameters ?? []), ...parameters]
     }
     if (request?.body) {
       result.requestBody = {
@@ -349,6 +404,10 @@ class DocumentBuilder {
   #parameters(schema: ZodType, location: string): unknown[] {
     const { type } = defOf(schema)
     if (type !== 'object' && type !== 'pipe') {
+      const refId = refIdOf(schema)
+      if (refId !== undefined && this.#registeredParameters.get(refId)?.location === location) {
+        return [{ $ref: `#/components/parameters/${refId}` }]
+      }
       const { name } = paramMetadataOf(schema)
       if (typeof name !== 'string') {
         throw new Error(
@@ -359,9 +418,15 @@ class DocumentBuilder {
     }
     return Object.entries(objectShape(schema, location)).map(([name, field]) => {
       const refId = refIdOf(field)
-      if (refId !== undefined && this.#registeredParameters.has(refId)) {
+      const registered = refId === undefined ? undefined : this.#registeredParameters.get(refId)
+      if (registered) {
+        assertParameter(name, location, registered.name, 'name')
+        assertParameter(name, location, registered.location, 'location')
         return { $ref: `#/components/parameters/${refId}` }
       }
+      const { name: declaredName, in: declaredLocation } = paramMetadataOf(field)
+      assertParameter(name, location, declaredName, 'name')
+      assertParameter(name, location, declaredLocation, 'location')
       return this.#parameter(name, location, field as ZodType)
     })
   }
@@ -411,9 +476,11 @@ class DocumentBuilder {
       result.headers = Object.fromEntries(
         Object.entries(shape).map(([name, field]) => {
           const { description } = metadataOf(field)
+          const { name: _name, in: _in, ...paramMetadata } = paramMetadataOf(field)
           const header: JSONObject = {
             required: field._zod.optout === undefined,
             ...(description === undefined ? {} : { description }),
+            ...paramMetadata,
             schema: this.#renderer.render(field as ZodType, 'output'),
           }
           return [name, header]
