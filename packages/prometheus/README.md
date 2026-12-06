@@ -33,6 +33,8 @@ export default app
 
 Making a GET request to `/metrics` returns the string representation of the metrics:
 
+The response Content-Type follows the configured registry's content type.
+
 ```
 # HELP http_request_duration_seconds Duration of HTTP requests in seconds
 # TYPE http_request_duration_seconds histogram

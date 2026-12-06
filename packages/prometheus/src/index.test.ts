@@ -182,5 +182,48 @@ describe('Prometheus middleware', () => {
         "
       `)
     })
+
+    it("uses the default registry's Content-Type on the /metrics endpoint", async () => {
+      const app = new Hono()
+      const registry = new Registry()
+      const { printMetrics } = prometheus({ registry })
+
+      app.get('/metrics', printMetrics)
+
+      const response = await app.request('http://localhost/metrics')
+
+      expect(response.headers.get('Content-Type')).toBe(registry.contentType)
+    })
+
+    it('uses the OpenMetrics Content-Type and format on the /metrics endpoint', async () => {
+      const app = new Hono()
+      const registry = new Registry()
+      registry.setContentType(Registry.OPENMETRICS_CONTENT_TYPE as never)
+      const { printMetrics } = prometheus({ registry })
+
+      app.get('/metrics', printMetrics)
+
+      const response = await app.request('http://localhost/metrics')
+      const body = await response.text()
+
+      expect(response.headers.get('Content-Type')).toBe(
+        'application/openmetrics-text; version=1.0.0; charset=utf-8'
+      )
+      expect(body).toMatch(/# EOF\s*$/)
+    })
+
+    it('preserves a status set before printing metrics', async () => {
+      const app = new Hono()
+      const { printMetrics } = prometheus()
+
+      app.get('/metrics', (c) => {
+        c.status(503)
+        return printMetrics(c)
+      })
+
+      const response = await app.request('http://localhost/metrics')
+
+      expect(response.status).toBe(503)
+    })
   })
 })
