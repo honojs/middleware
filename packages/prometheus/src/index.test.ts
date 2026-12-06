@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { Histogram } from 'prom-client'
+import type { Histogram, OpenMetricsContentType } from 'prom-client'
 import { Registry } from 'prom-client'
 import { prometheus } from './index'
 
@@ -197,8 +197,8 @@ describe('Prometheus middleware', () => {
 
     it('uses the OpenMetrics Content-Type and format on the /metrics endpoint', async () => {
       const app = new Hono()
-      const registry = new Registry()
-      registry.setContentType(Registry.OPENMETRICS_CONTENT_TYPE as never)
+      const registry = new Registry<OpenMetricsContentType>()
+      registry.setContentType(Registry.OPENMETRICS_CONTENT_TYPE)
       const { printMetrics } = prometheus({ registry })
 
       app.get('/metrics', printMetrics)

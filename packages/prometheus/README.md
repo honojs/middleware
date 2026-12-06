@@ -33,8 +33,6 @@ export default app
 
 Making a GET request to `/metrics` returns the string representation of the metrics:
 
-The response Content-Type follows the configured registry's content type.
-
 ```
 # HELP http_request_duration_seconds Duration of HTTP requests in seconds
 # TYPE http_request_duration_seconds histogram
@@ -77,6 +75,17 @@ http_request_duration_seconds_count{method="GET",route="/user/:id",status="200",
 # TYPE http_requests_total counter
 http_requests_total{method="GET",route="/",status="200",ok="true"} 2
 http_requests_total{method="GET",route="/user/:id",status="200",ok="true"} 3
+```
+
+The response uses the registry's `contentType`. To serve the OpenMetrics format, pass a registry set to it:
+
+```ts
+import { Registry, type OpenMetricsContentType } from 'prom-client'
+
+const registry = new Registry<OpenMetricsContentType>()
+registry.setContentType(Registry.OPENMETRICS_CONTENT_TYPE)
+
+const { printMetrics, registerMetrics } = prometheus({ registry })
 ```
 
 ## Options
