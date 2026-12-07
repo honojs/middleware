@@ -1,6 +1,6 @@
 {
   "name": "@hono/arktype-validator",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "ArkType validator middleware",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -44,7 +44,7 @@
     "hono": ">=3.0.0"
   },
   "devDependencies": {
-    "arktype": "^2.2.8",
+    "arktype": "^2.2.9",
     "hono": "^4.11.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "5.0.1",

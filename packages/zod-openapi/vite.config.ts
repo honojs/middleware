@@ -10,7 +10,7 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.test.ts'],
     typecheck: {
-      tsconfig: './tsconfig.spec.json',
+      tsconfig: './tsconfig.vitest.json',
       enabled: true,
     },
   },

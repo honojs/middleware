@@ -13,7 +13,7 @@ describe('SwaggerUI Rendering', () => {
       <script>
         window.onload = () => {
           window.ui = SwaggerUIBundle({
-            dom_id: '#swagger-ui',url: '${url}',
+            dom_id: '#swagger-ui',url: "${url}",
           })
         }
       </script>
@@ -30,7 +30,7 @@ describe('SwaggerUI Rendering', () => {
       <script>
         window.onload = () => {
           window.ui = SwaggerUIBundle({
-            dom_id: '#swagger-ui',url: '${url}',
+            dom_id: '#swagger-ui',url: "${url}",
           })
         }
       </script>
@@ -52,16 +52,35 @@ describe('SwaggerUI Rendering', () => {
     <div>
       <div id="swagger-ui"></div>
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui.css" />
-      <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js" crossorigin="anonymous"></script>
+      <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js" crossorigin="anonymous"></script><script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-standalone-preset.js" crossorigin="anonymous"></script>
       <script>
         window.onload = () => {
           window.ui = SwaggerUIBundle({
-            dom_id: '#swagger-ui',urls: [{"name":"Petstore","url":"${url}"}],
+            dom_id: '#swagger-ui',urls: [{"name":"Petstore","url":"${url}"}],presets: [SwaggerUIBundle.presets.apis,SwaggerUIStandalonePreset],layout: "StandaloneLayout",
           })
         }
       </script>
     </div>
   `)
+  })
+
+  it('keeps user-provided presets and layout when using urls', () => {
+    const html = SwaggerUI({
+      urls: [{ name: 'Petstore', url }],
+      presets: ['SwaggerUIStandalonePreset'],
+      layout: 'BaseLayout',
+    })
+    expect(html).toContain('swagger-ui-standalone-preset.js')
+    expect(html).toContain('presets: [SwaggerUIStandalonePreset]')
+    expect(html).toContain('layout: "BaseLayout"')
+    expect(html).not.toContain('StandaloneLayout')
+  })
+
+  it('does not load the standalone preset when only url is given', () => {
+    const html = SwaggerUI({ url })
+    expect(html).not.toContain('swagger-ui-standalone-preset.js')
+    expect(html).not.toContain('presets:')
+    expect(html).not.toContain('layout:')
   })
 
   it('renders correctly with custom UI', () => {
@@ -78,7 +97,7 @@ describe('SwaggerUI Rendering', () => {
             window.onload = () => {
               window.ui = SwaggerUIBundle({
                 dom_id: '#swagger-ui-manually',
-                url: '${url}',
+                url: "${url}",
               })
             }
           </script>
@@ -95,7 +114,7 @@ describe('SwaggerUI Rendering', () => {
             window.onload = () => {
               window.ui = SwaggerUIBundle({
                 dom_id: '#swagger-ui-manually',
-                url: '${url}',
+                url: "${url}",
               })
             }
           </script>
@@ -142,6 +161,21 @@ describe('SwaggerUI Middleware', () => {
     expect(html).toContain('(a, b) => a.get("path").localeCompare(b.get("path"))') // RENDER_TYPE.RAW
     expect(html).toContain('{"info":{"title":"Custom UI","version":"1.0.0"}}') // RENDER_TYPE.JSON_STRING
     expect(html).toContain('window.ui = SwaggerUIBundle({') // entry point of SwaggerUI
+  })
+
+  it('escapes the title', async () => {
+    app.get(
+      '/',
+      swaggerUI({
+        url: 'https://petstore3.swagger.io/api/v3/openapi.json',
+        title: '</title><script>alert(1)</script>',
+      })
+    )
+
+    const res = await app.request('/')
+    const html = await res.text()
+    expect(html).toContain('<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;</title>')
+    expect(html).not.toContain('<script>alert(1)</script>')
   })
 
   it('should handle baseUrl correctly', async () => {

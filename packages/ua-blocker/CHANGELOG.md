@@ -1,5 +1,41 @@
 # @hono/ua-blocker
 
+## 0.1.52
+
+### Patch Changes
+
+- [#2288](https://github.com/honojs/middleware/pull/2288) [`726f0a4`](https://github.com/honojs/middleware/commit/726f0a4f95d33762a861ea93b3abedd95d2070e3) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
+## 0.1.51
+
+### Patch Changes
+
+- [#2270](https://github.com/honojs/middleware/pull/2270) [`62247ab`](https://github.com/honojs/middleware/commit/62247ab76a4058d08aab93c32f784b8f1192fe0a) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
+## 0.1.50
+
+### Patch Changes
+
+- [#2259](https://github.com/honojs/middleware/pull/2259) [`ced2e04`](https://github.com/honojs/middleware/commit/ced2e040f9e57445b7ff0e57c2d7f6848ca8e9a1) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
+## 0.1.49
+
+### Patch Changes
+
+- [#2248](https://github.com/honojs/middleware/pull/2248) [`8d656de`](https://github.com/honojs/middleware/commit/8d656de46d871e6b8b887aebaf304d014475eb12) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
+## 0.1.48
+
+### Patch Changes
+
+- [#2239](https://github.com/honojs/middleware/pull/2239) [`22e0485`](https://github.com/honojs/middleware/commit/22e04856f2672be40b0c7c6b919aa57279c1cb50) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
+## 0.1.47
+
+### Patch Changes
+
+- [#2229](https://github.com/honojs/middleware/pull/2229) [`c2ef633`](https://github.com/honojs/middleware/commit/c2ef633e37f0ac66e6562f58a9194d3457cabc4f) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore(ua-blocker): sync `robots.json` with upstream
+
 ## 0.1.46
 
 ### Patch Changes

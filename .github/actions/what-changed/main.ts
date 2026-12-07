@@ -3,7 +3,7 @@
 import * as core from '@actions/core'
 import * as exec from '@actions/exec'
 
-const exclude = new Set(['@hono/bun-compress', '@hono/bun-transpiler', '@hono/node-ws'])
+const exclude = new Set(['@hono/bun-compress', '@hono/bun-transpiler', '@hono/eslint-config'])
 const since = core.getInput('since') || 'origin/main'
 
 const { stdout } = await exec.getExecOutput('pnpm', [

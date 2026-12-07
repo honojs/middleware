@@ -76,7 +76,6 @@ export const suppressions: Suppression[] = [
     rules: {
       'typescript/no-misused-promises': 'off',
       'typescript/no-unsafe-argument': 'off',
-      'typescript/unbound-method': 'off',
     },
   },
   {
@@ -275,7 +274,6 @@ export const suppressions: Suppression[] = [
     files: ['packages/mcp/src/auth/helpers/register.ts'],
     rules: {
       'typescript/no-non-null-assertion': 'off',
-      'typescript/no-unsafe-assignment': 'off',
     },
   },
   {
@@ -314,7 +312,6 @@ export const suppressions: Suppression[] = [
   {
     files: ['packages/mcp/src/auth/router.ts'],
     rules: {
-      'typescript/no-unsafe-argument': 'off',
       'typescript/prefer-nullish-coalescing': 'off',
     },
   },
@@ -364,28 +361,6 @@ export const suppressions: Suppression[] = [
       'typescript/no-unsafe-assignment': 'off',
       'typescript/no-unsafe-call': 'off',
       'typescript/no-unsafe-member-access': 'off',
-    },
-  },
-  {
-    files: ['packages/node-ws/src/index.test.ts'],
-    rules: {
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-call': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-      'typescript/unbound-method': 'off',
-    },
-  },
-  {
-    files: ['packages/node-ws/src/index.ts'],
-    rules: {
-      'typescript/no-base-to-string': 'off',
-      'typescript/no-floating-promises': 'off',
-      'typescript/no-misused-promises': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-      'typescript/require-await': 'off',
     },
   },
   {
@@ -452,17 +427,6 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: ['packages/qwik-city/src/index.ts'],
-    rules: {
-      'typescript/no-floating-promises': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-call': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-      'typescript/no-unsafe-return': 'off',
-    },
-  },
-  {
     files: ['packages/react-renderer/src/react-renderer.ts'],
     rules: {
       'typescript/no-unsafe-argument': 'off',
@@ -519,14 +483,17 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: [
-      'packages/ssg-plugins-essential/src/plugins/rss.ts',
-      'packages/swagger-ui/src/index.ts',
-    ],
+    files: ['packages/ssg-plugins-essential/src/plugins/rss.ts'],
     rules: {
       'typescript/no-base-to-string': 'off',
       'typescript/require-await': 'off',
       'typescript/restrict-template-expressions': 'off',
+    },
+  },
+  {
+    files: ['packages/swagger-ui/src/index.ts'],
+    rules: {
+      'typescript/no-base-to-string': 'off',
     },
   },
   {

@@ -1,5 +1,17 @@
 # @hono/swagger-ui
 
+## 0.6.3
+
+### Patch Changes
+
+- [#2241](https://github.com/honojs/middleware/pull/2241) [`b7c9c4e`](https://github.com/honojs/middleware/commit/b7c9c4e9f9840fc6c59cd8047cff6e94bad24d81) Thanks [@pedrorubinger](https://github.com/pedrorubinger)! - Load the standalone preset when `urls` is set so the first definition loads and can be switched from the top bar
+
+## 0.6.2
+
+### Patch Changes
+
+- [#2219](https://github.com/honojs/middleware/pull/2219) [`28b6f52`](https://github.com/honojs/middleware/commit/28b6f52403db975227f1232fc12077a7c86e3a9a) Thanks [@yusukebe](https://github.com/yusukebe)! - Escape the title and the string options embedded in the Swagger UI page
+
 ## 0.6.1
 
 ### Patch Changes

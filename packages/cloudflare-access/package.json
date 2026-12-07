@@ -1,6 +1,6 @@
 {
   "name": "@hono/cloudflare-access",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A third-party Cloudflare Access auth middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -43,7 +43,7 @@
     "hono": ">=4.0.0"
   },
   "devDependencies": {
-    "@types/node": "^25.2.3",
+    "@types/node": "^26.6.5",
     "hono": "^4.11.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "5.0.1",

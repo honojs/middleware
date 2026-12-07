@@ -144,7 +144,6 @@ export default defineConfig({
       '**/.cache',
       '**/.turbo',
       '**/sandbox',
-      'packages/node-ws',
       'packages/eslint-config',
     ],
     rules: {
@@ -395,7 +394,7 @@ export default defineConfig({
         autoUpdate: true,
       },
     },
-    projects: ['packages/*/vite.config.ts', '!packages/{bun-transpiler,qwik-city,react-compat}/*'],
+    projects: ['packages/*/vite.config.ts', '!packages/{bun-transpiler,react-compat}/*'],
   },
   fmt: {
     printWidth: 100,
@@ -412,7 +411,6 @@ export default defineConfig({
       '.yarn',
       '*.conf',
       '*.csv',
-      'packages/node-ws',
       'pnpm-lock.yaml',
       'packages/ua-blocker/src/generated.ts',
     ],

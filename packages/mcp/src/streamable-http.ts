@@ -31,6 +31,7 @@ import { streamSSE } from './streaming'
 
 export class StreamableHTTPTransport implements Transport {
   #started = false
+  #hasHandledRequest = false
   #initialized = false
   #onSessionInitialized?: (sessionId: string) => void | Promise<void>
   #onSessionClosed?: (sessionId: string) => void | Promise<void>
@@ -134,6 +135,15 @@ export class StreamableHTTPTransport implements Transport {
    * Handles an incoming HTTP request, whether GET or POST
    */
   async handleRequest(ctx: Context, parsedBody?: unknown): Promise<Response | undefined> {
+    // Responses are routed by the JSON-RPC request ID, which the client chooses. Without sessions,
+    // nothing ties a request to one client, so a reused transport can mix up the responses.
+    if (!this.#sessionIdGenerator && this.#hasHandledRequest) {
+      throw new Error(
+        'Stateless transport cannot be reused across requests. Create a new transport per request.'
+      )
+    }
+    this.#hasHandledRequest = true
+
     // Validate request headers for DNS rebinding protection
     const validationError = this.#validateRequestHeaders(ctx)
     if (validationError) {
@@ -422,8 +432,8 @@ export class StreamableHTTPTransport implements Transport {
           this.onmessage?.(message, { authInfo, requestInfo })
         }
 
-        // if it only contains notifications or responses, return 202
-        return ctx.json(null, { status: 202 })
+        // if it only contains notifications or responses, return 202 with no body
+        return ctx.body(null, 202, { 'Content-Type': 'application/json' })
       }
 
       if (hasRequests) {
@@ -593,7 +603,7 @@ export class StreamableHTTPTransport implements Transport {
       })
     }
 
-    if (Array.isArray(sessionId)) {
+    if (sessionId.includes(', ')) {
       throw new HTTPException(400, {
         res: Response.json({
           jsonrpc: '2.0',
@@ -624,14 +634,15 @@ export class StreamableHTTPTransport implements Transport {
   }
 
   #validateProtocolVersion(ctx: Context): boolean {
-    let protocolVersion =
-      ctx.req.header('mcp-protocol-version') ?? DEFAULT_NEGOTIATED_PROTOCOL_VERSION
-    if (Array.isArray(protocolVersion)) {
-      protocolVersion = protocolVersion[protocolVersion.length - 1]
+    let protocolVersion = DEFAULT_NEGOTIATED_PROTOCOL_VERSION
+    const rawProtocolVersion = ctx.req.header('mcp-protocol-version')
+    if (rawProtocolVersion) {
+      const versions = rawProtocolVersion.split(',').map((v) => v.trim())
+      protocolVersion = versions[versions.length - 1]
     }
 
     if (!SUPPORTED_PROTOCOL_VERSIONS.includes(protocolVersion)) {
-      throw new HTTPException(404, {
+      throw new HTTPException(400, {
         res: Response.json({
           jsonrpc: '2.0',
           error: {
@@ -700,10 +711,10 @@ export class StreamableHTTPTransport implements Transport {
 
     // Get the response for this request
     const streamId = this.#requestToStreamMapping.get(requestId)
-    const response = this.#streamMapping.get(streamId!)
     if (!streamId) {
       throw new Error(`No connection established for request ID: ${String(requestId)}`)
     }
+    const response = this.#streamMapping.get(streamId)
 
     if (!this.#enableJsonResponse) {
       // For SSE responses, generate event ID if event store is provided
@@ -734,7 +745,6 @@ export class StreamableHTTPTransport implements Transport {
       const relatedIds = Array.from(this.#requestToStreamMapping.entries())
         .filter(([, streamId]) => this.#streamMapping.get(streamId) === response)
         .map(([id]) => id)
-      isJSONRPCResultResponse
       // Check if we have responses for all requests using this connection
       const allResponsesReady = relatedIds.every((id) => this.#requestResponseMap.has(id))
 

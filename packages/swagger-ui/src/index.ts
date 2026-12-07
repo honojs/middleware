@@ -1,5 +1,5 @@
 import type { Env, MiddlewareHandler } from 'hono'
-import { html } from 'hono/html'
+import { html, raw } from 'hono/html'
 import type { DistSwaggerUIOptions } from './swagger/renderer'
 import { renderSwaggerUIOptions } from './swagger/renderer'
 import type { AssetURLs } from './swagger/resource'
@@ -43,22 +43,30 @@ type OriginalSwaggerUIOptions = {
 type SwaggerUIOptions = OriginalSwaggerUIOptions & DistSwaggerUIOptions
 
 const SwaggerUI = ({ baseUrl, version, ...options }: SwaggerUIOptions): string => {
-  const asset = remoteAssets({
-    baseUrl: baseUrl,
-    version: version,
-  })
-
   if (options.manuallySwaggerUIHtml) {
-    return options.manuallySwaggerUIHtml(asset)
+    return options.manuallySwaggerUIHtml(remoteAssets({ baseUrl, version }))
   }
 
-  const optionsStrings = renderSwaggerUIOptions(options)
+  // Swagger UI only loads a definition from `urls` through the TopBar plugin,
+  // which ships in the standalone preset, so enable it when `urls` is given.
+  const useStandalonePreset = options.urls !== undefined
+  const asset = remoteAssets({ baseUrl, version, standalonePreset: useStandalonePreset })
+
+  const optionsStrings = renderSwaggerUIOptions(
+    useStandalonePreset
+      ? {
+          ...options,
+          presets: options.presets ?? ['SwaggerUIBundle.presets.apis', 'SwaggerUIStandalonePreset'],
+          layout: options.layout ?? 'StandaloneLayout',
+        }
+      : options
+  )
 
   return `
     <div>
       <div id="swagger-ui"></div>
-      ${asset.css.map((url) => html`<link rel="stylesheet" href="${url}" />`)}
-      ${asset.js.map((url) => html`<script src="${url}" crossorigin="anonymous"></script>`)}
+      ${asset.css.map((url) => html`<link rel="stylesheet" href="${url}" />`).join('')}
+      ${asset.js.map((url) => html`<script src="${url}" crossorigin="anonymous"></script>`).join('')}
       <script>
         window.onload = () => {
           window.ui = SwaggerUIBundle({
@@ -74,7 +82,7 @@ const middleware =
   <E extends Env>(options: SwaggerUIOptions): MiddlewareHandler<E> =>
   async (c) => {
     const title = options?.title ?? 'SwaggerUI'
-    return c.html(/* html */ `
+    return c.html(html`
       <!doctype html>
       <html lang="en">
         <head>
@@ -84,7 +92,7 @@ const middleware =
           <title>${title}</title>
         </head>
         <body>
-          ${SwaggerUI(options)}
+          ${raw(SwaggerUI(options))}
         </body>
       </html>
     `)

@@ -523,6 +523,53 @@ describe('MCP helper', () => {
     expectErrorResponse(errorData, -32001, /Session not found/)
   })
 
+  it('should reject requests with duplicate mcp-session-id header', async () => {
+    sessionId = await initializeServer()
+
+    const headers = new Headers()
+    headers.set('Content-Type', 'application/json')
+    headers.set('Accept', 'application/json, text/event-stream')
+    headers.append('mcp-session-id', sessionId)
+    headers.append('mcp-session-id', 'another-session-id')
+
+    const response = await server.request('/', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(TEST_MESSAGES.toolsList),
+    })
+
+    expect(response.status).toBe(400)
+    expectErrorResponse(
+      await response.json(),
+      -32000,
+      /Bad Request: Mcp-Session-Id header must be a single value/
+    )
+  })
+
+  it('should accept session IDs containing commas from custom generators', async () => {
+    const customResult = await createTestServer({
+      sessionIdGenerator: () => 'session,token',
+    })
+    const customServer = customResult.server
+
+    const initResponse = await sendPostRequest(customServer, TEST_MESSAGES.initialize)
+    const customSessionId = initResponse.headers.get('mcp-session-id')
+    expect(customSessionId).toBe('session,token')
+
+    const response = await customServer.request('/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'mcp-session-id': customSessionId ?? '',
+        'mcp-protocol-version': '2025-03-26',
+      },
+      body: JSON.stringify(TEST_MESSAGES.toolsList),
+    })
+
+    expect(response.status).toBe(200)
+  })
+
   it('should establish standalone SSE stream and receive server-initiated messages', async () => {
     // First initialize to get a session ID
     sessionId = await initializeServer()
@@ -780,6 +827,20 @@ describe('MCP helper', () => {
     const response = await sendPostRequest(server, batchNotifications, sessionId)
 
     expect(response.status).toBe(202)
+    expect(response.body).toBeNull()
+  })
+
+  it('should return 202 with no body for JSON-RPC responses', async () => {
+    sessionId = await initializeServer()
+
+    const response = await sendPostRequest(
+      server,
+      { jsonrpc: '2.0', id: 'client-response', result: {} },
+      sessionId
+    )
+
+    expect(response.status).toBe(202)
+    expect(response.body).toBeNull()
   })
 
   it('should return JSON content-type for notification-only requests', async () => {
@@ -797,6 +858,7 @@ describe('MCP helper', () => {
 
     expect(response.status).toBe(202)
     expect(response.headers.get('content-type')).toBe('application/json')
+    expect(response.body).toBeNull()
   })
 
   it('should handle batch request messages with SSE stream for responses', async () => {
@@ -1046,7 +1108,7 @@ describe('MCP helper', () => {
         body: JSON.stringify(TEST_MESSAGES.toolsList),
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
@@ -1092,7 +1154,7 @@ describe('MCP helper', () => {
         },
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
@@ -1113,10 +1175,53 @@ describe('MCP helper', () => {
         },
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
+        -32000,
+        /Bad Request: Unsupported protocol version \(supported versions: .+\)/
+      )
+    })
+
+    it('should use the last value when multiple protocol version headers are provided', async () => {
+      sessionId = await initializeServer()
+
+      const headers = new Headers()
+      headers.set('Content-Type', 'application/json')
+      headers.set('Accept', 'application/json, text/event-stream')
+      headers.set('mcp-session-id', sessionId)
+      headers.append('mcp-protocol-version', '1999-01-01')
+      headers.append('mcp-protocol-version', '2025-03-26')
+
+      const response = await server.request('/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(TEST_MESSAGES.toolsList),
+      })
+
+      expect(response.status).toBe(200)
+    })
+
+    it('should reject when multiple protocol versions end with an unsupported version', async () => {
+      sessionId = await initializeServer()
+
+      const headers = new Headers()
+      headers.set('Content-Type', 'application/json')
+      headers.set('Accept', 'application/json, text/event-stream')
+      headers.set('mcp-session-id', sessionId)
+      headers.append('mcp-protocol-version', '2025-03-26')
+      headers.append('mcp-protocol-version', '1999-01-01')
+
+      const response = await server.request('/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(TEST_MESSAGES.toolsList),
+      })
+
+      expect(response.status).toBe(400)
+      expectErrorResponse(
+        await response.json(),
         -32000,
         /Bad Request: Unsupported protocol version \(supported versions: .+\)/
       )
@@ -1672,16 +1777,22 @@ describe('StreamableHTTPServerTransport with resumability', () => {
 // Test stateless mode
 describe('StreamableHTTPServerTransport in stateless mode', () => {
   let server: Hono
-  let transport: StreamableHTTPTransport
+  let transports: StreamableHTTPTransport[]
 
-  beforeEach(async () => {
-    const result = await createTestServer({ sessionIdGenerator: undefined })
-    server = result.server
-    transport = result.transport
+  beforeEach(() => {
+    transports = []
+    // Without sessions, each request needs its own server and transport
+    server = new Hono().all(async (c) => {
+      const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+      const transport = new StreamableHTTPTransport()
+      transports.push(transport)
+      await mcpServer.connect(transport)
+      return transport.handleRequest(c)
+    })
   })
 
   afterEach(async () => {
-    await stopTestServer({ transport })
+    await Promise.all(transports.map((transport) => stopTestServer({ transport })))
   })
 
   it('should operate without session ID validation', async () => {
@@ -1738,32 +1849,38 @@ describe('StreamableHTTPServerTransport in stateless mode', () => {
     expect(response2.status).toBe(200)
   })
 
-  it('should reject second SSE stream even in stateless mode', async () => {
-    // Despite no session ID requirement, the transport still only allows
-    // one standalone SSE stream at a time
-
-    // Initialize the server first
-    await sendPostRequest(server, TEST_MESSAGES.initialize)
-
-    // Open first SSE stream
-    const stream1 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
+  it('should not handle a second request with the same transport', async () => {
+    const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+    const transport = new StreamableHTTPTransport()
+    transports.push(transport)
+    await mcpServer.connect(transport)
+    const shared = new Hono().all((c) => transport.handleRequest(c))
+    const onError = vitest.fn()
+    shared.onError((error, c) => {
+      onError(error.message)
+      return c.text('Internal Server Error', 500)
     })
-    expect(stream1.status).toBe(200)
 
-    // Open second SSE stream - should still be rejected, stateless mode still only allows one
-    const stream2 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
-    })
-    expect(stream2.status).toBe(409) // Conflict - only one stream allowed
+    const response1 = await sendPostRequest(shared, TEST_MESSAGES.initialize)
+    expect(response1.status).toBe(200)
+
+    const response2 = await sendPostRequest(shared, TEST_MESSAGES.toolsList)
+    expect(response2.status).toBe(500)
+    expect(onError).toHaveBeenCalledWith(
+      'Stateless transport cannot be reused across requests. Create a new transport per request.'
+    )
+  })
+
+  it('should handle many requests with the same transport when it has sessions', async () => {
+    const result = await createTestServer()
+    transports.push(result.transport)
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const sessionId = initResponse.headers.get('mcp-session-id') ?? ''
+
+    const response1 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    const response2 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    expect(response1.status).toBe(200)
+    expect(response2.status).toBe(200)
   })
 })
 
@@ -2305,6 +2422,17 @@ describe('StreamableHTTPServerTransport DNS rebinding protection', () => {
       expect(response1.status).toBe(403)
       const body1 = await response1.json()
       expect(body1.error.message).toBe('Invalid Origin header: http://evil.com')
+
+      // A transport without sessions handles one request, so use a new one
+      await stopTestServer({ transport })
+      const result2 = await createTestServerWithDnsProtection({
+        sessionIdGenerator: undefined,
+        allowedHosts: ['localhost'],
+        allowedOrigins: ['http://localhost:3001'],
+        enableDnsRebindingProtection: true,
+      })
+      server = result2.server
+      transport = result2.transport
 
       // Test with valid origin
       const response2 = await server.request('/', {

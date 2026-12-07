@@ -1,5 +1,34 @@
 # @hono/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- [#2291](https://github.com/honojs/middleware/pull/2291) [`c36fff8`](https://github.com/honojs/middleware/commit/c36fff88f4dd725a9706db0027f20437aad59330) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - `StreamableHTTPTransport` without `sessionIdGenerator` now handles only one request and throws an error on the second one. A shared transport without sessions could send a response to another client. Create a transport for each request, or set `sessionIdGenerator`.
+
+## 0.3.6
+
+### Patch Changes
+
+- [#2230](https://github.com/honojs/middleware/pull/2230) [`1eb71f6`](https://github.com/honojs/middleware/commit/1eb71f62c7b84a24037467ca47baf4dbd25bd793) Thanks [@Ethan-OwO](https://github.com/Ethan-OwO)! - Return 202 Accepted with no body for notification and response-only requests, as required by the Streamable HTTP spec
+
+## 0.3.5
+
+### Patch Changes
+
+- [#2221](https://github.com/honojs/middleware/pull/2221) [`b4986d9`](https://github.com/honojs/middleware/commit/b4986d91a20298ff6348b0797e9ff4954dda0053) Thanks [@yusukebe](https://github.com/yusukebe)! - Enforce the rate limits of `mcpAuthRouter` per client address, and generate `client_secret` from the CSPRNG
+
+## 0.3.4
+
+### Patch Changes
+
+- [#2165](https://github.com/honojs/middleware/pull/2165) [`c827a78`](https://github.com/honojs/middleware/commit/c827a7824c9ba6317ab10625e65066861c354310) Thanks [@spideydotjs](https://github.com/spideydotjs)! - fix(mcp): align unsupported protocol version status with spec (400) and handle multi-value headers
+
+  - Respond with HTTP 400 Bad Request instead of 404 Not Found when receiving an unsupported `MCP-Protocol-Version` header, conforming to the Streamable HTTP specification.
+  - Handle repeated headers combined into comma-separated strings by WHATWG `Headers.get()`:
+    - Reject duplicate `Mcp-Session-Id` headers with HTTP 400 Bad Request.
+    - Resolve multiple `MCP-Protocol-Version` values to the last specified version.
+
 ## 0.3.3
 
 ### Patch Changes

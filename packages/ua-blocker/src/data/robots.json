@@ -1,4 +1,11 @@
 {
+  "__usage_ai-training": {
+    "operator": "Not applicable.",
+    "respect": "Yes ([Anthropic](https://mailarchive.ietf.org/arch/msg/ai-control/mddjatOxSR0h6GmLRBWlc839c7w/), [OpenAI](https://openai.com/index/helping-websites-express-ai-training-preferences/), [Google](https://developers.google.com/search/blog/2026/10/ai-training-control), [Microsoft Bing](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/))",
+    "function": "AI Data Scrapers",
+    "frequency": "Not applicable.",
+    "description": "`__usage_ai-training` is a policy token defined in an [Internet Draft](https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/) that Anthropic's Kevin Kelley submitted to the AI Preferences working group at the IETF to show a preference against crawling data for AI training."
+  },
   "AddSearchBot": {
     "operator": "Unclear at this time.",
     "respect": "Unclear at this time.",
@@ -39,7 +46,7 @@
     "respect": "Unclear at this time.",
     "function": "AI Assistants",
     "frequency": "Unclear at this time.",
-    "description": "Ai2Bot-DeepResearchEval is operated by Ai2, a non-profit AI research institute. It's used to collect and scan resources used in deep research queries performed by Ai2's o… More info can be found at https://knownagents.com/agents/ai2bot-deepresearcheval"
+    "description": "AI2Bot-DeepResearchEval retrieves resources used to evaluate deep-research queries performed by Ai2's open-source models. More info can be found at https://knownagents.com/agents/ai2bot-deepresearcheval"
   },
   "Ai2Bot-Dolma": {
     "operator": "[Ai2](https://allenai.org/crawler)",
@@ -59,7 +66,7 @@
     "operator": "[Lyrenth](https://lyrenth.com)",
     "respect": "[Yes](https://lyrenth.com/crawler-policy)",
     "function": "AI Search Crawlers",
-    "frequency": "At most one request per domain every 2 seconds, and slower where robots.txt sets a longer Crawl-delay.",
+    "frequency": "At most one page per site every 2 seconds, or slower where robots.txt sets a longer Crawl-delay. Pages that need a browser are rendered at most once every 10 seconds per site, loading only the scripts and data requests robots.txt allows, never images, media or trackers.",
     "description": "Builds an index of public pages and serves them to AI agents as extracted, readable text with attribution and a link back to the source. Does not train foundation models on crawled content. Identity can be checked three ways: published IP ranges at https://lyrenth.com/bot/ip-ranges.json, forward-confirmed reverse DNS under lyrenth.com, and Web Bot Auth signatures (RFC 9421). Full policy at https://lyrenth.com/crawler-policy"
   },
   "amazon-kendra": {
@@ -279,6 +286,13 @@
     "frequency": "Only when prompted by a user.",
     "description": "ChatGPT-User is OpenAI's web crawler that visits websites when ChatGPT users request information. This enables ChatGPT to include links in its responses. More info can be found at https://knownagents.com/agents/chatgpt-user"
   },
+  "Claude-Agent": {
+    "operator": "Unclear at this time.",
+    "respect": "Unclear at this time.",
+    "function": "AI Agents",
+    "frequency": "Unclear at this time.",
+    "description": "Claude-Agent is Anthropic's cloud browser agent for Claude Duet. It navigates websites and completes multi-step tasks on behalf of users. More info can be found at https://knownagents.com/agents/claude-agent"
+  },
   "Claude-Code": {
     "operator": "Unclear at this time.",
     "respect": "Unclear at this time.",
@@ -439,7 +453,7 @@
     "respect": "Yes",
     "function": "AI Assistants",
     "frequency": "Only when prompted by a user.",
-    "description": "Diffbot-User is used by requests originating on behalf of a human user browsing a URL using Diffbot software, in response to their input. Documented by Diffbot at https://docs.diffbot.com/docs/does-crawl-respect-robotstxt"
+    "description": "Diffbot-User fetches URLs on behalf of human users interacting with Diffbot software. More info can be found at https://knownagents.com/agents/diffbot-user"
   },
   "Dot": {
     "operator": "Unclear at this time.",
@@ -477,11 +491,18 @@
     "description": "Supports company's AI-powered social and email management products."
   },
   "ElevenlabsBot": {
-    "operator": "Unclear at this time.",
-    "respect": "Unclear at this time.",
+    "operator": "[ElevenLabs](https://elevenlabs.io)",
+    "respect": "Yes",
     "function": "AI Assistants",
     "frequency": "Unclear at this time.",
     "description": "ElevenlabsBot fetches pages that customers add to or refresh in ElevenLabs agents' knowledge bases, making that content available in conversations. More info can be found at https://knownagents.com/agents/elevenlabsbot"
+  },
+  "ElevenlabsCrawler": {
+    "operator": "[ElevenLabs](https://elevenlabs.io)",
+    "respect": "Yes",
+    "function": "AI Data Scraper",
+    "frequency": "Unclear at this time.",
+    "description": "ElevenlabsCrawler is ElevenLabs' web crawler that collects public content that may be used to train its generative AI models. More info can be found at https://knownagents.com/agents/elevenlabscrawler"
   },
   "ERNIEBot": {
     "operator": "Baidu",
@@ -560,6 +581,13 @@
     "frequency": "Unclear at this time.",
     "description": "Gemini-Deep-Research is the agent responsible for collecting and scanning resources used in Google Gemini's Deep Research feature, which acts as a personal research assis… More info can be found at https://knownagents.com/agents/gemini-deep-research"
   },
+  "GeneralRetrievalBot": {
+    "operator": "AxionOrbital Space Inc.",
+    "function": "AI Search Crawlers",
+    "frequency": "Unclear at this time.",
+    "description": "GeneralRetrievalBot collects public web pages for General Retrieval, a search service for AI agents.",
+    "respect": "[Yes](https://generalretrieval.com/bot)"
+  },
   "Google-Agent": {
     "operator": "Unclear at this time.",
     "respect": "[Yes](https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers#google-agent)",
@@ -595,12 +623,19 @@
     "frequency": "Unclear at this time.",
     "description": "Gemini CLI is an AI coding agent by Google that can query and edit large codebases, generate apps from images or PDFs, and automate complex workflows directly from the te… More info can be found at https://knownagents.com/agents/google-gemini-cli"
   },
+  "Google-GeminiNotebook": {
+    "operator": "Unclear at this time.",
+    "respect": "Unclear at this time.",
+    "function": "AI Assistants",
+    "frequency": "Unclear at this time.",
+    "description": "Google-GeminiNotebook fetches individual URLs that users add as sources in Gemini Notebook so Google can analyze and summarize their content. More info can be found at https://knownagents.com/agents/google-gemininotebook"
+  },
   "Google-NotebookLM": {
     "operator": "Unclear at this time.",
     "respect": "Unclear at this time.",
     "function": "AI Assistants",
     "frequency": "Unclear at this time.",
-    "description": "Google-NotebookLM is an AI-powered research and note-taking assistant that helps users synthesize information from uploaded sources like documents, transcripts, or web co… More info can be found at https://knownagents.com/agents/google-notebooklm"
+    "description": "Google-NotebookLM is Google's former Gemini Notebook fetcher identifier that continues to retrieve source URLs users add to their notebooks. More info can be found at https://knownagents.com/agents/google-notebooklm"
   },
   "GoogleAgent-Mariner": {
     "operator": "Google",
@@ -665,12 +700,26 @@
     "frequency": "Unclear at this time.",
     "description": "Used to collect publicly available web content to support the training of Grok AI models."
   },
+  "Haiku-SearchBot": {
+    "operator": "Unclear at this time.",
+    "respect": "Unclear at this time.",
+    "function": "AI Assistants",
+    "frequency": "Unclear at this time.",
+    "description": "Haiku-SearchBot retrieves webpages in response to user requests through Haiku's legal AI services. More info can be found at https://knownagents.com/agents/haiku-searchbot"
+  },
   "HarkBot": {
     "operator": "Unclear at this time.",
     "respect": "Unclear at this time.",
     "function": "AI Agents",
     "frequency": "Unclear at this time.",
     "description": "HarkBot visits web pages on behalf of signed-in Hark users as Hark carries out research, form-filling, and account actions. More info can be found at https://knownagents.com/agents/harkbot"
+  },
+  "HatchFeed": {
+    "operator": "[Meta](https://agent.meta.ai)",
+    "respect": "No",
+    "function": "AI Assistants",
+    "frequency": "Unclear at this time.",
+    "description": "HatchFeed is the link-preview fetcher of Meta's Muse AI agent; https://agent.meta.ai in its user agent redirects to muse.ai. It fetches a page and its Open Graph images when Muse needs them for a user."
   },
   "HenkBot": {
     "operator": "Unclear at this time.",
@@ -840,6 +889,13 @@
     "frequency": "Defined per-user.",
     "description": "Lightpanda is a custom-built headless browser designed for AI and automation."
   },
+  "Liner-User": {
+    "operator": "Unclear at this time.",
+    "respect": "Unclear at this time.",
+    "function": "AI Assistants",
+    "frequency": "Unclear at this time.",
+    "description": "Liner-User fetches web content for Liner to answer user questions with cited information. More info can be found at https://knownagents.com/agents/liner-user"
+  },
   "LinerBot": {
     "operator": "Unclear at this time.",
     "respect": "Unclear at this time.",
@@ -902,6 +958,13 @@
     "function": "AI Assistants",
     "frequency": "Unhinged, more than 1 per second.",
     "description": "As per their documentation, \"The Meta-WebIndexer crawler navigates the web to improve Meta AI search result quality for users. In doing so, Meta analyzes online content to enhance the relevance and accuracy of Meta AI. Allowing Meta-WebIndexer in your robots.txt file helps us cite and link to your content in Meta AI's responses.\""
+  },
+  "MiniMaxAgent": {
+    "operator": "Unclear at this time.",
+    "respect": "Unclear at this time.",
+    "function": "AI Agents",
+    "frequency": "Unclear at this time.",
+    "description": "MiniMaxAgent browses and uses online information to complete complex user-directed tasks in MiniMax Agent. More info can be found at https://knownagents.com/agents/minimax-agent"
   },
   "MistralAI-Index": {
     "operator": "Mistral AI",
@@ -999,7 +1062,7 @@
     "respect": "Unclear at this time.",
     "function": "AI Agents",
     "frequency": "Unclear at this time.",
-    "description": "Nova Act is an AI agent created by Amazon that can use a web browser. It can intelligently navigate and interact with websites to complete multi-step tasks on behalf of a… More info can be found at https://knownagents.com/agents/novaact"
+    "description": "NovaAct is Amazon's browser-using agent for navigating websites and completing multi-step tasks on behalf of users. More info can be found at https://knownagents.com/agents/novaact"
   },
   "OAI-AdsBot": {
     "operator": "[OpenAI](https://openai.com)",
@@ -1083,7 +1146,7 @@
     "respect": "[No](https://docs.perplexity.ai/guides/bots)",
     "function": "AI Assistants",
     "frequency": "Only when prompted by a user.",
-    "description": "Perplexity-User supports user actions within Perplexity. When users ask Perplexity a question, it might visit a web page to help provide an accurate answer and include a … More info can be found at https://knownagents.com/agents/perplexity-user"
+    "description": "Perplexity-User retrieves webpages in response to user requests so Perplexity can answer questions using current information from those pages. More info can be found at https://knownagents.com/agents/perplexity-user"
   },
   "PerplexityBot": {
     "operator": "[Perplexity](https://www.perplexity.ai/)",
@@ -1189,6 +1252,13 @@
     "function": "Scrapes data for a variety of uses including training AI.",
     "operator": "[Zyte](https://www.zyte.com)",
     "respect": "Unclear at this time."
+  },
+  "ScryBot": {
+    "operator": "[Scry](https://scry.io/)",
+    "respect": "Unclear at this time.",
+    "function": "Used with AI agents to scrape data for answers to queries",
+    "frequency": "No information.",
+    "description": "An AI agent companion that allows you to enhance answers by scraping data"
   },
   "SemrushBot-OCOB": {
     "operator": "[Semrush](https://www.semrush.com/)",

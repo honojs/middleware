@@ -1,6 +1,6 @@
 {
   "name": "@hono/mcp",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "MCP Middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -48,16 +48,16 @@
     "pkce-challenge": "^5.0.0"
   },
   "peerDependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "hono": "*",
-    "hono-rate-limiter": "^0.5.3",
+    "hono-rate-limiter": "^0.5.4",
     "zod": "^3.25.0 || ^4.0.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "@types/node": "^25.2.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^26.6.5",
     "hono": "^4.11.5",
-    "hono-rate-limiter": "^0.5.3",
+    "hono-rate-limiter": "^0.5.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "5.0.1",
     "zod": "^4.2.1",
