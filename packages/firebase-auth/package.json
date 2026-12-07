@@ -10,12 +10,12 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
+    "build": "vp pack",
     "start-firebase-emulator": "firebase emulators:start --project example-project12345",
     "test-with-emulator": "firebase emulators:exec --project example-project12345 'vitest run'",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest",
-    "lint": "eslint"
+    "test": "vp test",
+    "lint": "vp lint"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -51,8 +51,8 @@
     "@cloudflare/vitest-plugin": "^1.5.1",
     "firebase-tools": "^15.37.0",
     "hono": "^4.11.5",
-    "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.7"
+    "vite-plus": "1.0.0",
+    "vitest": "5.0.1"
   }
 }
