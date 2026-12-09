@@ -80,6 +80,17 @@ type DefaultInput<Target extends keyof ValidationTargets, In, Out> = {
   out: { [K in Target]: Out }
 }
 
+// Zod v3 wraps `.refine()` / `.transform()` in ZodEffects, which has no `shape` of its own.
+type ShapeHolder = { _def?: { schema?: ShapeHolder }; in?: ShapeHolder; shape?: object }
+
+const getHeaderShape = (schema: ZodSchema): object => {
+  let s = schema as ShapeHolder
+  while (s._def?.schema) {
+    s = s._def.schema
+  }
+  return (s.in ? s.in.shape : s.shape) ?? {}
+}
+
 // without hook (with or without options)
 function zValidatorFunction<
   T extends ZodSchema,
@@ -139,11 +150,7 @@ function zValidatorFunction<
   const caseInsensitiveKeymap =
     target === 'header' && ('_def' in schema || '_zod' in schema)
       ? Object.fromEntries(
-          // @ts-expect-error the schema is a Zod Schema
-          Object.keys('in' in schema ? schema.in.shape : schema.shape).map((key) => [
-            key.toLowerCase(),
-            key,
-          ])
+          Object.keys(getHeaderShape(schema)).map((key) => [key.toLowerCase(), key])
         )
       : undefined
 

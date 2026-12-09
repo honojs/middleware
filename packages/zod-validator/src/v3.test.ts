@@ -500,6 +500,22 @@ describe('Case-Insensitive Headers', () => {
     expect(shapeInspections).toBe(1)
   })
 
+  it('Should match header keys case-insensitively when the schema uses refine', async () => {
+    const app = new Hono()
+    const headerSchema = z
+      .object({ 'X-Api-Key': z.string() })
+      .refine((value) => value['X-Api-Key'] !== 'bad')
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'x-api-key': 'good' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'X-Api-Key': 'good' })
+
+    const bad = await app.request('/', { headers: { 'x-api-key': 'bad' } })
+    expect(bad.status).toBe(400)
+  })
+
   it('Should ignore the case for headers in the Zod schema and return 200', () => {
     const app = new Hono()
     const headerSchema = z.object({
