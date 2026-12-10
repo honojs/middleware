@@ -4,6 +4,7 @@ import type { ExtractSchema } from 'hono/types'
 import type { SuccessStatusCode } from 'hono/utils/http-status'
 import type { Equal, Expect, UnionToIntersection } from 'hono/utils/types'
 import { vi } from 'vitest'
+import { z } from 'zod'
 
 import * as arktypeSchemas from '../__schemas__/arktype'
 import * as valibotSchemas from '../__schemas__/valibot'
@@ -499,6 +500,57 @@ describe('sortErrors', () => {
     password: '123',
     role: 'admin',
   }
+
+  it('handles field names that match Object.prototype properties', () => {
+    const result = flattenErrors([
+      { path: ['constructor'], message: 'constructor error' },
+      { path: ['constructor'], message: 'another constructor error' },
+      { path: ['toString'], message: 'toString error' },
+      { path: ['__proto__'], message: '__proto__ error' },
+      { path: ['name'], message: 'name error' },
+    ] satisfies StandardSchemaV1.Issue[])
+
+    const keys = Object.keys(result.fieldErrors)
+    expect(keys).toHaveLength(4)
+    expect(keys).toEqual(expect.arrayContaining(['constructor', 'toString', '__proto__', 'name']))
+    expect(result.fieldErrors['constructor']).toEqual([
+      'constructor error',
+      'another constructor error',
+    ])
+    expect(result.fieldErrors['toString']).toEqual(['toString error'])
+    expect(result.fieldErrors['__proto__']).toEqual(['__proto__ error'])
+    expect(result.fieldErrors['name']).toEqual(['name error'])
+    expect(Object.getPrototypeOf(result.fieldErrors)).toBe(Object.prototype)
+  })
+
+  it('handles a Zod constructor field through sValidator', async () => {
+    const app = new Hono()
+    const schema = z.object({ constructor: z.string() })
+
+    app.post(
+      '/constructor',
+      sValidator('json', schema, (result, c) => {
+        if (!result.success) {
+          return c.json(flattenErrors(result.error), 400)
+        }
+      }),
+      (c) => c.json(c.req.valid('json'))
+    )
+
+    const res = await app.request('/constructor', {
+      body: JSON.stringify({ constructor: null }),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({
+      formErrors: [],
+      fieldErrors: {
+        constructor: [expect.any(String)],
+      },
+    })
+  })
 
   it('sorts Zod validation errors by path', async () => {
     // Arrange
