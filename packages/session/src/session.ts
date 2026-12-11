@@ -172,15 +172,17 @@ export function getSession<Data extends SessionData>({
       return persistSession()
     },
     async update(data) {
+      const destroyed = session?.action === 'destroy' ? session : null
       const cookieResult = await getSessionCookie()
       const updateFn = typeof data === 'function' ? data : () => data
 
-      if (cookieResult && !cookieResult.expired) {
+      if (cookieResult && !cookieResult.expired && !destroyed) {
         session = await getSession(cookieResult)
         session = updateSession(updateFn(session.data), session.payload)
         onUpdate?.(session.data)
       } else {
-        const oldPayload = cookieResult?.expired?.payload ?? cookieResult?.payload
+        const oldPayload =
+          destroyed?.payload ?? cookieResult?.expired?.payload ?? cookieResult?.payload
         session = createSession(updateFn(null), oldPayload)
         onCreate?.(session.data)
       }

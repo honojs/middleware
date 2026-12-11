@@ -1095,3 +1095,66 @@ describe('session.id', () => {
     expect(firstData.id).toBe(sessionCookie?.payload.sid)
   })
 })
+
+describe('session.update() after session.delete()', () => {
+  const app = new Hono()
+    .put('/session/:sub', useSession<TestData>({ secret }), async (c) => {
+      c.var.session.delete()
+      await c.var.session.update({ sub: c.req.param('sub') })
+      return c.json({ id: c.var.session.id })
+    })
+    .put('/storage/:sub', testSessionStorage, useSession<TestData>({ secret }), async (c) => {
+      c.var.session.delete()
+      await c.var.session.update({ sub: c.req.param('sub') })
+      return c.json({ id: c.var.session.id })
+    })
+    .put('/storage-get/:sub', testSessionStorage, useSession<TestData>({ secret }), async (c) => {
+      await c.var.session.get()
+      c.var.session.delete()
+      await c.var.session.update({ sub: c.req.param('sub') })
+      return c.json({ id: c.var.session.id })
+    })
+    .get('/storage', testSessionStorage, useSession<TestData>({ secret }), async (c) => {
+      return c.json(await c.var.session.get())
+    })
+
+  it('creates a session with a new id', async () => {
+    const cookie = await encrypt(session.payload)
+    const res = await app.request('/session/new-user', {
+      method: 'PUT',
+      headers: { cookie: `sid=${cookie}` },
+    })
+    const data = (await res.json()) as { id: string }
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+
+    expect(res.status).toBe(200)
+    expect(data.id).toBeTypeOf('string')
+    expect(data.id).not.toBe(sid)
+    expect(sessionCookie?.payload.sid).toBe(data.id)
+    expect(sessionCookie?.payload.sub).toBe('new-user')
+  })
+
+  it.each(['/storage/new-user', '/storage-get/new-user'])(
+    'creates a session with a new id and removes the old one from storage: %s',
+    async (path) => {
+      storage.set(sid, { sub })
+      const cookie = await encrypt(session.payload)
+      const res = await app.request(path, {
+        method: 'PUT',
+        headers: { cookie: `sid=${cookie}` },
+      })
+      const data = (await res.json()) as { id: string }
+
+      expect(res.status).toBe(200)
+      expect(data.id).not.toBe(sid)
+      expect(storage.has(sid)).toBe(false)
+      expect(storage.get(data.id)).toStrictEqual({ sub: 'new-user' })
+
+      const oldRes = await app.request('/storage', {
+        headers: { cookie: `sid=${cookie}` },
+      })
+
+      expect(await oldRes.json()).toBeNull()
+    }
+  )
+})
