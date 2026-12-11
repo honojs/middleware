@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
+import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
+import { createHash } from 'node:crypto'
 import {
   discordCodeError,
   discordRefreshToken,
@@ -724,6 +726,8 @@ describe('OAuth Middleware', () => {
 
         expect(res).not.toBeNull()
         expect(res.status).toBe(302)
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.has('code_challenge')).toBe(false)
       })
 
       it('Should redirect to custom redirect_uri', async () => {
@@ -809,6 +813,96 @@ describe('OAuth Middleware', () => {
           token: githubToken.access_token,
           expires_in: githubToken.expires_in,
         })
+      })
+    })
+
+    describe('GitHub with PKCE', () => {
+      const createApp = (oauthApp = false) =>
+        new Hono().get('/', githubAuth({ client_id, client_secret, oauthApp, pkce: true }), (c) =>
+          c.json(c.get('token'))
+        )
+
+      it.each([false, true])(
+        'Should redirect with an S256 challenge (oauthApp=%s)',
+        async (oauthApp) => {
+          const pkceApp = createApp(oauthApp)
+          const res = await pkceApp.request('/')
+          expect(res.status).toBe(302)
+          const redirectUrl = new URL(res.headers.get('location') ?? '')
+          const cookies = res.headers.getSetCookie()
+          const verifierCookie = cookies.find((cookie) =>
+            cookie.startsWith('github-code-verifier=')
+          )
+          const verifier = verifierCookie?.match(/^github-code-verifier=([^;]+)/)?.[1] ?? ''
+
+          expect(redirectUrl.searchParams.get('code_challenge_method')).toBe('S256')
+          expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/)
+          expect(verifierCookie).toContain('HttpOnly')
+          expect(verifierCookie).toContain('Secure')
+          expect(verifierCookie).toContain('SameSite=Lax')
+          expect(verifierCookie).toContain('Max-Age=600')
+          expect(verifierCookie).toContain('Path=/')
+          expect(redirectUrl.searchParams.get('code_challenge')).toBe(
+            createHash('sha256').update(verifier).digest('base64url')
+          )
+          expect(cookies).toContainEqual(
+            expect.stringContaining(`state=${redirectUrl.searchParams.get('state')};`)
+          )
+
+          const second = await pkceApp.request('/')
+          const secondUrl = new URL(second.headers.get('location') ?? '')
+          expect(secondUrl.searchParams.get('code_challenge')).not.toBe(
+            redirectUrl.searchParams.get('code_challenge')
+          )
+        }
+      )
+
+      const verifier = 'a'.repeat(43)
+      const verifierCookie = `github-code-verifier=${verifier}`
+
+      it.each([true, false])(
+        'Should send and clear the stored verifier (token exchange succeeds=%s)',
+        async (success) => {
+          const exchange = vi.fn<(body: unknown) => void>()
+          server.use(
+            http.post('https://github.com/login/oauth/access_token', async ({ request }) => {
+              exchange(await request.json())
+              return HttpResponse.json(success ? githubToken : githubCodeError)
+            })
+          )
+
+          const res = await createApp().request(`/?code=${dummyCode}&state=valid-state`, {
+            headers: { cookie: `state=valid-state; ${verifierCookie}` },
+          })
+
+          expect(exchange).toHaveBeenCalledExactlyOnceWith({
+            client_id,
+            client_secret,
+            code: dummyCode,
+            code_verifier: verifier,
+          })
+          expect(res.status).toBe(success ? 200 : 400)
+          const clearedCookie = res.headers
+            .getSetCookie()
+            .find((cookie) => cookie.startsWith('github-code-verifier=;'))
+          expect(clearedCookie).toContain('Max-Age=0')
+          expect(clearedCookie).toContain('Path=/')
+        }
+      )
+
+      it.each([
+        { reason: 'missing verifier', cookie: 'state=valid-state' },
+        { reason: 'mismatched state', cookie: `state=other-state; ${verifierCookie}` },
+      ])('Should reject a callback with $reason', async ({ cookie }) => {
+        const exchange = vi.fn(() => HttpResponse.json(githubToken))
+        server.use(http.post('https://github.com/login/oauth/access_token', exchange))
+
+        const res = await createApp().request(`/?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie },
+        })
+
+        expect(res.status).toBe(401)
+        expect(exchange).not.toHaveBeenCalled()
       })
     })
   })
