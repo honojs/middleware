@@ -282,6 +282,34 @@ describe('Query', () => {
     const res = await app.request('/books')
     expect(res.status).toBe(400)
   })
+
+  it('Should validate bracketed query keys as nested objects while preserving literal keys', async () => {
+    const query = z.strictObject({
+      filter: z.object({ color: z.array(z.string()) }).optional(),
+      'filter[size]': z.string(),
+      user: z.object({ post: z.object({ id: z.coerce.number() }) }),
+      sort: z.string(),
+    })
+    const route = createRoute({
+      method: 'get',
+      path: '/search',
+      request: { query },
+      responses: { 200: { description: 'Search results' } },
+    })
+    const app = new OpenAPIHono().openapi(route, (c) => c.json(c.req.valid('query')))
+
+    const res = await app.request(
+      '/search?filter%5Bcolor%5D=red&filter[color]=blue&filter[size]=large&user[post][id]=385&sort=-createdAt'
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      filter: { color: ['red', 'blue'] },
+      'filter[size]': 'large',
+      user: { post: { id: 385 } },
+      sort: '-createdAt',
+    })
+  })
 })
 
 describe('Header', () => {
