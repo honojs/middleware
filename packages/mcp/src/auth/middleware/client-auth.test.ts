@@ -68,6 +68,36 @@ describe('clientAuth middleware', () => {
     expect(body.client.client_id).toBe('valid-client')
   })
 
+  it('authenticates JSON client credentials with a charset parameter', async () => {
+    const response = await app.request('/protected', {
+      method: 'POST',
+      body: JSON.stringify({
+        client_id: 'valid-client',
+        client_secret: 'valid-secret',
+      }),
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+    })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('authenticates JSON client credentials with a case-insensitive Content-Type', async () => {
+    const response = await app.request('/protected', {
+      method: 'POST',
+      body: JSON.stringify({
+        client_id: 'valid-client',
+        client_secret: 'valid-secret',
+      }),
+      headers: {
+        'Content-Type': 'Application/JSON',
+      },
+    })
+
+    expect(response.status).toBe(200)
+  })
+
   it('rejects invalid client_id', async () => {
     const response = await app.request('/protected', {
       method: 'POST',
