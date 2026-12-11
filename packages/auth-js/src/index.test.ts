@@ -266,6 +266,16 @@ describe('Credentials Provider', () => {
     return c.json({ data })
   })
 
+  app.post(
+    '/validated',
+    validator('json', (value: { name: string }) => value),
+    verifyAuth(),
+    (c) => {
+      const auth = c.get('authUser')
+      return c.json({ data: c.req.valid('json'), email: auth.token?.email })
+    }
+  )
+
   const credentials = Credentials({
     credentials: {
       password: {},
@@ -358,6 +368,19 @@ describe('Credentials Provider', () => {
       }
     }
     expect(obj.data.name).toBe(data.name)
+  })
+
+  it('Should authorize and return 200 after a validator has read the body - /validated', async () => {
+    const headers = new Headers()
+    headers.append('cookie', cookie[1])
+    headers.append('Content-Type', 'application/json')
+    const res = await app.request('http://localhost/validated', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Hono' }),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { name: 'Hono' }, email: 'hono@hono.hono' })
   })
 
   it('Should respect x-forwarded-proto and x-forwarded-host', async () => {
