@@ -560,6 +560,13 @@
     "frequency": "No information provided.",
     "description": "FirecrawlAgent is a web crawler operated by Firecrawl that extracts web content and converts it into structured data for use in LLM and AI applications. More info can be found at https://knownagents.com/agents/firecrawlagent"
   },
+  "FreeSerpAIBot": {
+    "operator": "Unclear at this time.",
+    "description": "Crawler for free web search & SERP API built for AI agents. More info can be found at https://freeserp.ai",
+    "frequency": "Unclear at this time.",
+    "function": "AI Search Crawlers",
+    "respect": "Unclear at this time."
+  },
   "FriendlyCrawler": {
     "description": "Unclear who the operator is; but data is used for training/machine learning.",
     "frequency": "Unclear at this time.",
@@ -1294,6 +1301,20 @@
     "function": "Extracts data for a variety of uses including training AI.",
     "operator": "[Sidetrade](https://www.sidetrade.com)",
     "respect": "Unclear at this time."
+  },
+  "Sofya-User": {
+    "operator": "[Sofya](https://sofya.co)",
+    "respect": "[Yes](https://sofya.co/bot)",
+    "function": "Web search, fetch, extract and research API for AI agents.",
+    "frequency": "Unclear at this time.",
+    "description": "When someone using Sofya asks for a page, for example an AI agent reading a link its user gave it, Sofya-User user agent is used."
+  },
+  "SofyaBot": {
+    "operator": "[Sofya](https://sofya.co)",
+    "respect": "[Yes](https://sofya.co/bot)",
+    "function": "Web search, fetch, extract and research API for AI agents.",
+    "frequency": "Unclear at this time.",
+    "description": "SofyaBot is the web crawler for Sofya. It builds Sofya's own search index, served at search.sofya.co."
   },
   "Spider": {
     "operator": "Unclear at this time.",
