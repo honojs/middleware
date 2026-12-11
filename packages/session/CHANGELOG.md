@@ -1,5 +1,11 @@
 # @hono/session
 
+## 0.2.3
+
+### Patch Changes
+
+- [#2315](https://github.com/honojs/middleware/pull/2315) [`287fd38`](https://github.com/honojs/middleware/commit/287fd38dfbbd3b4895c4b010571a0dd866ebdc77) Thanks [@yusukebe](https://github.com/yusukebe)! - fix(session): `update()` after `delete()` in the same request now creates a session with a new id
+
 ## 0.2.2
 
 ### Patch Changes
