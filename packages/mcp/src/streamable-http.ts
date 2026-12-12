@@ -758,7 +758,8 @@ export class StreamableHTTPTransport implements Transport {
           const responses = relatedIds.map((id) => this.#requestResponseMap.get(id)!)
 
           response.ctx.json?.(responses.length === 1 ? responses[0] : responses)
-          return
+          // Unlike an SSE stream, which is cleaned up when aborted, release the connection here
+          response.cleanup()
         } else {
           response.stream?.abort()
         }
