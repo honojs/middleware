@@ -1421,6 +1421,31 @@ describe('StreamableHTTPServerTransport with JSON Response Mode', () => {
       })
     )
   })
+
+  it('should release the request once its JSON response is sent', async () => {
+    const toolsListMessage: JSONRPCMessage = {
+      jsonrpc: '2.0',
+      method: 'tools/list',
+      params: {},
+      id: 'json-req-1',
+    }
+
+    const response = await sendPostRequest(server, toolsListMessage, sessionId)
+    expect(response.status).toBe(200)
+    await response.json()
+
+    // The request is complete, so nothing should still be held for it
+    await expect(
+      transport.send(
+        {
+          jsonrpc: '2.0',
+          method: 'notifications/message',
+          params: { level: 'info', data: 'late' },
+        },
+        { relatedRequestId: 'json-req-1' }
+      )
+    ).rejects.toThrow('No connection established for request ID: json-req-1')
+  })
 })
 
 // Test pre-parsed body handling
