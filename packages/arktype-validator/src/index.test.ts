@@ -124,6 +124,19 @@ describe('Basic', () => {
     expect(data.errors[0].data ?? {}).not.toHaveProperty('cookie')
     expect(JSON.stringify(data)).not.toContain('SECRET')
   })
+
+  it("doesn't return cookies in nested errors after headers validation", async () => {
+    const app = new Hono()
+    app.get(
+      '/headers',
+      arktypeValidator('header', type({ 'x-api-key': 'string' }).or({ 'x-token': 'string' })),
+      (c) => c.text('ok')
+    )
+
+    const res = await app.request('/headers', { headers: { Cookie: 'SECRET=123' } })
+    expect(res.status).toBe(400)
+    expect(await res.text()).not.toContain('SECRET')
+  })
 })
 
 describe('With Hook', () => {

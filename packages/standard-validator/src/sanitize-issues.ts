@@ -75,26 +75,26 @@ function sanitizeArktypeIssues(
   issues: readonly StandardSchemaV1.Issue[],
   restrictedFields: string[]
 ): readonly StandardSchemaV1.Issue[] {
-  return issues.map((issue) => {
-    if (
-      issue &&
-      typeof issue === 'object' &&
-      'data' in issue &&
-      typeof issue.data === 'object' &&
-      issue.data !== null &&
-      !Array.isArray(issue.data)
-    ) {
-      const dataCopy = { ...(issue.data as Record<string, unknown>) }
-      for (const field of restrictedFields) {
-        delete dataCopy[field]
+  for (const issue of issues) {
+    if (issue && typeof issue === 'object') {
+      if (
+        'data' in issue &&
+        typeof issue.data === 'object' &&
+        issue.data !== null &&
+        !Array.isArray(issue.data)
+      ) {
+        const dataCopy = { ...(issue.data as Record<string, unknown>) }
+        for (const field of restrictedFields) {
+          delete dataCopy[field]
+        }
+        issue.data = dataCopy
       }
-      // Preserve prototype chain to maintain toJSON method
-      const sanitizedIssue = Object.create(Object.getPrototypeOf(issue))
-      Object.assign(sanitizedIssue, issue, { data: dataCopy })
-      return sanitizedIssue
+      if ('errors' in issue && Array.isArray(issue.errors)) {
+        sanitizeArktypeIssues(issue.errors, restrictedFields)
+      }
     }
-    return issue
-  }) as readonly StandardSchemaV1.Issue[]
+  }
+  return issues
 }
 
 function sanitizeValibotIssues(
@@ -116,6 +116,9 @@ function sanitizeValibotIssues(
           }
         }
       }
+    }
+    if (issue && typeof issue === 'object' && 'issues' in issue && Array.isArray(issue.issues)) {
+      sanitizeValibotIssues(issue.issues, restrictedFields)
     }
     return issue
   }) as readonly StandardSchemaV1.Issue[]

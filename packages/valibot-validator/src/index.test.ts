@@ -240,6 +240,21 @@ describe('Sensitive Data Removal', () => {
     expect(data.success).toBe(false)
     expect(data.issues.length).toBeGreaterThan(0)
   })
+
+  it.each([
+    ['looseObject', v.looseObject({ 'user-agent': v.string() })],
+    [
+      'union',
+      v.union([v.object({ 'user-agent': v.string() }), v.object({ 'x-api-key': v.string() })]),
+    ],
+  ])("doesn't return cookies with %s after headers validation", async (_, schema) => {
+    const app = new Hono()
+    app.get('/headers', vValidator('header', schema), (c) => c.text('ok'))
+
+    const res = await app.request('/headers', { headers: { Cookie: 'SECRET=123' } })
+    expect(res.status).toBe(400)
+    expect(await res.text()).not.toContain('SECRET=123')
+  })
 })
 
 describe('With Hook', () => {

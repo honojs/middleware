@@ -30,6 +30,8 @@ const headerSchema = type({
   'user-agent': 'string',
 })
 
+const headerUnionSchema = type({ 'user-agent': 'string' }).or({ 'x-api-key': 'string' })
+
 const userSchema = type({
   username: type('string.alphanumeric <= 10'),
   password: type('string >= 4').pipe((value) => value.trim()),
@@ -38,6 +40,7 @@ const userSchema = type({
 
 export {
   headerSchema,
+  headerUnionSchema,
   idJSONSchema,
   personJSONSchema,
   postJSONSchema,

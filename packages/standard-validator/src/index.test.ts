@@ -488,6 +488,16 @@ describe('Standard Schema Validation', () => {
             ).toBe(false)
           }
         })
+
+        it("doesn't return cookies in nested issues after headers validation", async () => {
+          const app = new Hono()
+
+          app.get('/headers', sValidator('header', schemas.headerUnionSchema), (c) => c.text('ok'))
+
+          const res = await app.request('/headers', { headers: { Cookie: 'SECRET=123' } })
+          expect(res.status).toBe(400)
+          expect(await res.text()).not.toContain('SECRET=123')
+        })
       })
     })
   })
