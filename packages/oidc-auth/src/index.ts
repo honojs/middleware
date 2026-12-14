@@ -80,6 +80,7 @@ export type OidcAuthEnv = {
   OIDC_AUDIENCE?: string
   OIDC_AUTH_EXTERNAL_URL?: string
   OIDC_JWT_ALG?: SignatureAlgorithm
+  OIDC_PUBLIC_PATHS?: string
 }
 
 /**
@@ -118,6 +119,7 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
     OIDC_AUDIENCE: config?.OIDC_AUDIENCE ?? ev.OIDC_AUDIENCE,
     OIDC_AUTH_EXTERNAL_URL: config?.OIDC_AUTH_EXTERNAL_URL ?? ev.OIDC_AUTH_EXTERNAL_URL,
     OIDC_JWT_ALG: config?.OIDC_JWT_ALG ?? ev.OIDC_JWT_ALG,
+    OIDC_PUBLIC_PATHS: config?.OIDC_PUBLIC_PATHS ?? ev.OIDC_PUBLIC_PATHS,
   }
   if (oidcAuthEnv.OIDC_AUTH_SECRET === undefined) {
     throw new HTTPException(500, { message: 'Session secret is not provided' })
@@ -162,6 +164,17 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
   oidcAuthEnv.OIDC_AUTH_EXPIRES = oidcAuthEnv.OIDC_AUTH_EXPIRES ?? `${defaultExpirationInterval}`
   oidcAuthEnv.OIDC_SCOPES = oidcAuthEnv.OIDC_SCOPES ?? ''
   oidcAuthEnv.OIDC_JWT_ALG = oidcAuthEnv.OIDC_JWT_ALG ?? 'HS256'
+  oidcAuthEnv.OIDC_PUBLIC_PATHS = oidcAuthEnv.OIDC_PUBLIC_PATHS ?? ''
+  try {
+    oidcAuthEnv.OIDC_PUBLIC_PATHS.split(',').map((pattern) => new RegExp(pattern))
+  } catch (error) {
+    console.error(error)
+    throw new HTTPException(500, {
+      message:
+        'error while parsing OIDC_PUBLIC_PATHS. It must be a string of comma-separated regular expressions',
+      cause: error,
+    })
+  }
   c.set('oidcAuthEnv', oidcAuthEnv)
 }
 
@@ -542,6 +555,12 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
     const redirectUri = new URL(env.OIDC_REDIRECT_URI, c.req.url)
     if (uri.pathname === redirectUri.pathname && uri.origin === redirectUri.origin) {
       return processOAuthCallback(c)
+    }
+    if (env.OIDC_PUBLIC_PATHS) {
+      const publicPaths = env.OIDC_PUBLIC_PATHS.split(',').map((pattern) => new RegExp(pattern))
+      if (publicPaths.some((publicPath) => publicPath.test(uri.pathname))) {
+        return next()
+      }
     }
     try {
       const auth = await getAuth(c)
