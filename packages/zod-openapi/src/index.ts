@@ -41,8 +41,8 @@ import type { JSONParsed, RemoveBlankRecord } from 'hono/utils/types'
 import { mergePath } from 'hono/utils/url'
 import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
-import type { ZodType, ZodError } from 'zod'
-import { z } from 'zod'
+import type { ZodError } from 'zod'
+import { z, ZodType } from 'zod'
 import { isZod } from './zod-typeguard'
 
 type MaybePromise<T> = Promise<T> | T
@@ -857,7 +857,9 @@ export const createRoute = <P extends string, R extends Omit<RouteConfig, 'path'
   return Object.defineProperty(route, 'getRoutingPath', { enumerable: false })
 }
 
-extendZodWithOpenApi(z)
+// Pass only ZodType (the only member extendZodWithOpenApi reads at runtime)
+// so bundlers like esbuild can tree-shake unused Zod exports such as locales.
+extendZodWithOpenApi({ ZodType } as unknown as typeof z)
 export { extendZodWithOpenApi, z }
 
 function addBasePathToDocument(document: Record<string, any>, basePath: string) {
