@@ -1,7 +1,7 @@
 {
   "src/index.ts": {
     "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 2
