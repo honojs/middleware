@@ -14,3 +14,7 @@ export const checkIssuerUrl = (issuer: URL): void => {
     throw new Error(`Issuer URL must not have a query string: ${issuer}`)
   }
 }
+
+export function isJsonContentType(contentType: string | undefined): boolean {
+  return contentType?.split(';', 1)[0]?.trim().toLowerCase() === 'application/json'
+}
