@@ -19,6 +19,18 @@ describe('parseBody', () => {
     expect(res).toEqual({ query: 'query { hello }' })
   })
 
+  it('With Content-Type: application/graphql; charset=utf-8', async () => {
+    const req = new Request('http://localhost/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/graphql; charset=utf-8',
+      },
+      body: 'query { hello }',
+    })
+    const res = await parseBody(req)
+    expect(res).toEqual({ query: 'query { hello }' })
+  })
+
   it('With Content-Type: application/json', async () => {
     const variables = JSON.stringify({ who: 'Dolly' })
     const req = new Request('http://localhost/graphql', {
@@ -36,6 +48,18 @@ describe('parseBody', () => {
       query: 'query { hello }',
       variables: variables,
     })
+  })
+
+  it('With Content-Type: Application/JSON', async () => {
+    const req = new Request('http://localhost/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'Application/JSON',
+      },
+      body: JSON.stringify({ query: 'query { hello }' }),
+    })
+    const res = await parseBody(req)
+    expect(res).toEqual({ query: 'query { hello }' })
   })
 
   it('With Content-Type: application/x-www-form-urlencoded', async () => {
@@ -57,5 +81,19 @@ describe('parseBody', () => {
       query: 'query { hello }',
       variables: variables,
     })
+  })
+
+  it('With Content-Type: application/x-www-form-urlencoded; charset=UTF-8', async () => {
+    const searchParams = new URLSearchParams()
+    searchParams.append('query', 'query { hello }')
+    const req = new Request('http://localhost/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
+      body: searchParams.toString(),
+    })
+    const res = await parseBody(req)
+    expect(res).toEqual({ query: 'query { hello }' })
   })
 })
