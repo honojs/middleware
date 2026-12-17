@@ -16,6 +16,7 @@ type GithubAuthFlow = {
   state: string
   oauthApp: boolean
   code: string | undefined
+  codeVerifier?: string
 }
 type Token = {
   token: string
@@ -35,26 +36,40 @@ export class AuthFlow {
   refresh_token: Token | undefined
   user: Partial<GitHubUser> | undefined
   granted_scopes: string[] | undefined
+  private readonly codeVerifier: string | undefined
 
-  constructor({ client_id, client_secret, scope, state, oauthApp, code }: GithubAuthFlow) {
+  constructor({
+    client_id,
+    client_secret,
+    scope,
+    state,
+    oauthApp,
+    code,
+    codeVerifier,
+  }: GithubAuthFlow) {
     this.client_id = client_id
     this.client_secret = client_secret
     this.scope = scope
     this.state = state
     this.oauthApp = oauthApp
     this.code = code
+    this.codeVerifier = codeVerifier
     this.token = undefined
     this.refresh_token = undefined
     this.user = undefined
     this.granted_scopes = undefined
   }
 
-  redirect(): string {
+  redirect(codeChallenge?: string): string {
     const url = 'https://github.com/login/oauth/authorize?'
 
     const queryParams = toQueryParams({
       client_id: this.client_id,
       state: this.state,
+      ...(codeChallenge && {
+        code_challenge: codeChallenge,
+        code_challenge_method: 'S256',
+      }),
       // For GitHub apps, the scope is configured during the app setup / creation.
       // For OAuth apps, we need to provide the scope.
       ...(this.oauthApp && { scope: this.scope }),
@@ -70,6 +85,7 @@ export class AuthFlow {
         client_id: this.client_id,
         client_secret: this.client_secret,
         code: this.code,
+        code_verifier: this.codeVerifier,
       }),
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     }).then((res) => res.json())) as GitHubTokenResponse | GitHubErrorResponse

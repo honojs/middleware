@@ -324,6 +324,10 @@ GitHub provides two types of Apps to utilize its API: the `GitHub App` and the `
   - `Required`.
   - `Oauth App`.
   - Set this value to `true` if your App is of the OAuth App type. Defaults to `false`.
+- `pkce`:
+  - Type: `boolean`.
+  - Optional. Defaults to `false`.
+  - Set to `true` to enable Proof Key for Code Exchange (PKCE) with `S256` for GitHub Apps and OAuth Apps.
 
 #### Authentication Flow
 
