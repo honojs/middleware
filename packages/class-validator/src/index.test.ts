@@ -187,6 +187,84 @@ describe('With Hook', () => {
   })
 })
 
+describe('With Async Hook', () => {
+  class PostDto {
+    @IsInt()
+    id!: number
+
+    @IsString()
+    title!: string
+  }
+
+  const handler = vi.fn()
+  const audit = vi.fn(() => Promise.resolve())
+
+  const app = new Hono()
+
+  app
+    .post(
+      '/void',
+      classValidator('json', PostDto, async () => {
+        await audit()
+      }),
+      (c) => {
+        handler()
+        const data = c.req.valid('json')
+        return c.json({ message: `${data.id} is ${data.title}`, isDto: data instanceof PostDto })
+      }
+    )
+    .post(
+      '/response',
+      classValidator('json', PostDto, async (result, c) => {
+        await audit()
+        if (!result.success) {
+          return c.text('Invalid!', 422)
+        }
+        return undefined
+      }),
+      (c) => {
+        const data = c.req.valid('json')
+        return c.json({ message: `${data.id} is ${data.title}` })
+      }
+    )
+
+  const post = (path: string, body: unknown) =>
+    app.request(path, {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+  beforeEach(() => {
+    handler.mockClear()
+    audit.mockClear()
+  })
+
+  it('Should return 400 response when the hook resolves to nothing and the validation fails', async () => {
+    const res = await post('/void', { id: '123', title: 'Hello' })
+    expect(audit).toHaveBeenCalledOnce()
+    expect(handler).not.toHaveBeenCalled()
+    expect(res.status).toBe(400)
+    const data = (await res.json()) as { errors: ValidationError[] }
+    expect(data.errors.length).toBe(1)
+  })
+
+  it('Should pass the validated data when the hook resolves to nothing and the validation succeeds', async () => {
+    const res = await post('/void', { id: 123, title: 'Hello' })
+    expect(audit).toHaveBeenCalledOnce()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ message: '123 is Hello', isDto: true })
+  })
+
+  it('Should return the response that the hook resolves to', async () => {
+    const res = await post('/response', { id: '123', title: 'Hello' })
+    expect(res.status).toBe(422)
+    expect(await res.text()).toBe('Invalid!')
+  })
+})
+
 describe('Nested DTO', () => {
   const app = new Hono()
 
