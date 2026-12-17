@@ -6,7 +6,7 @@ import { compile } from 'typedriver'
 export type Hook<T, E extends Env, P extends string> = (
   result: { success: true; data: T } | { success: false; errors: object[] },
   c: Context<E, P>
-) => Response | Promise<Response> | void
+) => Response | Promise<Response> | void | Promise<Response | void>
 
 /**
  * Hono middleware that validates incoming data via [TypeDriver](https://github.com/sinclairzx81/typedriver).
@@ -77,11 +77,11 @@ export function tdValidator<
   options?: TErrorOptions
 ): MiddlewareHandler<E, P, V> {
   const compiled = compile(schema)
-  return validator(target, (data, context) => {
+  return validator(target, async (data, context) => {
     if (compiled.check(data)) {
       if (hook) {
-        const hookResult = hook({ success: true, data }, context)
-        if (hookResult instanceof Response || hookResult instanceof Promise) {
+        const hookResult = await hook({ success: true, data }, context)
+        if (hookResult instanceof Response) {
           return hookResult
         }
       }
@@ -89,8 +89,8 @@ export function tdValidator<
     }
     const errors = compiled.errors(data, options)
     if (hook) {
-      const hookResult = hook({ success: false, errors }, context)
-      if (hookResult instanceof Response || hookResult instanceof Promise) {
+      const hookResult = await hook({ success: false, errors }, context)
+      if (hookResult instanceof Response) {
         return hookResult
       }
     }
