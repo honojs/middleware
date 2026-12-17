@@ -200,3 +200,55 @@ describe('With Hook', () => {
     expect(await res.text()).toBe('123 is invalid!')
   })
 })
+
+describe('With Async Hook', () => {
+  const schema = type({
+    name: 'string',
+    age: 'number',
+  })
+
+  const makeApp = (hook: Parameters<typeof arktypeValidator>[2]) => {
+    const app = new Hono()
+    let handlerReached = false
+    app.post('/author', arktypeValidator('json', schema, hook), (c) => {
+      handlerReached = true
+      const data = c.req.valid('json')
+      return c.json({ name: data.name, age: data.age })
+    })
+    return { app, reached: () => handlerReached }
+  }
+
+  const post = (app: Hono, body: unknown) =>
+    app.request('/author', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  it('Should return 400 when an async hook resolves to nothing on invalid input', async () => {
+    const { app, reached } = makeApp(async () => undefined)
+    const res = await post(app, { name: 123, age: 'x' })
+    expect(res.status).toBe(400)
+    expect(reached()).toBe(false)
+  })
+
+  it('Should pass validated data to the handler when an async hook resolves to nothing on valid input', async () => {
+    const { app, reached } = makeApp(async () => undefined)
+    const res = await post(app, { name: 'Superman', age: 20 })
+    expect(res.status).toBe(200)
+    expect(reached()).toBe(true)
+    expect(await res.json()).toEqual({ name: 'Superman', age: 20 })
+  })
+
+  it('Should return the response of an async hook that returns one', async () => {
+    const { app, reached } = makeApp(async (result, c) => {
+      if (!result.success) {
+        return c.text('invalid!', 400)
+      }
+    })
+    const res = await post(app, { name: 123, age: 'x' })
+    expect(res.status).toBe(400)
+    expect(await res.text()).toBe('invalid!')
+    expect(reached()).toBe(false)
+  })
+})
