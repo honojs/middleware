@@ -1,5 +1,11 @@
 # @hono/class-validator
 
+## 1.0.1
+
+### Patch Changes
+
+- [#2333](https://github.com/honojs/middleware/pull/2333) [`f5e02ce`](https://github.com/honojs/middleware/commit/f5e02cefa8f3dc45327e88a313cd3c454a25bbfd) Thanks [@konaito](https://github.com/konaito)! - fix(class-validator): await the hook so that an async hook that returns nothing no longer skips the validation result
+
 ## 1.0.0
 
 ### Major Changes
