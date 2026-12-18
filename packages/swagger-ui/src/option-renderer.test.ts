@@ -90,6 +90,13 @@ describe('SwaggerUIOption Rendering', () => {
       `displayRequestDuration: true,url: "${baseUrl}"`,
     ],
     ['filter', { filter: true, url: baseUrl }, `filter: true,url: "${baseUrl}"`],
+    ['filter as string', { filter: 'pet', url: baseUrl }, `filter: "pet",url: "${baseUrl}"`],
+    ['filter as empty string', { filter: '', url: baseUrl }, `filter: "",url: "${baseUrl}"`],
+    [
+      'escapes a filter string that could close the script',
+      { filter: '</script><script>alert(1)</script>', url: baseUrl },
+      `filter: "\\u003c/script\\u003e\\u003cscript\\u003ealert(1)\\u003c/script\\u003e",url: "${baseUrl}"`,
+    ],
     [
       'showExtensions',
       { showExtensions: true, url: baseUrl },
