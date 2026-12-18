@@ -165,6 +165,20 @@ describe('inertia', () => {
       expect(await res.text()).toBe('')
     })
 
+    it('does not leak the rendered page headers into the 409', async () => {
+      const app = new Hono()
+      app.use(inertia({ version: 'v2' }))
+      app.get('/', (c) => c.render('Home'))
+
+      const res = await app.request('/', {
+        headers: { 'X-Inertia': 'true', 'X-Inertia-Version': 'v1' },
+      })
+
+      expect(res.status).toBe(409)
+      expect(res.headers.get('X-Inertia')).toBeNull()
+      expect(res.headers.get('Content-Type')).toBeNull()
+    })
+
     it('does not enforce version on non GET requests', async () => {
       const app = new Hono()
       app.use(inertia({ version: 'v2' }))
@@ -304,7 +318,7 @@ describe('inertia', () => {
     for (const headers of [
       { Purpose: 'prefetch' },
       { 'Sec-Purpose': 'prefetch' },
-      { 'X-Purpose': 'preview' },
+      { 'X-Moz': 'prefetch' },
     ]) {
       const [name] = Object.keys(headers)
       it(`leaves prefetches untouched (${name})`, async () => {
@@ -351,7 +365,7 @@ describe('inertia', () => {
       })
 
       expect(res.status).toBe(409)
-      expect(res.headers.get('Vary')).toBe('X-Inertia')
+      expect(res.headers.get('Vary')).toBe('Accept, X-Inertia')
     })
   })
 

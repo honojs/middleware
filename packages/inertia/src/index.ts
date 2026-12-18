@@ -389,7 +389,7 @@ export const scroll = <T>(options: ScrollOptions<T>): T[] => {
 export interface InertiaOptions {
   /**
    * Asset version. When an Inertia GET request's `X-Inertia-Version` header
-   * does not match this value, the middleware short circuits with a
+   * does not match this value, the middleware replaces the response with a
    * `409 Conflict` response and `X-Inertia-Location` header so the client
    * triggers a full page reload.
    *
@@ -464,16 +464,6 @@ export const inertia = (options: InertiaOptions = {}): MiddlewareHandler => {
   const rootView: RootView = options.rootView ?? defaultRootView
 
   return async function inertia(c, next) {
-    if (c.req.header('X-Inertia') && c.req.method === 'GET') {
-      const requested = c.req.header('X-Inertia-Version') ?? ''
-      const current = version ?? ''
-      if (requested !== current) {
-        c.header('X-Inertia-Location', c.req.url)
-        c.header('Vary', 'X-Inertia')
-        return c.body(null, 409)
-      }
-    }
-
     c.setRenderer(((
       component: string,
       propsInput: Record<string, unknown> = {},
@@ -669,6 +659,20 @@ export const inertia = (options: InertiaOptions = {}): MiddlewareHandler => {
       return c.res
     }
 
+    // Stale assets: tell the client to do a full page reload instead.
+    if (c.req.method === 'GET' && (c.req.header('X-Inertia-Version') ?? '') !== (version ?? '')) {
+      // Drop the handler's response first, or the setter would copy its
+      // headers (e.g. `X-Inertia: true`) onto the 409 and the client would
+      // read it as a page. Only `Vary` is carried over.
+      const vary = c.res.headers.get('Vary')
+      c.res = undefined
+      c.res = new Response(null, {
+        status: 409,
+        headers: { 'X-Inertia-Location': c.req.url, ...(vary ? { Vary: vary } : {}) },
+      })
+      return c.res
+    }
+
     // Redirects issued from PUT / PATCH / DELETE must be 303, not 302: a 302
     // makes the client replay the original method against the redirect target,
     // while 303 forces the follow-up request to be a GET.
@@ -727,7 +731,7 @@ const varyOnInertia = (c: Context): void => {
  * which `inertia-laravel` uses to skip the fragment redirect.
  */
 const isPrefetch = (c: Context): boolean =>
-  c.req.header('X-Purpose')?.toLowerCase() === 'preview' ||
+  c.req.header('X-Moz')?.toLowerCase() === 'prefetch' ||
   c.req.header('Purpose')?.toLowerCase() === 'prefetch' ||
   c.req.header('Sec-Purpose')?.toLowerCase() === 'prefetch'
 
