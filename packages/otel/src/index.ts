@@ -82,6 +82,94 @@ const resolveTracer = (config: NormalizedHttpInstrumentationConfig): Tracer | un
   return provider.getTracer(INSTRUMENTATION_SCOPE.name, INSTRUMENTATION_SCOPE.version)
 }
 
+/**
+ * Tracks the deepest `c.req.routeIndex` assigned during downstream `next()`
+ * dispatch. Hono v5 restores `c.req.routeIndex` back to the caller's index
+ * once `next()` settles, which otherwise causes post-`next()` route lookups
+ * (`routePath(c)`, `getRoute(c)`, `spanNameFactory(c)`) to see the
+ * middleware's own pattern (such as `/*`) instead of the matched route.
+ */
+const runWithDeepestRouteIndex = async (
+  c: Context,
+  next: () => Promise<void>,
+  onSettled: (error: unknown, escaped: boolean) => void
+): Promise<void> => {
+  const req = c.req
+  const prevDescriptor = Object.getOwnPropertyDescriptor(req, 'routeIndex')
+  let currentIndex = req.routeIndex
+  let deepestIndex = currentIndex
+  let patched = false
+
+  const canWrap =
+    !prevDescriptor ||
+    (prevDescriptor.configurable === true &&
+      (prevDescriptor.writable === true ||
+        (prevDescriptor.get !== undefined && prevDescriptor.set !== undefined)))
+
+  if (canWrap) {
+    try {
+      Object.defineProperty(req, 'routeIndex', {
+        configurable: true,
+        enumerable: prevDescriptor?.enumerable ?? true,
+        get() {
+          return prevDescriptor?.get ? (prevDescriptor.get.call(req) as number) : currentIndex
+        },
+        set(value: number) {
+          if (value > deepestIndex) {
+            deepestIndex = value
+          }
+          if (prevDescriptor?.set) {
+            prevDescriptor.set.call(req, value)
+          } else {
+            currentIndex = value
+          }
+        },
+      })
+      patched = true
+    } catch {
+      patched = false
+    }
+  }
+
+  let thrown: unknown
+  let escaped = false
+  try {
+    await next()
+  } catch (e) {
+    thrown = e
+    escaped = true
+  }
+
+  const indexBeforeFinalize = req.routeIndex
+  try {
+    if (patched && deepestIndex !== indexBeforeFinalize) {
+      req.routeIndex = deepestIndex
+    }
+    onSettled(escaped ? thrown : c.error, escaped)
+  } finally {
+    if (patched) {
+      if (prevDescriptor?.set) {
+        req.routeIndex = indexBeforeFinalize
+      }
+      if (prevDescriptor) {
+        Object.defineProperty(
+          req,
+          'routeIndex',
+          'value' in prevDescriptor
+            ? { ...prevDescriptor, value: indexBeforeFinalize }
+            : prevDescriptor
+        )
+      } else {
+        Reflect.deleteProperty(req, 'routeIndex')
+      }
+    }
+  }
+
+  if (escaped) {
+    throw thrown
+  }
+}
+
 export const httpInstrumentationMiddleware = (
   userConfig: HttpInstrumentationConfig = {
     captureRequestHeaders: [],
@@ -216,13 +304,9 @@ export const httpInstrumentationMiddleware = (
     }
 
     if (!tracer) {
-      try {
-        await next()
-        finalize(undefined, c.error, false)
-      } catch (e) {
-        finalize(undefined, e, true)
-        throw e
-      }
+      await runWithDeepestRouteIndex(c, next, (error, escaped) => {
+        finalize(undefined, error, escaped)
+      })
       return
     }
 
@@ -243,11 +327,9 @@ export const httpInstrumentationMiddleware = (
           for (const [k, v] of Object.entries(deferredRequestHeaderAttributes)) {
             span.setAttribute(k, v)
           }
-          await next()
-          finalize(span, c.error, false)
-        } catch (e) {
-          finalize(span, e, true)
-          throw e
+          await runWithDeepestRouteIndex(c, next, (error, escaped) => {
+            finalize(span, error, escaped)
+          })
         } finally {
           span.end(config.getTime?.())
         }
