@@ -11,6 +11,7 @@ const MOCK_CUSTOM_CLIENT: oauth2.Client = {
   client_secret: 'CUSTOM_CLIENT_SECRET_001',
   token_endpoint_auth_method: 'client_secret_basic',
 }
+const MOCK_PUBLIC_PATHS = ''
 const MOCK_REDIRECT_URI = 'http://localhost/callback'
 const MOCK_SUBJECT = 'USER_ID_001'
 const MOCK_EMAIL = 'user001@example.com'
@@ -210,6 +211,8 @@ app.all('/*', async (c) => {
   const auth = await getAuth(c)
   return c.text(`Hello ${auth?.email}! Refresh token: ${auth?.rtk}`)
 })
+app.get('/assets/*', async (c) => c.text('some asset'))
+app.get('/public/:stuff', async (c) => c.text('public API'))
 
 beforeEach(() => {
   process.env.OIDC_ISSUER = MOCK_ISSUER
@@ -218,6 +221,7 @@ beforeEach(() => {
   process.env.OIDC_REDIRECT_URI = MOCK_REDIRECT_URI
   process.env.OIDC_AUTH_SECRET = MOCK_AUTH_SECRET
   process.env.OIDC_AUTH_EXPIRES = MOCK_AUTH_EXPIRES
+  process.env.OIDC_PUBLIC_PATHS = MOCK_PUBLIC_PATHS
   delete process.env.OIDC_SCOPES
   delete process.env.OIDC_COOKIE_PATH
   delete process.env.OIDC_COOKIE_NAME
@@ -550,6 +554,25 @@ describe('oidcAuthMiddleware()', () => {
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(await res.text()).toBe(`Hello ${MOCK_EMAIL}! Refresh token: DUMMY_REFRESH_TOKEN`)
+  })
+  test.each(['/public/path', '/assets/icon.png'])(
+    'Should pass on a request to %s without requiring authentication',
+    async (path) => {
+      process.env.OIDC_PUBLIC_PATHS = '\/public\/*.,\/assets\/*.'
+      const req = new Request(new URL(path, 'http://localhost/'), { method: 'GET' })
+      const res = await app.request(req, {}, {})
+      expect(res).not.toBeNull()
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe('Hello undefined! Refresh token: undefined')
+    }
+  )
+  test('Should throw an error if configured public paths are not a valid regular expressions', async () => {
+    process.env.OIDC_PUBLIC_PATHS = '\/public['
+    const req = new Request('http://localhost/', { method: 'GET' })
+    const res = await app.request(req, {}, {})
+    expect(res).not.toBeNull()
+    expect(res.status).toBe(500)
+    expect(await res.text()).contains('OIDC_PUBLIC_PATHS')
   })
 })
 describe('processOAuthCallback()', () => {
