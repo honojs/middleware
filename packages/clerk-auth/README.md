@@ -19,7 +19,7 @@ npm install @clerk/hono
 npm uninstall @hono/clerk-auth
 ```
 
-Then change imports from `@hono/clerk-auth` to `@clerk/hono`.
+Then change imports from `@hono/clerk-auth` to `@clerk/hono`. If you use the `ClerkAuthVariables` type, rename it to `ClerkHonoVariables`.
 
 ## Installation
 
