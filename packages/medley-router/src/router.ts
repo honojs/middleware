@@ -6,6 +6,8 @@ import OriginalRouter from '@medley/router'
 // @ts-ignore
 import type { Result, Router } from 'hono/dist/types/router'
 
+const METHOD_NAME_ALL = 'ALL'
+
 export class MedleyRouter<T> implements Router<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   router: any
@@ -24,7 +26,10 @@ export class MedleyRouter<T> implements Router<T> {
     const route = this.router.find(path)
 
     if (route) {
-      return [[[route['store'][method]], route['params']]]
+      const handler = route['store'][method] ?? route['store'][METHOD_NAME_ALL]
+      if (handler) {
+        return [[[handler], route['params']]]
+      }
     }
 
     return [[], []]
