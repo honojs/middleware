@@ -14,7 +14,6 @@ import {
 } from '@asteasolutions/zod-to-openapi'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
-import type { HonoBase } from 'hono/hono-base'
 import type {
   Context,
   Env,
@@ -28,6 +27,7 @@ import type {
   TypedResponse,
   ValidationTargets,
 } from 'hono'
+import type { HonoBase } from 'hono/hono-base'
 import { HTTPException } from 'hono/http-exception'
 import type { H, MergePath, MergeSchemaPath } from 'hono/types'
 import type {
