@@ -371,3 +371,74 @@ describe('Credentials Provider', () => {
     expect(html).toContain('action="https://example.com/api/auth/callback/credentials"')
   })
 })
+
+describe('Session cookie refresh', () => {
+  globalThis.process.env = {
+    AUTH_SECRET: 'secret',
+  }
+
+  const credentials = Credentials({
+    credentials: {
+      password: {},
+    },
+    authorize: () => ({ email: 'hono@hono.hono', name: 'Hono' }),
+  })
+
+  const app = new Hono()
+
+  app.use(
+    '*',
+    initAuthConfig(() => ({
+      secret: 'secret',
+      providers: [credentials],
+      basePath: '/api/auth',
+      skipCSRFCheck,
+      callbacks: {
+        jwt: ({ token, user }) => {
+          if (user) {
+            token.rotation = 0
+          } else {
+            token.rotation = Number(token.rotation) + 1
+          }
+          return token
+        },
+      },
+      session: {
+        strategy: 'jwt',
+      },
+    }))
+  )
+  app.use('/api/auth/*', authHandler())
+  app.use('/api/*', verifyAuth())
+  app.get('/api/protected', (c) => c.json({ rotation: c.get('authUser').token?.rotation }))
+
+  const getSessionCookie = (res: Response) =>
+    res.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('authjs.session-token='))
+      ?.split(';')[0]
+
+  it('Should forward the session cookie updated in the jwt callback', async () => {
+    const signInRes = await app.request('http://localhost/api/auth/callback/credentials', {
+      method: 'POST',
+      body: new URLSearchParams({ password: 'password' }),
+    })
+    const signInCookie = getSessionCookie(signInRes)
+    expect(signInCookie).toBeDefined()
+
+    const firstRes = await app.request('http://localhost/api/protected', {
+      headers: { cookie: signInCookie ?? '' },
+    })
+    expect(firstRes.status).toBe(200)
+    expect(await firstRes.json()).toEqual({ rotation: 1 })
+    const refreshedCookie = getSessionCookie(firstRes)
+    expect(refreshedCookie).toBeDefined()
+    expect(refreshedCookie).not.toBe(signInCookie)
+
+    const secondRes = await app.request('http://localhost/api/protected', {
+      headers: { cookie: refreshedCookie ?? '' },
+    })
+    expect(secondRes.status).toBe(200)
+    expect(await secondRes.json()).toEqual({ rotation: 2 })
+  })
+})
