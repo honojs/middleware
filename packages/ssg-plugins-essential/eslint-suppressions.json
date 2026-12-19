@@ -16,9 +16,6 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 4
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 4
     }

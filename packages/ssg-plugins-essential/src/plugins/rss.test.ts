@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { DEFAULT_OUTPUT_DIR, toSSG } from 'hono/ssg'
+import { DEFAULT_OUTPUT_DIR, disableSSG, ssgParams, toSSG } from 'hono/ssg'
 import type { FileSystemModule, ToSSGResult } from 'hono/ssg'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import path from 'node:path'
@@ -150,9 +150,11 @@ describe('RSS Plugin', () => {
 
     const rssPath = path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')
     const rssContent = writtenFiles[rssPath]
-    expect(rssContent).toContain('https://example.com/hello%20world')
-    expect(rssContent).toContain(
-      'https://example.com/%E3%81%93%E3%82%93%E3%81%AB%E3%81%A1%E3%81%AF'
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Hello World<\/title>\s*<link>https:\/\/example\.com\/hello%20world<\/link>\s*<description>Hello world page\.<\/description>\s*<\/item>/
+    )
+    expect(rssContent).toMatch(
+      /<item>\s*<title>こんにちは<\/title>\s*<link>https:\/\/example\.com\/%E3%81%93%E3%82%93%E3%81%AB%E3%81%A1%E3%81%AF<\/link>\s*<description>Japanese greeting\.<\/description>\s*<\/item>/
     )
   })
 
@@ -229,6 +231,123 @@ describe('RSS Plugin', () => {
     const rssContent = writtenFiles[rssPath]
     expect(rssContent).toMatch(
       /<item>\s*<title>Home &lt;b&gt;Page&lt;\/b&gt; &amp;amp; &lt;foo\/&gt;<\/title>\s*<link>https:\/\/example\.com\/danger<\/link>\s*<description>Description with &lt;bar&gt; &amp;amp; &lt;baz\/&gt;\.<\/description>\s*<\/item>/
+    )
+  })
+
+  it('should align metadata when non-HTML, disableSSG, ssgParams, and *index routes are present', async () => {
+    const app = new Hono()
+    app.get('/data.json', (c) => c.json({ ok: true }))
+    app.get('/robots-raw.txt', (c) => c.text('User-agent: *'))
+    app.get('/disabled', disableSSG(), (c) =>
+      c.html(
+        '<html><head><title>Disabled</title><meta name="description" content="Should not appear"></head></html>'
+      )
+    )
+    app.get('/drafts/:id', (c) =>
+      c.html(
+        `<html><head><title>Draft ${c.req.param('id')}</title><meta name="description" content="Skipped dynamic route"></head></html>`
+      )
+    )
+    app.get('/', (c) =>
+      c.html(
+        '<html><head><title>Home</title><meta name="description" content="Home page"></head></html>'
+      )
+    )
+    app.get('/posts/:slug', ssgParams([{ slug: 'hello' }, { slug: 'world' }]), (c) => {
+      const slug = c.req.param('slug')
+      return c.html(
+        `<html><head><title>Post: ${slug}</title><meta name="description" content="About ${slug}"></head></html>`
+      )
+    })
+    app.get('/search-index', (c) =>
+      c.html(
+        '<html><head><title>Search</title><meta name="description" content="Search page"></head></html>'
+      )
+    )
+
+    const plugin = rssPlugin({
+      baseUrl: 'https://example.com',
+      feedTitle: 'Blog',
+      feedDescription: 'Updates',
+    })
+
+    await toSSG(app, mockFsModule, {
+      plugins: [plugin],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const rssPath = path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')
+    const rssContent = writtenFiles[rssPath]
+    const itemMatches = rssContent.match(/<item>[\s\S]*?<\/item>/g)
+    expect(itemMatches).toHaveLength(4)
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Home<\/title>\s*<link>https:\/\/example\.com\/<\/link>\s*<description>Home page<\/description>\s*<\/item>/
+    )
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Post: hello<\/title>\s*<link>https:\/\/example\.com\/posts\/hello<\/link>\s*<description>About hello<\/description>\s*<\/item>/
+    )
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Post: world<\/title>\s*<link>https:\/\/example\.com\/posts\/world<\/link>\s*<description>About world<\/description>\s*<\/item>/
+    )
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Search<\/title>\s*<link>https:\/\/example\.com\/search-index<\/link>\s*<description>Search page<\/description>\s*<\/item>/
+    )
+  })
+
+  it('should map metadata by response.url when available even out of order', async () => {
+    const plugin = rssPlugin({
+      baseUrl: 'https://example.com',
+      feedTitle: 'Blog',
+      feedDescription: 'Updates',
+    })
+
+    const afterResponse = Array.isArray(plugin.afterResponseHook)
+      ? plugin.afterResponseHook[0]
+      : plugin.afterResponseHook
+    const afterGenerate = Array.isArray(plugin.afterGenerateHook)
+      ? plugin.afterGenerateHook[0]
+      : plugin.afterGenerateHook
+
+    const makeResponseWithUrl = (url: string, body: string) => {
+      const res = new Response(body, {
+        headers: { 'Content-Type': 'text/html; charset=UTF-8' },
+      })
+      Object.defineProperty(res, 'url', { value: url })
+      return res
+    }
+
+    await afterResponse?.(
+      makeResponseWithUrl(
+        'http://localhost/search-index',
+        '<html><head><title>Search</title><meta name="description" content="Search page"></head></html>'
+      )
+    )
+    await afterResponse?.(
+      makeResponseWithUrl(
+        'http://localhost/index.html',
+        '<html><head><title>Home</title><meta name="description" content="Home page"></head></html>'
+      )
+    )
+
+    await afterGenerate?.(
+      {
+        success: true,
+        files: [
+          path.join(DEFAULT_OUTPUT_DIR, 'index.html'),
+          path.join(DEFAULT_OUTPUT_DIR, 'search-index.html'),
+        ],
+      },
+      mockFsModule,
+      { dir: DEFAULT_OUTPUT_DIR }
+    )
+
+    const rssPath = path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')
+    const rssContent = writtenFiles[rssPath]
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Home<\/title>\s*<link>https:\/\/example\.com\/<\/link>\s*<description>Home page<\/description>\s*<\/item>/
+    )
+    expect(rssContent).toMatch(
+      /<item>\s*<title>Search<\/title>\s*<link>https:\/\/example\.com\/search-index<\/link>\s*<description>Search page<\/description>\s*<\/item>/
     )
   })
 })
