@@ -156,6 +156,6 @@ export function authHandler(): MiddlewareHandler {
       ),
       config
     )
-    return new Response(res.body, res)
+    return c.newResponse(res.body, res)
   }
 }
