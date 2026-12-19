@@ -59,18 +59,18 @@ export const arktypeValidator = <
   hook?: Hook<T['infer'], E, P>
 ): MiddlewareHandler<E, P, V> =>
   // @ts-expect-error not typed well
-  validator(target, (value, c) => {
+  validator(target, async (value, c) => {
     const out = schema(value)
 
     const hasErrors = out instanceof type.errors
 
     if (hook) {
-      const hookResult = hook(
+      const hookResult = await hook(
         hasErrors ? { success: false, data: value, errors: out } : { success: true, data: out },
         c
       )
       if (hookResult) {
-        if (hookResult instanceof Response || hookResult instanceof Promise) {
+        if (hookResult instanceof Response) {
           return hookResult
         }
         if ('response' in hookResult) {
