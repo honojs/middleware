@@ -3,6 +3,17 @@ import { DEFAULT_OUTPUT_DIR } from 'hono/ssg'
 import path from 'node:path'
 import { canonicalizeFilePath } from '../utils/canonicalizeFilePath'
 
+const XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  "'": '&apos;',
+  '"': '&quot;',
+  '>': '&gt;',
+  '<': '&lt;',
+}
+
+// https://www.sitemaps.org/protocol.html#escaping
+const escapeXml = (value: string): string => value.replace(/[&'"<>]/g, (char) => XML_ENTITIES[char])
+
 /**
  * Sitemap plugin options.
  */
@@ -36,7 +47,7 @@ export const sitemapPlugin = ({
 
       const siteMapText = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `<url><loc>${url}</loc></url>`).join('\n')}
+${urls.map((url) => `<url><loc>${escapeXml(url)}</loc></url>`).join('\n')}
 </urlset>
 `
       await fsModule.writeFile(filePath, siteMapText)

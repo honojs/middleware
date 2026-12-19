@@ -120,6 +120,24 @@ describe('Sitemap Plugin', () => {
     )
   })
 
+  it('should escape XML special characters in URLs', async () => {
+    const app = new Hono()
+    app.get('/q&a', (c) => c.html('<html><head><title>Q&amp;A</title></head></html>'))
+    app.get("/it's", (c) => c.html('<html><head><title>It</title></head></html>'))
+    const plugin = sitemapPlugin({ baseUrl: 'https://example.com' })
+
+    await toSSG(app, mockFsModule, {
+      plugins: [plugin],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const expectedPath = path.join(DEFAULT_OUTPUT_DIR, 'sitemap.xml')
+    const sitemapContent = writtenFiles[expectedPath]
+
+    expect(sitemapContent).toContain('<url><loc>https://example.com/q&amp;a</loc></url>')
+    expect(sitemapContent).toContain('<url><loc>https://example.com/it&apos;s</loc></url>')
+  })
+
   it('should handle baseUrl with subdirectory', async () => {
     const app = new Hono()
     app.get('/', (c) => c.html('<html><head><title>Home</title></head><body>Home</body></html>'))
