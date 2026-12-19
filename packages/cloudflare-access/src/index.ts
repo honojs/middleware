@@ -27,6 +27,9 @@ type DecodedToken = {
   raw: { header?: string; payload?: string; signature?: string }
 }
 
+// Minimum time between JWKS re-fetches for unknown kids, and back-off after a failed refresh
+const KEY_REFETCH_INTERVAL_SECONDS = 30
+
 declare module 'hono' {
   interface ContextVariableMap {
     accessPayload: CloudflareAccessPayload
@@ -53,11 +56,20 @@ export const cloudflareAccess = (
   // This var will hold already imported jwt keys, this reduces the load of importing the key on every request
   let cacheKeys: Record<string, CryptoKey> = Object.create(null) as Record<string, CryptoKey>
   let cacheExpiration = 0
+  let lastKidRefetch = 0
+  // Concurrent requests share one in-flight fetch
+  let pendingRefresh: Promise<void> | null = null
 
-  async function refreshKeys() {
-    const publicKeys = await getPublicKeys(accessTeamName)
-    cacheKeys = publicKeys.keys
-    cacheExpiration = publicKeys.cacheExpiration
+  function refreshKeys(): Promise<void> {
+    pendingRefresh ??= getPublicKeys(accessTeamName)
+      .then((publicKeys) => {
+        cacheKeys = publicKeys.keys
+        cacheExpiration = publicKeys.cacheExpiration
+      })
+      .finally(() => {
+        pendingRefresh = null
+      })
+    return pendingRefresh
   }
 
   return createMiddleware(async (c, next) => {
@@ -67,8 +79,15 @@ export const cloudflareAccess = (
     }
 
     // Load jwt keys if they are not in memory or already expired
-    if (Object.keys(cacheKeys).length === 0 || Math.floor(Date.now() / 1000) >= cacheExpiration) {
+    if (Object.keys(cacheKeys).length === 0) {
       await refreshKeys()
+    } else if (Math.floor(Date.now() / 1000) >= cacheExpiration) {
+      try {
+        await refreshKeys()
+      } catch {
+        // Keep using the cached keys while Cloudflare Access is unavailable, and retry later
+        cacheExpiration = Math.floor(Date.now() / 1000) + KEY_REFETCH_INTERVAL_SECONDS
+      }
     }
 
     // Decode Token
@@ -113,9 +132,20 @@ export const cloudflareAccess = (
 
     // Check if token is valid against at least one public key
     if (!(await isValidJwtSignature(token, cacheKeys))) {
-      // Re-fetch JWKS and retry once if token has an unknown kid (key rotation mid-cache-period)
-      if (token.header.kid && !cacheKeys[token.header.kid]) {
-        await refreshKeys()
+      // Re-fetch JWKS and retry once if token has an unknown kid (key rotation mid-cache-period),
+      // rate limited so that tokens with random kids cannot trigger a fetch per request
+      const now = Math.floor(Date.now() / 1000)
+      if (
+        token.header.kid &&
+        !cacheKeys[token.header.kid] &&
+        now - lastKidRefetch >= KEY_REFETCH_INTERVAL_SECONDS
+      ) {
+        lastKidRefetch = now
+        try {
+          await refreshKeys()
+        } catch {
+          // Keep using the cached keys
+        }
         if (!(await isValidJwtSignature(token, cacheKeys))) {
           return c.text('Authentication error: Invalid Token', 401)
         }
