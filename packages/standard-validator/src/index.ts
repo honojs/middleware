@@ -184,8 +184,13 @@ export const flattenErrors = (issues: readonly StandardSchemaV1.Issue[]): Flatte
     const [issuePath] = path
     const key = typeof issuePath === 'object' ? issuePath.key : issuePath
 
-    if (typeof key !== 'undefined' && !fieldErrors[key]) {
-      fieldErrors[key] = []
+    if (typeof key !== 'undefined' && !Object.prototype.hasOwnProperty.call(fieldErrors, key)) {
+      Object.defineProperty(fieldErrors, key, {
+        value: [],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
     }
 
     const errors = typeof key !== 'undefined' ? fieldErrors[key] : formErrors
