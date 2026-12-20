@@ -43,6 +43,7 @@ import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
 import type { ZodType, ZodError } from 'zod'
 import { z } from 'zod'
+import { parseNestedQuery } from './query'
 import { isZod } from './zod-typeguard'
 
 type MaybePromise<T> = Promise<T> | T
@@ -539,7 +540,10 @@ export class OpenAPIHono<
     const validators: MiddlewareHandler[] = []
 
     if (route.request?.query) {
-      const validator = zValidator('query', route.request.query as any, effectiveHook as any)
+      const validator = zValidator('query', route.request.query, effectiveHook as any, {
+        validationFunction: (schema, value) =>
+          schema.safeParseAsync(parseNestedQuery(schema, value)),
+      })
       validators.push(validator as any)
     }
 
