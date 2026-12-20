@@ -336,6 +336,20 @@ describe('GraphQL Middleware - POST functionality', () => {
     expect(await res.text()).toBe('{"data":{"test":"Hello World"}}')
   })
 
+  it('Allows POST with JSON encoding and a charset parameter', async () => {
+    const query = { query: '{test}' }
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+      body: JSON.stringify(query),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello World"}}')
+  })
+
   it('Allows sending a mutation via POST', async () => {
     const query = { query: 'mutation TestMutation { writeTest { test } }' }
     const res = await app.request(urlString(), {
