@@ -7,6 +7,7 @@ import type { ServerErrorStatusCode, StatusCode } from 'hono/utils/http-status'
 import type { JSONValue } from 'hono/utils/types'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { stringify } from 'yaml'
+import * as zodNamespace from 'zod'
 import type { RouteConfigToTypedResponse } from './index'
 import { $, OpenAPIHono, createRoute, defineOpenAPIRoute, z } from './index'
 
@@ -3729,6 +3730,47 @@ describe('Media type gate for request bodies', () => {
         }),
       ])
       expect(res.status).toBe(415)
+    })
+  })
+
+  describe('extendZodWithOpenApi', () => {
+    it('Extends ZodType without breaking direct namespace imports or re-exported z', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(zodNamespace.ZodType.prototype, 'openapi')
+      expect(typeof descriptor?.value).toBe('function')
+      expect(z.string).toBe(zodNamespace.string)
+      expect(z.ZodType).toBe(zodNamespace.ZodType)
+
+      const fromReExport = z.object({ a: z.string() }).openapi('ReExported')
+      const fromNamespace = zodNamespace.object({ a: zodNamespace.string() }).openapi('Namespaced')
+
+      const docApp = new OpenAPIHono()
+      docApp.openapi(
+        createRoute({
+          method: 'post',
+          path: '/check',
+          request: {
+            body: {
+              content: { 'application/json': { schema: fromReExport } },
+            },
+          },
+          responses: {
+            200: {
+              description: 'ok',
+              content: { 'application/json': { schema: fromNamespace } },
+            },
+          },
+        }),
+        (c) => c.json({ a: c.req.valid('json').a })
+      )
+
+      const doc = docApp.getOpenAPI31Document({
+        openapi: '3.1.0',
+        info: { title: 'Test', version: '1.0.0' },
+      })
+      expect(Object.keys(doc.components?.schemas ?? {}).sort()).toEqual([
+        'Namespaced',
+        'ReExported',
+      ])
     })
   })
 })
