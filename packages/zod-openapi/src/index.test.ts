@@ -1201,6 +1201,30 @@ describe('Routers', () => {
     const res2 = await parent2.request('/p2/posts', invalidPostsRequest)
     expect(await res2.json()).toEqual({ ok: false, source: 'parent1' })
   })
+
+  it('Should accept a sub-app built with chained .get() and .post()', async () => {
+    const subApp = new OpenAPIHono()
+      .openapi(route, (c) => c.json({ id: 123 }, 200))
+      .get('/ping', (c) => c.json({ pong: true }))
+      .post('/echo', (c) => c.json({ echo: 'ok' }))
+
+    const app = new OpenAPIHono().route('/api', subApp)
+
+    const res = await app.request('/api/ping')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ pong: true })
+
+    const doc = app.getOpenAPIDocument({
+      openapi: '3.0.0',
+      info: { title: 'My API', version: '1.0.0' },
+    })
+    expect(doc.paths).toHaveProperty('/api/posts')
+
+    const client = hc<typeof app>('http://localhost')
+    expectTypeOf(client.api.posts.$post).toBeFunction()
+    expectTypeOf(client.api.ping.$get).toBeFunction()
+    expectTypeOf(client.api.echo.$post).toBeFunction()
+  })
 })
 
 describe('Multi params', () => {
