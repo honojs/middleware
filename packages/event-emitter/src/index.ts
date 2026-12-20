@@ -127,8 +127,15 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
   options?: EventEmitterOptions
 ): Emitter<EPMap> => {
   // A map of event keys and their corresponding event handlers.
+  // The handler arrays are copied so that `on()` and `off()` never modify the object passed in,
+  // and so that emitters created from the same object do not share their handlers.
   const handlers: Map<EventKey, EventHandler<unknown>[]> = eventHandlers
-    ? new Map(Object.entries(eventHandlers))
+    ? new Map(
+        Object.entries(eventHandlers).map(([key, list]) => [
+          key,
+          [...((list ?? []) as EventHandler<unknown>[])],
+        ])
+      )
     : new Map()
 
   return {
