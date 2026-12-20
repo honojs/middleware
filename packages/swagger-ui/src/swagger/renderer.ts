@@ -99,7 +99,7 @@ const RENDER_TYPE_MAP = {
   defaultModelExpandDepth: RENDER_TYPE.RAW,
   defaultModelRendering: RENDER_TYPE.STRING,
   displayRequestDuration: RENDER_TYPE.RAW,
-  filter: RENDER_TYPE.RAW,
+  filter: RENDER_TYPE.JSON_STRING,
   showExtensions: RENDER_TYPE.RAW,
   showCommonExtensions: RENDER_TYPE.RAW,
   queryConfigEnabled: RENDER_TYPE.RAW,
