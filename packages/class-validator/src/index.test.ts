@@ -342,3 +342,34 @@ describe('Nested DTO', () => {
     expect(data.errors.length).toBe(1)
   })
 })
+
+describe('Header validation', () => {
+  class HeaderDto {
+    @IsString()
+    'x-api-key'!: string
+  }
+
+  const hook = vi.fn()
+  const app = new Hono()
+  app.get('/headers', classValidator('header', HeaderDto), (c) => c.text('ok'))
+  app.get('/headers-with-hook', classValidator('header', HeaderDto, hook), (c) => c.text('ok'))
+
+  it("doesn't return cookies after headers validation", async () => {
+    const res = await app.request('/headers', { headers: { Cookie: 'SECRET=123' } })
+    expect(res.status).toBe(400)
+    const body = await res.text()
+    expect(body).not.toContain('SECRET=123')
+    const data = JSON.parse(body) as { errors: ValidationError[] }
+    expect(data.errors).toHaveLength(1)
+    expect(data.errors[0]?.property).toBe('x-api-key')
+    expect(data.errors[0]?.constraints).toEqual({ isString: 'x-api-key must be a string' })
+  })
+
+  it('passes the unchanged errors to the hook', async () => {
+    await app.request('/headers-with-hook', { headers: { Cookie: 'SECRET=123' } })
+    expect(hook).toHaveBeenCalledOnce()
+    const [result] = hook.mock.calls[0] as [{ success: boolean; errors: ValidationError[] }]
+    expect(result.success).toBe(false)
+    expect(result.errors[0]?.target).toHaveProperty('cookie', 'SECRET=123')
+  })
+})

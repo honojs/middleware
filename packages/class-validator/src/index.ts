@@ -83,6 +83,38 @@ export type StaticObject<T extends ClassConstructor<any>> = {
     : InstanceType<T>[K]
 }
 
+const RESTRICTED_DATA_FIELDS: Partial<Record<keyof ValidationTargets, string[]>> = {
+  header: ['cookie'],
+}
+
+const omitFields = (value: unknown, fields: string[]): unknown => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return value
+  }
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
+}
+
+/**
+ * class-validator puts the whole validated object in each error's `target`, so the default
+ * 400 response for the header target would echo the Cookie header back to the client.
+ * Removes the restricted fields from `target` and `value` of each error and of its children.
+ */
+const sanitizeErrors = (errors: ValidationError[], target: keyof ValidationTargets): unknown[] => {
+  const fields = RESTRICTED_DATA_FIELDS[target]
+  if (!fields) {
+    return errors
+  }
+  const sanitize = (error: ValidationError): unknown => ({
+    target: omitFields(error.target, fields),
+    property: error.property,
+    value: omitFields(error.value, fields),
+    constraints: error.constraints,
+    children: error.children?.map(sanitize),
+    contexts: error.contexts,
+  })
+  return errors.map(sanitize)
+}
+
 const parseAndValidate = async <T extends ClassConstructor<any>>(
   dto: T,
   obj: object,
@@ -153,7 +185,7 @@ export const classValidator = <
     }
 
     if (!result.success) {
-      return c.json({ errors: result.errors }, 400)
+      return c.json({ errors: sanitizeErrors(result.errors, target) }, 400)
     }
 
     return result.output
