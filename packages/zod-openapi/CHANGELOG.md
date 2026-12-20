@@ -1,5 +1,15 @@
 # @hono/zod-openapi
 
+## 1.6.5
+
+### Patch Changes
+
+- [#2297](https://github.com/honojs/middleware/pull/2297) [`7804f35`](https://github.com/honojs/middleware/commit/7804f3515d3b61c261984cad760fe1d89257d927) Thanks [@atokim4](https://github.com/atokim4)! - Accept `HonoBase` sub-apps in `OpenAPIHono#route`, so apps built with chained `.get()`/`.post()` pass type-aware lint rules
+
+- [#2324](https://github.com/honojs/middleware/pull/2324) [`56f4dc8`](https://github.com/honojs/middleware/commit/56f4dc82c44b82338496f1fed05f04da6e2b7eea) Thanks [@onlineopti](https://github.com/onlineopti)! - Pass only `ZodType` to `extendZodWithOpenApi` so bundlers can tree-shake unused Zod namespace exports such as locales.
+- Updated dependencies [[`90436d1`](https://github.com/honojs/middleware/commit/90436d1fdef0e3f3ff59b9613d021f7beec9a3e8)]:
+  - @hono/zod-validator@0.9.2
+
 ## 1.6.4
 
 ### Patch Changes

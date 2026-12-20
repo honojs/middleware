@@ -1,5 +1,11 @@
 # @hono/mcp
 
+## 0.4.1
+
+### Patch Changes
+
+- [#2317](https://github.com/honojs/middleware/pull/2317) [`d7c4910`](https://github.com/honojs/middleware/commit/d7c49102ea5c06c3b181ffbf7398689f38f8b5f8) Thanks [@aktrips36](https://github.com/aktrips36)! - Release a request once its response is sent with `enableJsonResponse`, so a session no longer retains every request it has handled
+
 ## 0.4.0
 
 ### Minor Changes

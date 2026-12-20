@@ -1,5 +1,11 @@
 # @hono/ajv-validator
 
+## 0.0.3
+
+### Patch Changes
+
+- [#2346](https://github.com/honojs/middleware/pull/2346) [`a56f1f0`](https://github.com/honojs/middleware/commit/a56f1f0699b0843bb83880a1acbedde45210126c) Thanks [@bonjin-app](https://github.com/bonjin-app)! - fix(ajv-validator): await the hook before checking the validation result
+
 ## 0.0.2
 
 ### Patch Changes

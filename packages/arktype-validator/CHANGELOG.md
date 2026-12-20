@@ -1,5 +1,11 @@
 # @hono/arktype-validator
 
+## 2.0.4
+
+### Patch Changes
+
+- [#2327](https://github.com/honojs/middleware/pull/2327) [`4f233c2`](https://github.com/honojs/middleware/commit/4f233c27cc613d50681c73ead1b6d3037231cbcc) Thanks [@moka-qiita](https://github.com/moka-qiita)! - fix(arktype-validator): await async hook so validation failures are rejected
+
 ## 2.0.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hono/graphql-server
 
+## 0.7.2
+
+### Patch Changes
+
+- [#2299](https://github.com/honojs/middleware/pull/2299) [`c723bfc`](https://github.com/honojs/middleware/commit/c723bfc4858b503667493594c762022bae43f512) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Accept Content-Type headers with parameters.
+
 ## 0.7.1
 
 ### Patch Changes
