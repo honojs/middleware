@@ -244,11 +244,20 @@ function decodeJwt(token: string): DecodedToken {
   const [header, payload, signature] = parts
 
   return {
-    header: JSON.parse(base64urlDecode(header)) as DecodedToken['header'],
-    payload: JSON.parse(base64urlDecode(payload)) as CloudflareAccessPayload,
+    header: decodeJsonObject(header) as DecodedToken['header'],
+    payload: decodeJsonObject(payload) as CloudflareAccessPayload,
     signature: base64urlDecodeToBytes(signature),
     raw: { header, payload, signature },
   }
+}
+
+// RFC 7515 §4 and RFC 7519 §7.2: the JOSE header and the claims set must be JSON objects
+function decodeJsonObject(segment: string): object {
+  const value: unknown = JSON.parse(base64urlDecode(segment))
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Invalid token')
+  }
+  return value
 }
 
 async function isValidJwtSignature(token: DecodedToken, keys: Record<string, CryptoKey>) {
