@@ -29,4 +29,28 @@ describe('Swagger Editor Middleware', () => {
     expect(html).toContain('https://petstore3.swagger.io/api/v3/openapi.json')
     expect(html).toContain('https://cdn.jsdelivr.net/npm/swagger-editor-dist')
   })
+
+  it('loads the requested version of swagger-editor-dist', async () => {
+    app.get('/swagger-editor', swaggerEditor({ version: '4.10.0' }))
+
+    const res = await app.request('/swagger-editor')
+    const html = await res.text()
+
+    expect(html).toContain(
+      'https://cdn.jsdelivr.net/npm/swagger-editor-dist@4.10.0/swagger-editor-bundle.js'
+    )
+    expect(html).not.toContain('swagger-editor-dist@4.13.1')
+    expect(html).not.toContain("version:'4.10.0'")
+  })
+
+  it('does not modify the options object passed in', async () => {
+    const options = { version: '4.10.0', url: '/doc' }
+    app.get('/swagger-editor', swaggerEditor(options))
+
+    const res = await app.request('/swagger-editor')
+    const html = await res.text()
+
+    expect(html).toContain("layout:'StandaloneLayout'")
+    expect(options).toEqual({ version: '4.10.0', url: '/doc' })
+  })
 })

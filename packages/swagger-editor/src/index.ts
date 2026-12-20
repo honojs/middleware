@@ -137,11 +137,11 @@ export interface SwaggerEditorOptions extends CustomSwaggerUIOptions {
 }
 
 export function swaggerEditor(options: SwaggerEditorOptions = {}): MiddlewareHandler {
-  const url = getUrl()
+  const { version, ...rest } = options
+  const editorOptions: CustomSwaggerUIOptions = { ...rest, layout: 'StandaloneLayout' }
+  const url = getUrl(version)
 
-  options.layout = 'StandaloneLayout'
-
-  const optionString = Object.entries(options)
+  const optionString = Object.entries(editorOptions)
     .map(([key, value]) => {
       if (typeof value === 'string') {
         return `${key}:'${value}'`
