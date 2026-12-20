@@ -1,5 +1,11 @@
 # @hono/event-emitter
 
+## 2.0.1
+
+### Patch Changes
+
+- [#2294](https://github.com/honojs/middleware/pull/2294) [`c8b72cc`](https://github.com/honojs/middleware/commit/c8b72cc2214657bff82315f211c717941ebd5b6a) Thanks [@Mohith-Kumar28](https://github.com/Mohith-Kumar28)! - `createEmitter` and `emitter` now copy the handler arrays they are given. Previously `on()` pushed into the caller's arrays, so the handlers object changed and emitters created from the same object shared handlers.
+
 ## 2.0.0
 
 ### Major Changes

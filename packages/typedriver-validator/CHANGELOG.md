@@ -1,5 +1,11 @@
 # @hono/typedriver-validator
 
+## 0.1.1
+
+### Patch Changes
+
+- [#2340](https://github.com/honojs/middleware/pull/2340) [`10ae7cc`](https://github.com/honojs/middleware/commit/10ae7cca56da97b534296866d7a4045298f0c006) Thanks [@bonjin-app](https://github.com/bonjin-app)! - fix(typedriver-validator): await the hook before checking the validation result
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @hono/typebox-validator
 
+## 1.1.1
+
+### Patch Changes
+
+- [#2336](https://github.com/honojs/middleware/pull/2336) [`c47aae8`](https://github.com/honojs/middleware/commit/c47aae86c2aa65d8b9c5b0e98ecc59e2a3d11329) Thanks [@Hussnain-Butt](https://github.com/Hussnain-Butt)! - fix(typebox-validator): await the hook so that an async hook that returns nothing no longer skips the validation result
+
 ## 1.1.0
 
 ### Minor Changes

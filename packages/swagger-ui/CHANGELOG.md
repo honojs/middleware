@@ -1,5 +1,11 @@
 # @hono/swagger-ui
 
+## 0.6.4
+
+### Patch Changes
+
+- [#2318](https://github.com/honojs/middleware/pull/2318) [`6b6e871`](https://github.com/honojs/middleware/commit/6b6e871b2075cc73069bd09e910b78e140a61152) Thanks [@cosmoh8sgrass](https://github.com/cosmoh8sgrass)! - Quote and escape string values passed to the `filter` option so string filters render valid JavaScript
+
 ## 0.6.3
 
 ### Patch Changes
