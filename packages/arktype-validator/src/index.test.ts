@@ -200,3 +200,66 @@ describe('With Hook', () => {
     expect(await res.text()).toBe('123 is invalid!')
   })
 })
+
+describe('With Async Hook', () => {
+  const schema = type({
+    id: 'number',
+    title: 'string',
+  })
+
+  const buildApp = (hook: Parameters<typeof arktypeValidator>[2]) => {
+    const app = new Hono()
+    app.post('/post', arktypeValidator('json', schema, hook), (c) => {
+      const data = c.req.valid('json')
+      return c.json({
+        success: true,
+        message: `${data.id} is ${data.title}`,
+      })
+    })
+    return app
+  }
+
+  const post = (app: Hono, body: unknown) =>
+    app.request('/post', {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+  it('Should return 400 response when an async hook returns void on failure', async () => {
+    const app = buildApp(async () => {
+      await Promise.resolve()
+    })
+    const res = await post(app, { id: '123', title: 'Hello' })
+    expect(res.status).toBe(400)
+    const data = (await res.json()) as { success: boolean }
+    expect(data['success']).toBe(false)
+  })
+
+  it('Should return 200 response with validated data when an async hook returns void on success', async () => {
+    const app = buildApp(async () => {
+      await Promise.resolve()
+    })
+    const res = await post(app, { id: 123, title: 'Hello' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      success: true,
+      message: '123 is Hello',
+    })
+  })
+
+  it('Should return the hook response when an async hook returns a Response on failure', async () => {
+    const app = buildApp(async (result, c) => {
+      await Promise.resolve()
+      if (!result.success) {
+        return c.text('custom error', 422)
+      }
+      return undefined
+    })
+    const res = await post(app, { id: '123', title: 'Hello' })
+    expect(res.status).toBe(422)
+    expect(await res.text()).toBe('custom error')
+  })
+})
