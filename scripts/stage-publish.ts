@@ -32,7 +32,14 @@ for (const dir of readdirSync('packages')) {
   execFileSync('pnpm', ['pack', '--pack-destination', out], { cwd, stdio: 'inherit' })
   execFileSync(
     'npm',
-    ['stage', 'publish', join(out, readdirSync(out)[0] ?? ''), '--provenance', '--access', 'public'],
+    [
+      'stage',
+      'publish',
+      join(out, readdirSync(out)[0] ?? ''),
+      '--provenance',
+      '--access',
+      'public',
+    ],
     { stdio: 'inherit' }
   )
 }
