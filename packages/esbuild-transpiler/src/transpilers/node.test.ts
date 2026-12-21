@@ -26,6 +26,8 @@ describe('esbuild Transpiler middleware', () => {
   app.get('/static/file.js', (c) => c.text(TS))
   app.get('/static/bad.ts', (c) => c.text(BAD))
   app.get('/static/file.tsx', (c) => c.text(TSX))
+  app.get('/static/forbidden.ts', (c) => c.text('Forbidden', 403))
+  app.get('/static/not-modified.ts', (c) => c.body(null, 304))
 
   app.get(
     '/static-custom-content-type.ts',
@@ -73,5 +75,15 @@ describe('esbuild Transpiler middleware', () => {
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(nw(await res.text())).toBe('/* @__PURE__ */ React.createElement("h1", null, "Hello");')
+  })
+
+  it.each([
+    ['/static/missing.ts', 404, '404 Not Found'],
+    ['/static/forbidden.ts', 403, 'Forbidden'],
+    ['/static/not-modified.ts', 304, ''],
+  ])('Should leave the unsuccessful response of %s as it is', async (path, status, body) => {
+    const res = await app.request(`http://localhost${path}`)
+    expect(res.status).toBe(status)
+    expect(await res.text()).toBe(body)
   })
 })

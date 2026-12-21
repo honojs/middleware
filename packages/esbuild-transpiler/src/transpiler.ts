@@ -22,7 +22,7 @@ export const esbuildTranspiler = (options?: EsbuildTranspilerOptions): Middlewar
 
   return createMiddleware(async (c, next) => {
     await next()
-    if (esbuild) {
+    if (esbuild && c.res.ok) {
       const url = new URL(c.req.url)
       const extensions = options?.extensions ?? ['.ts', '.tsx']
 
