@@ -67,7 +67,7 @@ The middleware requires the following variables to be set as either environment 
 
 ## How to Use
 
-Cookies have the `Secure` attribute by default. For local HTTP development where the browser rejects secure cookies, set `OIDC_COOKIE_SECURE` to `'false'`.
+If your browser rejects `Secure` cookies over local HTTP, set `OIDC_COOKIE_SECURE=false`. Use an unprefixed cookie name such as `oidc-auth` because prefixes like `__Host-` and `__Secure-` require `Secure`.
 If you are using HTTP instead of HTTPS during local development, make sure you specify `OIDC_AUTH_EXTERNAL_URL` and `OIDC_REDIRECT_URI` to include `http` in front of `localhost` to avoid hiccups.
 
 ```typescript
