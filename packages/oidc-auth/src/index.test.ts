@@ -906,13 +906,15 @@ describe('initOidcAuthMiddleware()', () => {
 })
 
 describe('OIDC_COOKIE_SECURE', () => {
+  const secureAttribute = /;\s*secure\s*(?:[;=]|$)/i
+
   test('Should complete login over HTTP when insecure cookies are explicitly allowed', async () => {
     process.env.OIDC_COOKIE_SECURE = 'false'
     const redirect = await app.request('http://localhost/')
     expect(redirect.status).toBe(302)
     const cookies = redirect.headers
       .getSetCookie()
-      .filter((cookie) => !cookie.includes('; Secure'))
+      .filter((cookie) => !secureAttribute.test(cookie))
       .map((cookie) => cookie.split(';')[0])
       .join('; ')
     const callback = await app.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
@@ -923,7 +925,7 @@ describe('OIDC_COOKIE_SECURE', () => {
 
     const sessionCookies = callback.headers
       .getSetCookie()
-      .filter((cookie) => cookie.startsWith('oidc-auth=') && !cookie.includes('; Secure'))
+      .filter((cookie) => cookie.startsWith('oidc-auth=') && !secureAttribute.test(cookie))
       .map((cookie) => cookie.split(';')[0])
       .join('; ')
     const res = await app.request('http://localhost/', { headers: { cookie: sessionCookies } })
@@ -967,15 +969,15 @@ describe('OIDC_COOKIE_SECURE', () => {
       const res = await cookieApp.request('http://localhost/')
       expect(res.status).toBe(302)
       const cookies = res.headers.getSetCookie()
-      expect(cookies.map((cookie) => cookie.split('=')[0])).toEqual([
-        'state',
-        'nonce',
+      expect(cookies.map((cookie) => cookie.split('=')[0]).sort()).toEqual([
         'code_verifier',
         'continue',
+        'nonce',
+        'state',
       ])
       for (const cookie of cookies) {
         expect(cookie).toContain('HttpOnly')
-        expect(cookie.includes('; Secure')).toBe(secure)
+        expect(secureAttribute.test(cookie)).toBe(secure)
       }
     })
 
@@ -990,7 +992,7 @@ describe('OIDC_COOKIE_SECURE', () => {
       expect(cookies).toHaveLength(1)
       for (const cookie of cookies) {
         expect(cookie).toContain('HttpOnly')
-        expect(cookie.includes('; Secure')).toBe(secure)
+        expect(secureAttribute.test(cookie)).toBe(secure)
       }
     })
 
@@ -1003,7 +1005,7 @@ describe('OIDC_COOKIE_SECURE', () => {
       expect(cookies.length).toBeGreaterThan(0)
       for (const cookie of cookies) {
         expect(cookie).toContain('HttpOnly')
-        expect(cookie.includes('; Secure')).toBe(secure)
+        expect(secureAttribute.test(cookie)).toBe(secure)
       }
     })
   })
