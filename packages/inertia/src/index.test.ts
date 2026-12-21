@@ -146,6 +146,23 @@ describe('inertia', () => {
     })
   })
 
+  it.each([
+    ['the full page', {}],
+    ['an Inertia request', { 'X-Inertia': 'true' }],
+    ['a JSON request', { Accept: 'application/json' }],
+  ])('keeps the Vary header set before rendering for %s', async (_label, headers) => {
+    const app = new Hono()
+    app.use(inertia())
+    app.get('/', (c) => {
+      c.header('Vary', 'Accept-Language')
+      return c.render('Home', {})
+    })
+
+    const res = await app.request('/', { headers })
+
+    expect(res.headers.get('Vary')).toBe('Accept-Language, Accept, X-Inertia')
+  })
+
   describe('shared props', () => {
     it('includes shared props and lets page props override duplicate keys', async () => {
       const app = new Hono()
