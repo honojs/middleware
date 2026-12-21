@@ -98,8 +98,14 @@ export const handlers = [
     async ({
       request,
     }): Promise<StrictResponse<Partial<LinkedInTokenResponse> | LinkedInErrorResponse>> => {
-      const code = new URLSearchParams(request.url).get('code')
-      if (code === dummyCode) {
+      const params = new URLSearchParams(request.url.split('?')[1])
+      if (params.get('grant_type') === 'refresh_token') {
+        if (params.get('refresh_token') === 'wrong-refresh-token') {
+          return HttpResponse.json(linkedInRefreshTokenError)
+        }
+        return HttpResponse.json(linkedInToken)
+      }
+      if (params.get('code') === dummyCode) {
         return HttpResponse.json(linkedInToken)
       }
       return HttpResponse.json(linkedInCodeError)
@@ -434,6 +440,11 @@ export const linkedInToken = {
   refresh_token: 't4589fh-9gj3g93-34f5t64n',
   refresh_token_expires_in: 6000000,
   token_type: 'bearer',
+}
+export const linkedInRefreshTokenError = {
+  error: 'invalid_grant',
+  error_description: 'The provided authorization grant or refresh token is invalid',
+  message: 'The provided authorization grant or refresh token is invalid',
 }
 export const linkedInCodeError = {
   error_description: 'The Code you send is invalid.',

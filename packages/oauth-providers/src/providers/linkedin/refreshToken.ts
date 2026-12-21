@@ -14,7 +14,8 @@ export async function refreshToken(
     client_secret: client_secret,
   })
 
-  const response = (await fetch(`POST https://www.linkedin.com/oauth/v2/accessToken?${params}`, {
+  const response = (await fetch(`https://www.linkedin.com/oauth/v2/accessToken?${params}`, {
+    method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
     },

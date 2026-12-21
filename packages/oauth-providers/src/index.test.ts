@@ -17,6 +17,7 @@ import {
   googleUser,
   handlers,
   linkedInCodeError,
+  linkedInRefreshTokenError,
   linkedInToken,
   linkedInUser,
   msentraCodeError,
@@ -56,7 +57,7 @@ import { githubAuth } from './providers/github'
 import type { GitHubUser } from './providers/github'
 import { googleAuth } from './providers/google'
 import type { GoogleUser } from './providers/google'
-import { linkedinAuth } from './providers/linkedin'
+import { linkedinAuth, refreshToken as linkedinRefresh } from './providers/linkedin'
 import type { LinkedInUser } from './providers/linkedin'
 import type { MSEntraUser } from './providers/msentra'
 import { msentraAuth, refreshToken as msentraRefresh } from './providers/msentra'
@@ -862,6 +863,18 @@ describe('OAuth Middleware', () => {
         token: linkedInToken.refresh_token,
         expires_in: linkedInToken.refresh_token_expires_in,
       })
+    })
+
+    it('Should refresh the token', async () => {
+      await expect(linkedinRefresh(client_id, client_secret, 'refresh-token')).resolves.toEqual(
+        linkedInToken
+      )
+    })
+
+    it('Should throw the LinkedIn error for an invalid refresh token', async () => {
+      await expect(
+        linkedinRefresh(client_id, client_secret, 'wrong-refresh-token')
+      ).rejects.toThrow(linkedInRefreshTokenError.error)
     })
   })
 
