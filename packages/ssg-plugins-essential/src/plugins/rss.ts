@@ -100,13 +100,13 @@ export const rssPlugin = (options: RssPluginOptions): SSGPlugin => {
 <rss version="2.0">
 <channel>
 <title>${html`${options.feedTitle}`}</title>
-<link>${feedLink}</link>
+<link>${html`${feedLink}`}</link>
 <description>${html`${options.feedDescription}`}</description>
 ${items
   .map(
     (item) => `<item>
 <title>${html`${item.title}`}</title>
-<link>${item.link}</link>
+<link>${html`${item.link}`}</link>
 <description>${html`${item.description ?? ''}`}</description>
 </item>`
   )

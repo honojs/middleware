@@ -135,7 +135,7 @@ describe('Sitemap Plugin', () => {
     const sitemapContent = writtenFiles[expectedPath]
 
     expect(sitemapContent).toContain('<url><loc>https://example.com/q&amp;a</loc></url>')
-    expect(sitemapContent).toContain('<url><loc>https://example.com/it&apos;s</loc></url>')
+    expect(sitemapContent).toContain('<url><loc>https://example.com/it&#39;s</loc></url>')
   })
 
   it('should handle baseUrl with subdirectory', async () => {
