@@ -132,17 +132,13 @@ function getUrl(version?: string) {
   return `${CDN_LINK}@${version ? version : DEFAULT_VERSION}`
 }
 
-// The options are written into an inline <script>, so escape anything that could
-// end the script element or the string literal
-const toScriptSafe = (source: string): string =>
-  source
+// JSON.stringify returns undefined for an object whose toJSON() does
+const toScriptLiteral = (value: unknown): string =>
+  (JSON.stringify(value) ?? 'undefined')
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
-
-const toStringLiteral = (value: string): string =>
-  `'${toScriptSafe(JSON.stringify(value).slice(1, -1).replace(/'/g, "\\'"))}'`
 
 // Like @hono/swagger-ui, plugin and preset entries are written as-is, so a string
 // entry can name a browser global
@@ -160,17 +156,16 @@ export function swaggerEditor(options: SwaggerEditorOptions = {}): MiddlewareHan
   const optionString = Object.entries(options)
     .map(([key, value]) => {
       if (typeof value === 'string') {
-        return `${key}:${toStringLiteral(value)}`
+        return `${key}:${toScriptLiteral(value)}`
       }
       if (Array.isArray(value)) {
         const items = value.map((v) =>
-          typeof v === 'string' && !RAW_ARRAY_OPTIONS.has(key) ? toStringLiteral(v) : `${v}`
+          typeof v === 'string' && !RAW_ARRAY_OPTIONS.has(key) ? toScriptLiteral(v) : `${v}`
         )
         return `${key}:[${items.join(', ')}]`
       }
       if (typeof value === 'object') {
-        // JSON.stringify returns undefined for an object whose toJSON() does
-        return `${key}:${toScriptSafe(JSON.stringify(value) ?? 'undefined')}`
+        return `${key}:${toScriptLiteral(value)}`
       }
 
       return `${key}: ${value}`
