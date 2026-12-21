@@ -77,6 +77,7 @@ export type OidcAuthEnv = {
   OIDC_COOKIE_PATH?: string
   OIDC_COOKIE_NAME?: string
   OIDC_COOKIE_DOMAIN?: string
+  OIDC_COOKIE_SECURE?: 'true' | 'false'
   OIDC_AUDIENCE?: string
   OIDC_AUTH_EXTERNAL_URL?: string
   OIDC_JWT_ALG?: SignatureAlgorithm
@@ -115,6 +116,7 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
     OIDC_COOKIE_PATH: config?.OIDC_COOKIE_PATH ?? ev.OIDC_COOKIE_PATH,
     OIDC_COOKIE_NAME: config?.OIDC_COOKIE_NAME ?? ev.OIDC_COOKIE_NAME,
     OIDC_COOKIE_DOMAIN: config?.OIDC_COOKIE_DOMAIN ?? ev.OIDC_COOKIE_DOMAIN,
+    OIDC_COOKIE_SECURE: config?.OIDC_COOKIE_SECURE ?? ev.OIDC_COOKIE_SECURE,
     OIDC_AUDIENCE: config?.OIDC_AUDIENCE ?? ev.OIDC_AUDIENCE,
     OIDC_AUTH_EXTERNAL_URL: config?.OIDC_AUTH_EXTERNAL_URL ?? ev.OIDC_AUTH_EXTERNAL_URL,
     OIDC_JWT_ALG: config?.OIDC_JWT_ALG ?? ev.OIDC_JWT_ALG,
@@ -157,6 +159,10 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
   }
   oidcAuthEnv.OIDC_COOKIE_PATH = oidcAuthEnv.OIDC_COOKIE_PATH ?? defaultOidcAuthCookiePath
   oidcAuthEnv.OIDC_COOKIE_NAME = oidcAuthEnv.OIDC_COOKIE_NAME ?? defaultOidcAuthCookieName
+  oidcAuthEnv.OIDC_COOKIE_SECURE = oidcAuthEnv.OIDC_COOKIE_SECURE ?? 'true'
+  if (oidcAuthEnv.OIDC_COOKIE_SECURE !== 'true' && oidcAuthEnv.OIDC_COOKIE_SECURE !== 'false') {
+    throw new HTTPException(500, { message: 'OIDC_COOKIE_SECURE must be "true" or "false"' })
+  }
   oidcAuthEnv.OIDC_AUTH_REFRESH_INTERVAL =
     oidcAuthEnv.OIDC_AUTH_REFRESH_INTERVAL ?? `${defaultRefreshInterval}`
   oidcAuthEnv.OIDC_AUTH_EXPIRES = oidcAuthEnv.OIDC_AUTH_EXPIRES ?? `${defaultExpirationInterval}`
@@ -351,10 +357,12 @@ const updateAuth = async (
     ssnexp: orig?.ssnexp || Math.floor(Date.now() / 1000) + authExpires,
   }
   const session_jwt = await sign(updated, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)
-  const cookieOptions =
-    env.OIDC_COOKIE_DOMAIN == null
-      ? { path: env.OIDC_COOKIE_PATH, httpOnly: true, secure: true }
-      : { path: env.OIDC_COOKIE_PATH, domain: env.OIDC_COOKIE_DOMAIN, httpOnly: true, secure: true }
+  const cookieOptions = {
+    path: env.OIDC_COOKIE_PATH,
+    httpOnly: true,
+    secure: env.OIDC_COOKIE_SECURE !== 'false',
+    ...(env.OIDC_COOKIE_DOMAIN == null ? {} : { domain: env.OIDC_COOKIE_DOMAIN }),
+  }
   setCookie(c, env.OIDC_COOKIE_NAME, session_jwt, cookieOptions)
   c.set('oidcAuthJwt', session_jwt)
   return updated
@@ -570,10 +578,12 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
         const code_verifier = oauth2.generateRandomCodeVerifier()
         const code_challenge = await oauth2.calculatePKCECodeChallenge(code_verifier)
         const url = await generateAuthorizationRequestUrl(c, state, nonce, code_challenge)
-        const cookieOptions =
-          cookieDomain == null
-            ? { path, httpOnly: true, secure: true }
-            : { path, domain: cookieDomain, httpOnly: true, secure: true }
+        const cookieOptions = {
+          path,
+          httpOnly: true,
+          secure: env.OIDC_COOKIE_SECURE !== 'false',
+          ...(cookieDomain == null ? {} : { domain: cookieDomain }),
+        }
         setCookie(c, 'state', state, cookieOptions)
         setCookie(c, 'nonce', nonce, cookieOptions)
         setCookie(c, 'code_verifier', code_verifier, cookieOptions)
@@ -604,7 +614,7 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
       setCookie(c, env.OIDC_COOKIE_NAME, session_jwt, {
         path: env.OIDC_COOKIE_PATH,
         httpOnly: true,
-        secure: true,
+        secure: env.OIDC_COOKIE_SECURE !== 'false',
         ...(env.OIDC_COOKIE_DOMAIN == null ? {} : { domain: env.OIDC_COOKIE_DOMAIN }),
       })
     }

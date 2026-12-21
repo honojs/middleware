@@ -222,6 +222,7 @@ beforeEach(() => {
   delete process.env.OIDC_COOKIE_PATH
   delete process.env.OIDC_COOKIE_NAME
   delete process.env.OIDC_COOKIE_DOMAIN
+  delete process.env.OIDC_COOKIE_SECURE
   delete process.env.OIDC_AUDIENCE
   delete process.env.OIDC_AUTH_EXTERNAL_URL
   delete process.env.OIDC_JWT_ALG
@@ -901,5 +902,109 @@ describe('initOidcAuthMiddleware()', () => {
     expect(res.status).toBe(200)
     expect(client?.client_id).toBe(CUSTOM_OIDC_CLIENT_ID)
     expect(client?.client_secret).toBe(CUSTOM_OIDC_CLIENT_SECRET)
+  })
+})
+
+describe('OIDC_COOKIE_SECURE', () => {
+  test('Should complete login over HTTP when insecure cookies are explicitly allowed', async () => {
+    process.env.OIDC_COOKIE_SECURE = 'false'
+    const redirect = await app.request('http://localhost/')
+    expect(redirect.status).toBe(302)
+    const cookies = redirect.headers
+      .getSetCookie()
+      .filter((cookie) => !cookie.includes('; Secure'))
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ')
+    const callback = await app.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
+      headers: { cookie: cookies },
+    })
+    expect(callback.status).toBe(302)
+    expect(callback.headers.get('location')).toBe('http://localhost/')
+
+    const sessionCookies = callback.headers
+      .getSetCookie()
+      .filter((cookie) => cookie.startsWith('oidc-auth=') && !cookie.includes('; Secure'))
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ')
+    const res = await app.request('http://localhost/', { headers: { cookie: sessionCookies } })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain(`Hello ${MOCK_EMAIL}!`)
+  })
+
+  test.each(['', 'FALSE', '0'])('Should reject invalid values (%j)', async (value) => {
+    process.env.OIDC_COOKIE_SECURE = value
+    const res = await app.request('http://localhost/')
+    expect(res.status).toBe(500)
+    expect(await res.text()).toContain('OIDC_COOKIE_SECURE')
+  })
+
+  describe.each([
+    { name: 'default', value: undefined, config: undefined, secure: true },
+    { name: 'enabled', value: 'true', config: undefined, secure: true },
+    { name: 'disabled', value: 'false', config: undefined, secure: false },
+    {
+      name: 'programmatic opt-out with a cookie domain',
+      value: 'true',
+      config: { OIDC_COOKIE_SECURE: 'false', OIDC_COOKIE_DOMAIN: 'localhost' },
+      secure: false,
+    },
+    {
+      name: 'programmatic opt-in',
+      value: 'false',
+      config: { OIDC_COOKIE_SECURE: 'true' },
+      secure: true,
+    },
+    { name: 'environment fallback', value: 'false', config: {}, secure: false },
+  ] as const)('$name', ({ value, config, secure }) => {
+    let cookieApp: Hono
+
+    beforeEach(() => {
+      vi.stubEnv('OIDC_COOKIE_SECURE', value)
+      cookieApp = config ? new Hono().use(initOidcAuthMiddleware(config)).route('/', app) : app
+    })
+
+    test('Should set the Secure attribute of all authorization cookies according to configuration', async () => {
+      const res = await cookieApp.request('http://localhost/')
+      expect(res.status).toBe(302)
+      const cookies = res.headers.getSetCookie()
+      expect(cookies.map((cookie) => cookie.split('=')[0])).toEqual([
+        'state',
+        'nonce',
+        'code_verifier',
+        'continue',
+      ])
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(cookie.includes('; Secure')).toBe(secure)
+      }
+    })
+
+    test('Should set the Secure attribute of the callback session cookie according to configuration', async () => {
+      const res = await cookieApp.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
+        headers: {
+          cookie: `state=${MOCK_STATE}; nonce=${MOCK_NONCE}; code_verifier=1234; continue=http%3A%2F%2Flocalhost%2F1234`,
+        },
+      })
+      expect(res.status).toBe(302)
+      const cookies = res.headers.getSetCookie().filter((cookie) => cookie.startsWith('oidc-auth='))
+      expect(cookies).toHaveLength(1)
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(cookie.includes('; Secure')).toBe(secure)
+      }
+    })
+
+    test('Should set the Secure attribute of refreshed session cookies according to configuration', async () => {
+      const res = await cookieApp.request('http://localhost/', {
+        headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+      })
+      expect(res.status).toBe(200)
+      const cookies = res.headers.getSetCookie().filter((cookie) => cookie.startsWith('oidc-auth='))
+      expect(cookies.length).toBeGreaterThan(0)
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(cookie.includes('; Secure')).toBe(secure)
+      }
+    })
   })
 })
