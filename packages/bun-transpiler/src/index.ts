@@ -20,6 +20,10 @@ export const defaultOptions: Required<BunTranspilerOptions> = {
 export const bunTranspiler = (options?: BunTranspilerOptions): MiddlewareHandler => {
   return createMiddleware(async (c, next) => {
     await next()
+    if (!c.res.ok) {
+      return
+    }
+
     const url = new URL(c.req.url)
     const extensions = options?.extensions ?? defaultOptions.extensions
     const headers = options?.headers ?? defaultOptions.headers

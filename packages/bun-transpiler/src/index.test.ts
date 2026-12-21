@@ -20,6 +20,8 @@ describe('Bun Transpiler middleware', () => {
   app.get('/script.ts', (c) => c.text(TS))
   app.get('/script.tsx', (c) => c.text(TSX))
   app.get('/bad.ts', (c) => c.text(BAD))
+  app.get('/forbidden.ts', (c) => c.text('Forbidden', 403))
+  app.get('/not-modified.ts', (c) => c.body(null, 304))
 
   // serve middleware script to test compliance with serveStatic
   app.get('/index.ts', serveStatic({ root: import.meta.dirname }))
@@ -60,5 +62,15 @@ describe('Bun Transpiler middleware', () => {
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/javascript')
+  })
+
+  it.each([
+    ['/missing.ts', 404, '404 Not Found'],
+    ['/forbidden.ts', 403, 'Forbidden'],
+    ['/not-modified.ts', 304, ''],
+  ])('Should leave the unsuccessful response of %s as it is', async (path, status, body) => {
+    const res = await app.request(`${HOST}${path}`)
+    expect(res.status).toBe(status)
+    expect(await res.text()).toBe(body)
   })
 })
