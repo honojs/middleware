@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { testClient } from 'hono/testing'
 import { createTestSession } from './helper/testing'
 import type { Refresh } from './session'
-import type { SessionData } from '.'
+import type { SessionData, SessionEnv } from '.'
 import { useSession, useSessionStorage } from '.'
 
 interface TestData extends SessionData {
@@ -1157,4 +1157,107 @@ describe('session.update() after session.delete()', () => {
       expect(await oldRes.json()).toBeNull()
     }
   )
+})
+
+describe.each(['cookie', 'storage'])('multiple session calls in one request with %s', (mode) => {
+  const onCreate = vi.fn()
+  const onDelete = vi.fn()
+  const onUpdate = vi.fn()
+  const refresh = vi.fn<Refresh<TestData>>()
+
+  const app = new Hono<SessionEnv<TestData>>()
+
+  if (mode === 'storage') {
+    app.use(testSessionStorage)
+  }
+
+  app.use(useSession<TestData>({ secret, onCreate, onDelete, onUpdate }))
+  app.get('/get', async (c) => c.json(await c.var.session.get()))
+  app.get('/update-update', async (c) => {
+    await c.var.session.update((data) => ({ ...data, sub: 'new-subject' }))
+    const { id } = c.var.session
+    await c.var.session.update((data) => ({ ...data, role: 'admin' }) as unknown as TestData)
+    return c.json({ sameId: c.var.session.id === id, data: c.var.session.data })
+  })
+  app.get('/update-get', async (c) => {
+    await c.var.session.update({ sub: 'new-subject' })
+    return c.json(await c.var.session.get())
+  })
+  app.get('/refresh-update', async (c) => {
+    await c.var.session.get(refresh)
+    await c.var.session.update((data) => ({ ...data, role: 'admin' }) as unknown as TestData)
+    return c.json({ id: c.var.session.id, data: c.var.session.data })
+  })
+  app.get('/get-delete-get', async (c) => {
+    await c.var.session.get()
+    c.var.session.delete()
+    return c.json(await c.var.session.get())
+  })
+  app.get('/delete-get', async (c) => {
+    c.var.session.delete()
+    return c.json(await c.var.session.get())
+  })
+
+  const request = (path: string, cookie?: string | null) =>
+    app.request(path, cookie ? { headers: { cookie: `sid=${cookie}` } } : {})
+
+  // Read the session in a new request, with the cookie that the client has after `res`
+  const getNext = async (res: Response, cookie?: string) => {
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+    const next = await request('/get', sessionCookie ? sessionCookie.value : cookie)
+    return next.json()
+  }
+
+  beforeEach(() => {
+    storage.set(sid, { sub })
+  })
+
+  it('keeps every update of the current session', async () => {
+    const cookie = await encrypt({ ...session.payload, sub })
+    const res = await request('/update-update', cookie)
+    const data = { sub: 'new-subject', role: 'admin' }
+
+    expect(await res.json()).toStrictEqual({ sameId: true, data })
+    expect(await getNext(res, cookie)).toStrictEqual(data)
+    expect(onCreate).not.toHaveBeenCalled()
+    expect(onUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps every update of a new session', async () => {
+    const res = await request('/update-update')
+    const data = { sub: 'new-subject', role: 'admin' }
+
+    expect(await res.json()).toStrictEqual({ sameId: true, data })
+    expect(await getNext(res)).toStrictEqual(data)
+    expect(onCreate).toHaveBeenCalledTimes(1)
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('gets the updated data after an update', async () => {
+    const cookie = await encrypt({ ...session.payload, sub })
+    const res = await request('/update-get', cookie)
+
+    expect(await res.json()).toStrictEqual({ sub: 'new-subject' })
+    expect(await getNext(res, cookie)).toStrictEqual({ sub: 'new-subject' })
+  })
+
+  it('updates the refreshed data after a refresh', async () => {
+    refresh.mockResolvedValue({ sub: 'new-subject' })
+    const cookie = await encrypt({ ...session.payload, exp: recent, sub })
+    const res = await request('/refresh-update', cookie)
+    const data = { sub: 'new-subject', role: 'admin' }
+
+    expect(await res.json()).toStrictEqual({ id: sid, data })
+    expect(await getNext(res, cookie)).toStrictEqual(data)
+  })
+
+  it.each(['/delete-get', '/get-delete-get'])('stays deleted: %s', async (path) => {
+    const cookie = await encrypt({ ...session.payload, sub })
+    const res = await request(path, cookie)
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+
+    expect(await res.json()).toBeNull()
+    expect(sessionCookie?.value).toBeNull()
+    expect(sessionCookie?.attributes['Max-Age']).toBe('0')
+  })
 })
