@@ -607,7 +607,7 @@ export const twitchRefreshTokenError = {
 
 export const twitchRevokeTokenError = {
   status: 400,
-  message: 'Token revocation failed with status: 400',
+  message: 'Invalid token',
 }
 
 export const twitchValidateSuccess = {
