@@ -1,5 +1,11 @@
 # @hono/ssg-plugins-essential
 
+## 0.1.2
+
+### Patch Changes
+
+- [#2348](https://github.com/honojs/middleware/pull/2348) [`7d39f25`](https://github.com/honojs/middleware/commit/7d39f256d31a0c47d77d2722fd2b9cc883b0939f) Thanks [@JosephDoUrden](https://github.com/JosephDoUrden)! - Escape XML special characters in the URLs of `sitemap.xml` and in the `<link>` values of `rss.xml`.
+
 ## 0.1.1
 
 ### Patch Changes

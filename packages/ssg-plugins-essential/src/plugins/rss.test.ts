@@ -156,6 +156,28 @@ describe('RSS Plugin', () => {
     )
   })
 
+  it('should escape XML special characters in links', async () => {
+    const app = new Hono()
+    app.get('/q&a', (c) => c.html('<html><head><title>Q and A</title></head></html>'))
+
+    const plugin = rssPlugin({
+      baseUrl: 'https://example.com/a&b',
+      feedTitle: 'Test Feed',
+      feedDescription: 'This is a test RSS feed.',
+      feedType: 'rss2',
+    })
+
+    await toSSG(app, mockFsModule, {
+      plugins: [plugin],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const rssPath = path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')
+    const rssContent = writtenFiles[rssPath]
+    expect(rssContent).toContain('<link>https://example.com/a&amp;b/rss.xml</link>')
+    expect(rssContent).toContain('<link>https://example.com/a&amp;b/q&amp;a</link>')
+  })
+
   it('should use custom output directory', async () => {
     const app = new Hono()
     app.get('/', (c) =>

@@ -132,6 +132,18 @@ function getUrl(version?: string) {
   return `${CDN_LINK}@${version ? version : DEFAULT_VERSION}`
 }
 
+// JSON.stringify returns undefined for an object whose toJSON() does
+const toScriptLiteral = (value: unknown): string =>
+  (JSON.stringify(value) ?? 'undefined')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+
+// Like @hono/swagger-ui, plugin and preset entries are written as-is, so a string
+// entry can name a browser global
+const RAW_ARRAY_OPTIONS = new Set(['plugins', 'presets'])
+
 export interface SwaggerEditorOptions extends CustomSwaggerUIOptions {
   version?: string
 }
@@ -144,13 +156,16 @@ export function swaggerEditor(options: SwaggerEditorOptions = {}): MiddlewareHan
   const optionString = Object.entries(editorOptions)
     .map(([key, value]) => {
       if (typeof value === 'string') {
-        return `${key}:'${value}'`
+        return `${key}:${toScriptLiteral(value)}`
       }
       if (Array.isArray(value)) {
-        return `${key}:${value.map((v) => `${v}`).join(', ')}`
+        const items = value.map((v) =>
+          typeof v === 'string' && !RAW_ARRAY_OPTIONS.has(key) ? toScriptLiteral(v) : `${v}`
+        )
+        return `${key}:[${items.join(', ')}]`
       }
       if (typeof value === 'object') {
-        return `${key}:${JSON.stringify(value)}`
+        return `${key}:${toScriptLiteral(value)}`
       }
 
       return `${key}: ${value}`

@@ -14,13 +14,21 @@
   },
   "src/plugins/rss.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 4
+      "count": 6
     },
     "@typescript-eslint/require-await": {
       "count": 1
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
+      "count": 6
+    }
+  },
+  "src/plugins/sitemap.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
     }
   },
   "src/plugins/sitemaps.test.ts": {
