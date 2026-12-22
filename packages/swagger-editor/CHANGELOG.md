@@ -1,5 +1,11 @@
 # @hono/swagger-editor
 
+## 1.0.2
+
+### Patch Changes
+
+- [#2355](https://github.com/honojs/middleware/pull/2355) [`03826b4`](https://github.com/honojs/middleware/commit/03826b4040d4f7abbd9dfb74852108ba7e666319) Thanks [@Aman4563](https://github.com/Aman4563)! - fix(swagger-editor): render array, string and object options as valid JavaScript in the inline script
+
 ## 1.0.1
 
 ### Patch Changes
