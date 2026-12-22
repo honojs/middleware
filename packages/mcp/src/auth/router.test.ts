@@ -15,6 +15,7 @@ import type {
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { wellKnownRouter } from './helpers/wellknown'
+import { bearerAuth } from './middleware/bearerAuth'
 import { mcpAuthRouter } from './router'
 import type { AuthRouterOptions } from './router'
 
@@ -623,6 +624,27 @@ describe('MCP Auth Metadata Router', () => {
       expect(body.token_endpoint_auth_methods_supported).toEqual(['client_secret_post'])
     })
 
+    it.each(['oauth-authorization-server', 'oauth-protected-resource'])(
+      'allows cross-origin requests to %s',
+      async (path) => {
+        const response = await app.request(`/.well-known/${path}`, {
+          headers: { Origin: 'https://client.example.com' },
+        })
+        const preflight = await app.request(`/.well-known/${path}`, {
+          method: 'OPTIONS',
+          headers: {
+            Origin: 'https://client.example.com',
+            'Access-Control-Request-Method': 'GET',
+            'Access-Control-Request-Headers': 'mcp-protocol-version',
+          },
+        })
+
+        expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*')
+        expect(preflight.status).toBe(204)
+        expect(preflight.headers.get('Access-Control-Allow-Headers')).toBe('mcp-protocol-version')
+      }
+    )
+
     it('returns OAuth protected resource metadata', async () => {
       const response = await app.request('/.well-known/oauth-protected-resource')
 
@@ -635,6 +657,29 @@ describe('MCP Auth Metadata Router', () => {
       expect(body.scopes_supported).toEqual(['read', 'write'])
       expect(body.resource_name).toBe('Test API')
       expect(body.resource_documentation).toBe('https://docs.example.com/')
+    })
+
+    it('serves the metadata at the URL that bearerAuth advertises', async () => {
+      const app = new Hono()
+      app.route(
+        '/',
+        wellKnownRouter({
+          oauthMetadata: mockOAuthMetadata,
+          resourceServerUrl: new URL('https://api.example.com/mcp'),
+        })
+      )
+      app.use('/mcp', bearerAuth({ verifyToken: () => false }))
+
+      const challenge = await app.request('https://api.example.com/mcp', { method: 'POST' })
+      const header = challenge.headers.get('WWW-Authenticate') ?? ''
+      const url = /resource_metadata="([^"]+)"/.exec(header)?.[1] ?? ''
+
+      for (const metadataUrl of [url, `${url}/mcp`]) {
+        const response = await app.request(metadataUrl)
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ resource: 'https://api.example.com/mcp' })
+      }
     })
 
     it('works with minimal configuration', async () => {
