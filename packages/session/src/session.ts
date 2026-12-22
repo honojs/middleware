@@ -262,8 +262,14 @@ export function getSession<Data extends SessionData>({
     }
 
     if (session?.action === 'destroy') {
-      if (session.payload?.sid) {
-        storage?.delete(session.payload.sid)
+      if (storage) {
+        // delete() can be called before the cookie has been read, so read it here to find the session id
+        const cookieResult = session.payload ? undefined : await getSessionCookie()
+        const payload = session.payload ?? cookieResult?.expired?.payload ?? cookieResult?.payload
+
+        if (typeof payload?.sid === 'string') {
+          storage.delete(payload.sid)
+        }
       }
 
       cookie.delete()
