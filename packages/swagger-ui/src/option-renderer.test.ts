@@ -158,9 +158,19 @@ describe('SwaggerUIOption Rendering', () => {
       `oauth2RedirectUrl: "https://example.com/oauth2-redirect.html",url: "${baseUrl}"`,
     ],
     [
-      'showMutableRequest',
-      { showMutabledRequest: true, url: baseUrl },
-      `showMutabledRequest: true,url: "${baseUrl}"`,
+      'showMutatedRequest',
+      { showMutatedRequest: false, url: baseUrl },
+      `showMutatedRequest: false,url: "${baseUrl}"`,
+    ],
+    [
+      'deprecated showMutabledRequest',
+      { showMutabledRequest: false, url: baseUrl },
+      `showMutatedRequest: false,url: "${baseUrl}"`,
+    ],
+    [
+      'showMutatedRequest over the deprecated spelling',
+      { showMutabledRequest: true, showMutatedRequest: false, url: baseUrl },
+      `showMutatedRequest: false,url: "${baseUrl}"`,
     ],
     [
       'request',
