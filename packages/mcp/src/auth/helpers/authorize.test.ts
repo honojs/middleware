@@ -394,14 +394,22 @@ describe('Authorization Handler', () => {
       expect(location.searchParams.get('state')).toBe('state-value-123')
     })
 
-    it('handles POST requests the same as GET', async () => {
-      const url = new URL('/authorize', 'https://example.com')
-      url.searchParams.set('client_id', 'valid-client')
-      url.searchParams.set('redirect_uri', 'https://example.com/callback')
-      url.searchParams.set('response_type', 'code')
-      url.searchParams.set('code_challenge', 'challenge123')
-      url.searchParams.set('code_challenge_method', 'S256')
-      const response = await app.request(url)
+    it.each([
+      ['form', undefined],
+      ['JSON', 'application/json; charset=utf-8'],
+    ])('handles POST requests with a %s body the same as GET', async (_name, contentType) => {
+      const params = {
+        client_id: 'valid-client',
+        redirect_uri: 'https://example.com/callback',
+        response_type: 'code',
+        code_challenge: 'challenge123',
+        code_challenge_method: 'S256',
+      }
+      const response = await app.request('/authorize', {
+        method: 'POST',
+        body: contentType ? JSON.stringify(params) : new URLSearchParams(params),
+        headers: contentType ? { 'Content-Type': contentType } : {},
+      })
 
       expect(response.status).toBe(302)
       const location = new URL(response.headers.get('location')!)
