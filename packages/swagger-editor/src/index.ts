@@ -128,6 +128,10 @@ summary {
 }
 `
 
+// A version, range or dist-tag: anything else could leave the asset URLs below,
+// or point the CDN at another package with a path such as "1/../other-package"
+const VERSION_PATTERN = /^[\w.^~+-]+$/
+
 function getUrl(version?: string) {
   return `${CDN_LINK}@${version ? version : DEFAULT_VERSION}`
 }
@@ -150,6 +154,9 @@ export interface SwaggerEditorOptions extends CustomSwaggerUIOptions {
 
 export function swaggerEditor(options: SwaggerEditorOptions = {}): MiddlewareHandler {
   const { version, ...rest } = options
+  if (version && !VERSION_PATTERN.test(version)) {
+    throw new Error('Invalid version: must be a swagger-editor-dist version, range or tag')
+  }
   const editorOptions: CustomSwaggerUIOptions = { ...rest, layout: 'StandaloneLayout' }
   const url = getUrl(version)
 
