@@ -1219,6 +1219,44 @@ describe('inertia', () => {
       // so the merge metadata isn't relevant — only the unwrapped value matters.
       expect(await res.json()).toEqual({ posts: [{ id: 1 }] })
     })
+
+    it('leaves a prop listed in X-Inertia-Reset out of the merge fields', async () => {
+      const app = new Hono()
+      app.use(inertia({ version: 'v1' }))
+      app.get('/', (c) =>
+        c.render('Feed', {
+          posts: merge([{ id: 1 }], { matchOn: 'id' }),
+          notifications: prepend([{ id: 9 }], { matchOn: 'id' }),
+          feed: deepMerge({ data: [{ id: 5 }] }, { matchOn: 'data.id' }),
+        })
+      )
+
+      const res = await app.request('/', {
+        headers: {
+          ...partialHeaders('Feed', 'posts,notifications,feed'),
+          'X-Inertia-Reset': 'posts, feed',
+        },
+      })
+
+      const body = (await res.json()) as {
+        props: Record<string, unknown>
+        mergeProps?: string[]
+        prependProps?: string[]
+        deepMergeProps?: string[]
+        matchPropsOn?: string[]
+      }
+      // The values are still sent; only the merge metadata is dropped, so the
+      // client replaces `posts` and `feed` and keeps merging `notifications`.
+      expect(body.props).toEqual({
+        posts: [{ id: 1 }],
+        notifications: [{ id: 9 }],
+        feed: { data: [{ id: 5 }] },
+      })
+      expect(body.mergeProps).toBeUndefined()
+      expect(body.deepMergeProps).toBeUndefined()
+      expect(body.prependProps).toEqual(['notifications'])
+      expect(body.matchPropsOn).toEqual(['notifications.id'])
+    })
   })
 
   describe('scroll props', () => {
@@ -1261,7 +1299,13 @@ describe('inertia', () => {
       }
       expect(body.props).toEqual({ users: [{ id: 1 }, { id: 2 }] })
       expect(body.scrollProps).toEqual({
-        users: { previousPage: 1, nextPage: 3, currentPage: 2, pageName: 'users_page' },
+        users: {
+          previousPage: 1,
+          nextPage: 3,
+          currentPage: 2,
+          pageName: 'users_page',
+          reset: false,
+        },
       })
     })
 
@@ -1516,11 +1560,56 @@ describe('inertia', () => {
         matchPropsOn?: string[]
       }
       expect(body.scrollProps).toEqual({
-        users: { previousPage: null, nextPage: 2, currentPage: 1, pageName: 'users_page' },
-        orders: { previousPage: 1, nextPage: 3, currentPage: 2, pageName: 'orders_page' },
+        users: {
+          previousPage: null,
+          nextPage: 2,
+          currentPage: 1,
+          pageName: 'users_page',
+          reset: false,
+        },
+        orders: {
+          previousPage: 1,
+          nextPage: 3,
+          currentPage: 2,
+          pageName: 'orders_page',
+          reset: false,
+        },
       })
       expect(body.mergeProps).toEqual(['users', 'orders'])
       expect(body.matchPropsOn).toEqual(['users.id', 'orders.id'])
+    })
+
+    it('marks a scroll prop listed in X-Inertia-Reset as reset and does not merge it', async () => {
+      const app = new Hono()
+      app.use(inertia({ version: 'v1' }))
+      app.get('/', (c) =>
+        c.render('Users/Index', {
+          users: scroll({
+            data: [{ id: 1 }],
+            currentPage: 1,
+            lastPage: 5,
+            pageName: 'page',
+            matchOn: 'id',
+          }),
+        })
+      )
+
+      const res = await app.request('/', {
+        headers: { ...partialHeaders('Users/Index', 'users'), 'X-Inertia-Reset': 'users' },
+      })
+
+      const body = (await res.json()) as {
+        props: Record<string, unknown>
+        mergeProps?: string[]
+        prependProps?: string[]
+        matchPropsOn?: string[]
+        scrollProps?: Record<string, ScrollDescriptor>
+      }
+      expect(body.props).toEqual({ users: [{ id: 1 }] })
+      expect(body.scrollProps?.['users']?.reset).toBe(true)
+      expect(body.mergeProps).toBeUndefined()
+      expect(body.prependProps).toBeUndefined()
+      expect(body.matchPropsOn).toBeUndefined()
     })
 
     it('coexists with merge() / prepend() in the same response', async () => {
