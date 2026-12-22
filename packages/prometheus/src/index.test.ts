@@ -1,4 +1,6 @@
 import { Hono } from 'hono'
+import type { Context, Next } from 'hono'
+import { routePath } from 'hono/route'
 import type { Histogram } from 'prom-client'
 import { Registry } from 'prom-client'
 import { prometheus } from './index'
@@ -150,6 +152,102 @@ describe('Prometheus middleware', () => {
 
         expect(countMetric?.value).toBe(1)
       })
+    })
+  })
+
+  describe('route label on Hono v5', () => {
+    // Hono v5 sets `c.req.routeIndex` back after `next()`. This does the same on v4.
+    const restoreRouteIndex = async (c: Context, next: Next) => {
+      const { routeIndex } = c.req
+      try {
+        await next()
+      } finally {
+        c.req.routeIndex = routeIndex
+      }
+    }
+
+    const createApp = (customLabels?: Record<string, (c: Context) => string>) => {
+      const app = new Hono()
+      const registry = new Registry()
+      const { registerMetrics } = prometheus({
+        registry,
+        metricOptions: { requestsTotal: { customLabels } },
+      })
+      app.use(registerMetrics)
+      app.use(restoreRouteIndex)
+
+      const getLabels = async () => {
+        const metric = await registry.getSingleMetric('http_requests_total')?.get()
+        return metric?.values.map(({ labels }) => labels)
+      }
+      return { app, getLabels }
+    }
+
+    it('uses the route of the handler', async () => {
+      const { app, getLabels } = createApp()
+      app.get('/user/:id', (c) => c.text('user'))
+
+      await app.request('/user/1')
+
+      expect(await getLabels()).toEqual([expect.objectContaining({ route: '/user/:id' })])
+    })
+
+    it('uses the route that responded, not a later one that also matches', async () => {
+      const { app, getLabels } = createApp()
+      app.get('/health', (c) => c.text('ok'))
+      app.get('*', (c) => c.text('fallback'))
+
+      await app.request('/health')
+
+      expect(await getLabels()).toEqual([expect.objectContaining({ route: '/health' })])
+    })
+
+    it('uses the route of the handler that threw', async () => {
+      const { app, getLabels } = createApp()
+      app.onError((_, c) => c.text('error', 500))
+      app.get('/error/:id', () => {
+        throw new Error('error')
+      })
+
+      await app.request('/error/1')
+
+      expect(await getLabels()).toEqual([
+        expect.objectContaining({ route: '/error/:id', status: '500' }),
+      ])
+    })
+
+    it('gives custom labels the params of the handler', async () => {
+      const { app, getLabels } = createApp({ id: (c) => c.req.param('id') ?? 'unknown' })
+      app.get('/user/:id', (c) => c.text('user'))
+
+      await app.request('/user/1')
+
+      expect(await getLabels()).toEqual([expect.objectContaining({ id: '1' })])
+    })
+
+    it('works when it is registered twice and leaves the route index as it was', async () => {
+      const outer = new Registry()
+      const inner = new Registry()
+      const app = new Hono()
+      let routeAfterNext: string | undefined
+      app.use('/user/*', async (c: Context, next) => {
+        await restoreRouteIndex(c, next)
+        routeAfterNext = routePath(c)
+      })
+      app.use(prometheus({ registry: outer }).registerMetrics)
+      app.use(restoreRouteIndex)
+      app.use(prometheus({ registry: inner }).registerMetrics)
+      app.use(restoreRouteIndex)
+      app.get('/user/:id', (c) => c.text('user'))
+
+      await app.request('/user/1')
+
+      for (const registry of [outer, inner]) {
+        expect(await registry.getSingleMetricAsString('http_requests_total')).toContain(
+          'route="/user/:id"'
+        )
+      }
+      expect(routeAfterNext).toBe('/user/*')
     })
   })
 
