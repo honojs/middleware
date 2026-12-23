@@ -153,6 +153,9 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
         handlers.set(key as EventKey, [])
       }
       const handlerArray = handlers.get(key as EventKey) as EventHandler<EPMap[Key]>[]
+      if (handlerArray.includes(handler)) {
+        return
+      }
       const limit = options?.maxHandlers ?? 10
       if (handlerArray.length >= limit) {
         throw new RangeError(
@@ -162,9 +165,7 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
           Check your code or consider increasing limit using options.maxHandlers.`
         )
       }
-      if (!handlerArray.includes(handler)) {
-        handlerArray.push(handler)
-      }
+      handlerArray.push(handler)
     },
 
     /**
