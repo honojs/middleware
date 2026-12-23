@@ -40,6 +40,7 @@ import type {
 } from 'hono/utils/http-status'
 import type { JSONParsed, RemoveBlankRecord } from 'hono/utils/types'
 import { mergePath } from 'hono/utils/url'
+import { validator as honoValidator } from 'hono/validator'
 import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
 import type { ZodError } from 'zod'
@@ -571,7 +572,12 @@ export class OpenAPIHono<
         const mediaTypeGate: MiddlewareHandler = async (c, next) => {
           const contentType = c.req.header('content-type')
           if (contentType) {
-            if (!declaredMediaTypes.some((mediaType) => matchesMediaType(contentType, mediaType))) {
+            const isDeclared = (value: string) =>
+              declaredMediaTypes.some((mediaType) => matchesMediaType(value, mediaType))
+            if (
+              !isDeclared(contentType) &&
+              !(isDeclared(getEssence(contentType)) && (await validatorIgnoresParameters()))
+            ) {
               throw new HTTPException(415, { message: 'Unsupported Media Type' })
             }
           } else if (await hasRequestBody(c)) {
@@ -880,7 +886,12 @@ function isJSONContentType(contentType: string) {
   return /^application\/([a-z-\.]+\+)?json/i.test(contentType)
 }
 
-// Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
+function getEssence(contentType: string) {
+  return contentType.split(';')[0].trim()
+}
+
+// Mirrors the checks of hono/validator before 4.13.18, which also cover the parameters.
+// Anything looser lets those versions skip parsing and validate {}.
 const jsonRequestRegex = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
 const multipartRequestRegex = /^multipart\/form-data(;\s?boundary=[a-zA-Z0-9'"()+_,\-./:=?]+)?$/i
 const urlencodedRequestRegex = /^application\/x-www-form-urlencoded(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
@@ -895,11 +906,32 @@ function matchesMediaType(contentType: string, mediaType: string) {
   if (isFormContentType(mediaType)) {
     return multipartRequestRegex.test(contentType) || urlencodedRequestRegex.test(contentType)
   }
-  const essence = contentType.split(';')[0].trim().toLowerCase()
+  const essence = getEssence(contentType).toLowerCase()
   if (mediaType.endsWith('/*')) {
     return essence.startsWith(mediaType.slice(0, -1).toLowerCase())
   }
   return essence === mediaType.toLowerCase()
+}
+
+let ignoresParameters: boolean | undefined
+
+// Since 4.13.18, hono/validator compares only the part before the first `;`.
+// Hono does not expose its version, so check once whether it parses such a body.
+// The result is cached, not the promise: Workers cannot await another request's promise.
+async function validatorIgnoresParameters(): Promise<boolean> {
+  if (ignoresParameters === undefined) {
+    const app = new Hono().post(
+      '/',
+      honoValidator('json', (value, c) => c.json(value))
+    )
+    const res = await app.request('/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json ;' },
+      body: 'true',
+    })
+    ignoresParameters = (await res.json()) === true
+  }
+  return ignoresParameters
 }
 
 // Peek at a clone so the body stays readable downstream and a slow body costs one chunk.
