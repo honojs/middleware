@@ -31,13 +31,9 @@ export const trpcServer = ({
     // Auto-detect endpoint from route path if not explicitly provided
     let resolvedEndpoint = endpoint
     if (!endpoint) {
-      const path = routePath(c)
-      if (path) {
-        // Remove wildcard suffix (e.g., "/v1/*" -> "/v1")
-        resolvedEndpoint = path.replace(/\/\*+$/, '') || '/trpc'
-      } else {
-        resolvedEndpoint = '/trpc'
-      }
+      // Remove wildcard suffix (e.g., "/v1/*" -> "/v1")
+      const path = routePath(c).replace(/\/\*+$/, '')
+      resolvedEndpoint = path ? c.req.path.split('/', path.split('/').length).join('/') : '/trpc'
     }
 
     const res = await fetchRequestHandler({
