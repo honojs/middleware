@@ -1,5 +1,11 @@
 # @hono/swagger-editor
 
+## 1.0.3
+
+### Patch Changes
+
+- [#2354](https://github.com/honojs/middleware/pull/2354) [`1509353`](https://github.com/honojs/middleware/commit/150935396e359e8f27da392f3e3f98c56cbc4dba) Thanks [@Aman4563](https://github.com/Aman4563)! - fix(swagger-editor): load the requested `version` of swagger-editor-dist instead of always using the default, and reject a `version` that is not a version, range or tag
+
 ## 1.0.2
 
 ### Patch Changes
