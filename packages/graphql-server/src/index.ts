@@ -171,7 +171,7 @@ export interface GraphQLParams {
 }
 
 export const getGraphQLParams = async (request: Request): Promise<GraphQLParams> => {
-  const urlData = new URLSearchParams(request.url.split('?')[1])
+  const urlData = new URL(request.url).searchParams
   const bodyData = await parseBody(request)
 
   // GraphQL Query string.
