@@ -32,6 +32,10 @@ const headerSchema = type({
 
 const headerUnionSchema = type({ 'user-agent': 'string' }).or({ 'x-api-key': 'string' })
 
+const headerCheckSchema = type('object').narrow(
+  (headers, ctx) => 'authorization' in headers || ctx.mustBe('sent with authorization')
+)
+
 const userSchema = type({
   username: type('string.alphanumeric <= 10'),
   password: type('string >= 4').pipe((value) => value.trim()),
@@ -39,6 +43,7 @@ const userSchema = type({
 })
 
 export {
+  headerCheckSchema,
   headerSchema,
   headerUnionSchema,
   idJSONSchema,

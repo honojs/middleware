@@ -37,6 +37,10 @@ const headerUnionSchema = z.union([
   z.looseObject({ 'x-api-key': z.string() }),
 ])
 
+const headerCheckSchema = z
+  .looseObject({})
+  .refine((headers) => 'authorization' in headers, 'Authorization is required')
+
 const userSchema = z.strictObject({
   username: z
     .string()
@@ -46,6 +50,7 @@ const userSchema = z.strictObject({
 })
 
 export {
+  headerCheckSchema,
   headerSchema,
   headerUnionSchema,
   idJSONSchema,

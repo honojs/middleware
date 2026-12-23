@@ -14,6 +14,7 @@ import {
   trim,
   looseObject,
   union,
+  check,
 } from 'valibot'
 
 const personJSONSchema = object({
@@ -53,6 +54,11 @@ const headerUnionSchema = union([
   looseObject({ 'x-api-key': string() }),
 ])
 
+const headerCheckSchema = pipe(
+  looseObject({}),
+  check((headers) => 'authorization' in headers, 'Authorization is required')
+)
+
 const userSchema = strictObject({
   username: pipe(
     string(),
@@ -63,6 +69,7 @@ const userSchema = strictObject({
 })
 
 export {
+  headerCheckSchema,
   headerSchema,
   headerUnionSchema,
   idJSONSchema,
