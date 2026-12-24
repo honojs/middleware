@@ -629,6 +629,9 @@ describe('Error handling functionality', () => {
       body: '{"query":',
     })
     expect(res.status).toBe(400)
+    const body = (await res.json()) as { errors: { message: string }[] }
+    expect(body.errors).toHaveLength(1)
+    expect(body.errors[0]?.message).toMatch(/^POST body sent invalid JSON/)
   })
 
   it('Handles plain POST text', async () => {
@@ -658,6 +661,7 @@ describe('Error handling functionality', () => {
       }
     )
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ errors: [{ message: 'Variables are invalid JSON.' }] })
   })
 
   it('Handles invalid variables', async () => {

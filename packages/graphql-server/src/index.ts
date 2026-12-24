@@ -60,7 +60,8 @@ export const graphqlServer = <E extends Env = any, P extends string = any, I ext
     } catch (e) {
       if (e instanceof Error) {
         console.error(`${e.stack || e.message}`)
-        return c.json(errorMessages([e.message], [e]), 400)
+        // A plain Error has no enumerable properties and would be sent as `{}`
+        return c.json(errorMessages([e.message]), 400)
       }
       throw e
     }
