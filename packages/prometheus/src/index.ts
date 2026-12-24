@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler, TypedResponse } from 'hono'
 import { createMiddleware } from 'hono/factory'
+import { routePath } from 'hono/route'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { DefaultMetricsCollectorConfiguration, RegistryContentType } from 'prom-client'
 import { Registry, collectDefaultMetrics as promCollectDefaultMetrics } from 'prom-client'
@@ -21,6 +22,42 @@ const evaluateCustomLabels = (customLabels: MetricOptions['customLabels'], conte
   }
 
   return labels
+}
+
+/**
+ * Hono v5 sets `c.req.routeIndex` back to the middleware's own route after `next()`.
+ * This records the last route that was reached, so that the metrics can be labelled with it.
+ */
+const trackRouteIndex = ({ req }: Context) => {
+  const original = Object.getOwnPropertyDescriptor(req, 'routeIndex')
+  let current = req.routeIndex
+  let deepest = current
+
+  Object.defineProperty(req, 'routeIndex', {
+    configurable: true,
+    enumerable: true,
+    get: () => current,
+    set: (index: number) => {
+      current = index
+      deepest = Math.max(deepest, index)
+    },
+  })
+
+  return {
+    /** Runs `fn` as if it was called from the last route that was reached. */
+    runInLastRoute: (fn: () => void) => {
+      const own = current
+      if (original) {
+        Object.defineProperty(req, 'routeIndex', original)
+      }
+      req.routeIndex = deepest
+      try {
+        fn()
+      } finally {
+        req.routeIndex = own
+      }
+    },
+  }
 }
 
 export const prometheus = (
@@ -56,25 +93,28 @@ export const prometheus = (
     printMetrics: async (c: Context) => c.text(await registry.metrics()),
     registerMetrics: createMiddleware(async (c, next) => {
       const timer = metrics.requestDuration?.startTimer()
+      const { runInLastRoute } = trackRouteIndex(c)
 
       try {
         await next()
       } finally {
-        const commonLabels = {
-          method: c.req.method,
-          route: c.req.routePath,
-          status: c.res.status.toString(),
-          ok: String(c.res.ok),
-        }
+        runInLastRoute(() => {
+          const commonLabels = {
+            method: c.req.method,
+            route: routePath(c),
+            status: c.res.status.toString(),
+            ok: String(c.res.ok),
+          }
 
-        timer?.({
-          ...commonLabels,
-          ...evaluateCustomLabels(metricOptions?.requestDuration?.customLabels, c),
-        })
+          timer?.({
+            ...commonLabels,
+            ...evaluateCustomLabels(metricOptions?.requestDuration?.customLabels, c),
+          })
 
-        metrics.requestsTotal?.inc({
-          ...commonLabels,
-          ...evaluateCustomLabels(metricOptions?.requestsTotal?.customLabels, c),
+          metrics.requestsTotal?.inc({
+            ...commonLabels,
+            ...evaluateCustomLabels(metricOptions?.requestsTotal?.customLabels, c),
+          })
         })
       }
     }),
