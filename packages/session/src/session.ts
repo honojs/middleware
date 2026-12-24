@@ -150,7 +150,7 @@ export function getSession<Data extends SessionData>({
         return null
       }
 
-      if (session?.action === 'update') {
+      if (session?.action === 'update' && session.data) {
         return session.data
       }
 

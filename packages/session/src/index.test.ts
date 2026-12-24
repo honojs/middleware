@@ -1183,6 +1183,10 @@ describe.each(['cookie', 'storage'])('multiple session calls in one request with
     await c.var.session.update({ sub: 'new-subject' })
     return c.json(await c.var.session.get())
   })
+  app.get('/get-refresh', async (c) => {
+    await c.var.session.get()
+    return c.json(await c.var.session.get(refresh))
+  })
   app.get('/refresh-update', async (c) => {
     await c.var.session.get(refresh)
     await c.var.session.update((data) => ({ ...data, role: 'admin' }) as unknown as TestData)
@@ -1236,6 +1240,15 @@ describe.each(['cookie', 'storage'])('multiple session calls in one request with
   it('gets the updated data after an update', async () => {
     const cookie = await encrypt({ ...session.payload, sub })
     const res = await request('/update-get', cookie)
+
+    expect(await res.json()).toStrictEqual({ sub: 'new-subject' })
+    expect(await getNext(res, cookie)).toStrictEqual({ sub: 'new-subject' })
+  })
+
+  it('refreshes an expired session after a get without refresh', async () => {
+    refresh.mockResolvedValue({ sub: 'new-subject' })
+    const cookie = await encrypt({ ...session.payload, exp: recent, sub })
+    const res = await request('/get-refresh', cookie)
 
     expect(await res.json()).toStrictEqual({ sub: 'new-subject' })
     expect(await getNext(res, cookie)).toStrictEqual({ sub: 'new-subject' })
