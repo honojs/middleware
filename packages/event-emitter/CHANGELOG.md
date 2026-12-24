@@ -1,5 +1,11 @@
 # @hono/event-emitter
 
+## 2.0.2
+
+### Patch Changes
+
+- [#2389](https://github.com/honojs/middleware/pull/2389) [`c29d7ba`](https://github.com/honojs/middleware/commit/c29d7bab5fa1832eed2ed2329d67c87cba0f655f) Thanks [@acolasso](https://github.com/acolasso)! - Do not throw when `on()` receives a handler that is already registered and the `maxHandlers` limit is reached
+
 ## 2.0.1
 
 ### Patch Changes
