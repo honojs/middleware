@@ -1,4 +1,5 @@
-import { skipCSRFCheck } from '@auth/core'
+import type * as AuthCore from '@auth/core'
+import { Auth, skipCSRFCheck } from '@auth/core'
 import type { Adapter } from '@auth/core/adapters'
 import Credentials from '@auth/core/providers/credentials'
 import { Hono } from 'hono'
@@ -6,6 +7,14 @@ import { validator } from 'hono/validator'
 import { describe, expect, it, vi } from 'vitest'
 import type { AuthConfig } from '.'
 import { authHandler, verifyAuth, initAuthConfig, reqWithEnvUrl } from '.'
+
+vi.mock('@auth/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof AuthCore>()
+  return {
+    ...actual,
+    Auth: vi.fn((...args: Parameters<typeof actual.Auth>) => actual.Auth(...args)),
+  }
+})
 
 describe('Config', () => {
   it('Should return 500 if AUTH_SECRET is missing', async () => {
@@ -223,6 +232,170 @@ describe('reqWithEnvUrl()', async () => {
     })
     const res = await app.request(req)
     expect(res.status).toBe(302)
+  })
+})
+
+describe('authHandler() response header preservation', () => {
+  const credentials = Credentials({
+    credentials: {
+      password: {},
+    },
+    authorize: (credentials) => {
+      if (credentials.password === 'password') {
+        return { email: 'hono@hono.hono', name: 'Hono' }
+      }
+      return null
+    },
+  })
+
+  function getAuthConfig(): AuthConfig {
+    return {
+      secret: 'secret',
+      providers: [credentials],
+      basePath: '/api/auth',
+      skipCSRFCheck,
+      session: {
+        strategy: 'jwt',
+      },
+    }
+  }
+
+  it('Should preserve custom headers set by preceding middleware before next()', async () => {
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      c.header('X-Custom', 'from-mw')
+      await next()
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/signin')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('X-Custom')).toBe('from-mw')
+  })
+
+  it('Should preserve Set-Cookie from preceding middleware alongside multiple Auth.js Set-Cookie headers on 302 redirect', async () => {
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      c.header('X-Custom', 'from-mw')
+      c.header('Set-Cookie', 'mw=1; Path=/', { append: true })
+      await next()
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/callback/credentials', {
+      method: 'POST',
+      body: new URLSearchParams({
+        password: 'password',
+      }),
+    })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('http://localhost')
+    expect(res.headers.get('X-Custom')).toBe('from-mw')
+
+    const cookies = res.headers.getSetCookie()
+    expect(cookies).toContain('mw=1; Path=/')
+    expect(cookies.some((c) => c.startsWith('authjs.callback-url='))).toBe(true)
+    expect(cookies.some((c) => c.startsWith('authjs.session-token='))).toBe(true)
+    expect(cookies.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('Should let Auth.js response headers override conflicting headers from preceding middleware without combining', async () => {
+    vi.mocked(Auth).mockResolvedValueOnce(
+      new Response('ok', {
+        status: 200,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      })
+    )
+
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      c.header('Cache-Control', 'public')
+      c.header('X-Custom', 'from-mw')
+      await next()
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/session')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(res.headers.get('X-Custom')).toBe('from-mw')
+  })
+
+  it('Should preserve custom headers set by middleware after next()', async () => {
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      await next()
+      c.header('X-After', 'after')
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/signin')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('X-After')).toBe('after')
+  })
+
+  it('Should preserve preceding middleware headers on 204 (body: null) response from Auth.js', async () => {
+    vi.mocked(Auth).mockResolvedValueOnce(
+      new Response(null, {
+        status: 204,
+        headers: {
+          'X-Auth': 'yes',
+        },
+      })
+    )
+
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      c.header('X-Custom', 'from-mw')
+      await next()
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/noop')
+    expect(res.status).toBe(204)
+    expect(res.body).toBeNull()
+    expect(res.headers.get('X-Custom')).toBe('from-mw')
+    expect(res.headers.get('X-Auth')).toBe('yes')
+  })
+
+  it('Should preserve preceding middleware headers and body on ReadableStream response from Auth.js', async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('stream-chunk-1:'))
+        controller.enqueue(new TextEncoder().encode('stream-chunk-2'))
+        controller.close()
+      },
+    })
+    vi.mocked(Auth).mockResolvedValueOnce(
+      new Response(stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain',
+          'X-Auth': 'stream',
+        },
+      })
+    )
+
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/api/auth/*', async (c, next) => {
+      c.header('X-Custom', 'from-mw')
+      await next()
+    })
+    app.use('/api/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/stream')
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('stream-chunk-1:stream-chunk-2')
+    expect(res.headers.get('X-Custom')).toBe('from-mw')
+    expect(res.headers.get('X-Auth')).toBe('stream')
   })
 })
 
