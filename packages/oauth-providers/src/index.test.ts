@@ -912,6 +912,9 @@ describe('OAuth Middleware', () => {
           'Too Many Requests',
         ],
         [{ errors: [{ code: 88, message: 'Rate limit exceeded' }] }, 'Rate limit exceeded'],
+        [{ errors: [{ detail: 'User has been suspended' }] }, 'User has been suspended'],
+        [{ title: 'Unauthorized' }, 'Unauthorized'],
+        [{}, 'Failed to get the user data'],
       ])('Should throw error when the user data cannot be read: %j', async (body, message) => {
         server.use(
           http.get('https://api.twitter.com/2/users/me', () =>
