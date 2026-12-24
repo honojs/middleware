@@ -48,6 +48,7 @@ export class StreamableHTTPTransport implements Transport {
         json?: (data: unknown) => void
       }
       stream?: SSEStreamingApi
+      replayedEventIds?: Set<string>
       cleanup: () => void
     }
   >()
@@ -204,6 +205,7 @@ export class StreamableHTTPTransport implements Transport {
 
       let streamId: string | ((stream: SSEStreamingApi) => Promise<string>) =
         this.#standaloneSseStreamId
+      const replayedEventIds = new Set<string>()
 
       // Handle resumability: check for Last-Event-ID header
       if (this.#eventStore) {
@@ -219,6 +221,7 @@ export class StreamableHTTPTransport implements Transport {
                     event: 'message',
                     data: JSON.stringify(message),
                   })
+                  replayedEventIds.add(eventId)
                 } catch {
                   this.onerror?.(new Error('Failed replay events'))
                   throw new HTTPException(500, {
@@ -266,6 +269,7 @@ export class StreamableHTTPTransport implements Transport {
         this.#streamMapping.set(resolvedStreamId, {
           ctx: { header: ctx.header },
           stream,
+          replayedEventIds,
           cleanup: () => {
             clearInterval(keepAlive)
             this.#streamMapping.delete(resolvedStreamId)
@@ -687,6 +691,16 @@ export class StreamableHTTPTransport implements Transport {
           'Cannot send a response on a standalone SSE stream unless resuming a previous client request'
         )
       }
+
+      // Generate and store event ID if event store is provided
+      // Store it even if the stream is disconnected, so it can be replayed on reconnect
+      let eventId: string | undefined
+      if (this.#eventStore) {
+        // Stores the event and gets the generated event ID
+        eventId = await this.#eventStore.storeEvent(this.#standaloneSseStreamId, message)
+      }
+
+      // The stream may have been closed or replaced while the event was being stored
       const standaloneSse = this.#streamMapping.get(this.#standaloneSseStreamId)
 
       if (standaloneSse === undefined) {
@@ -694,11 +708,9 @@ export class StreamableHTTPTransport implements Transport {
         return
       }
 
-      // Generate and store event ID if event store is provided
-      let eventId: string | undefined
-      if (this.#eventStore) {
-        // Stores the event and gets the generated event ID
-        eventId = await this.#eventStore.storeEvent(this.#standaloneSseStreamId, message)
+      // A stream opened while the event was being stored may have replayed it already
+      if (eventId !== undefined && standaloneSse.replayedEventIds?.has(eventId)) {
+        return
       }
 
       // Send the message to the standalone SSE stream
