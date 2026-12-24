@@ -891,6 +891,72 @@ describe('options.duration.inactivity', () => {
   })
 })
 
+describe('options.duration.inactivity with session.update()', () => {
+  const app = new Hono()
+    .use(
+      testSessionStorage,
+      useSession<TestData>({
+        secret,
+        duration: { absolute: 100, inactivity: 60 },
+      })
+    )
+    .get('/session', async (c) => {
+      const data = await c.var.session.get()
+      return c.json({ data, id: c.var.session.id })
+    })
+    .put('/session/:sub', async (c) => {
+      await c.var.session.update({ sub: c.req.param('sub') })
+      return c.json({ data: c.var.session.data, id: c.var.session.id })
+    })
+
+  let start: number
+  let cookie: string | undefined
+
+  beforeEach(() => {
+    cookie = undefined
+    vi.useFakeTimers({ toFake: ['Date'] })
+    start = Math.floor(Date.now() / 1000)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** Send a request at the given time in seconds, keeping the session cookie like a browser */
+  async function requestAt(seconds: number, path: string, method = 'GET') {
+    vi.setSystemTime((start + seconds) * 1000)
+    const res = await app.request(path, {
+      method,
+      headers: cookie ? { cookie: `sid=${cookie}` } : {},
+    })
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+    cookie = sessionCookie?.value ?? cookie
+    return { body: await res.json(), sessionCookie }
+  }
+
+  it('extends the session when it is updated', async () => {
+    const created = await requestAt(0, '/session/first', 'PUT')
+    const id = created.sessionCookie?.payload.sid
+    await requestAt(40, '/session/second', 'PUT')
+    const { body } = await requestAt(80, '/session')
+
+    expect(body).toStrictEqual({ data: { sub: 'second' }, id })
+  })
+
+  it('does not extend the session past the absolute duration', async () => {
+    await requestAt(0, '/session/first', 'PUT')
+    await requestAt(40, '/session/second', 'PUT')
+    const { sessionCookie } = await requestAt(80, '/session/third', 'PUT')
+
+    expect(sessionCookie?.attributes).toMatchObject({ 'Max-Age': '20' })
+    expect(sessionCookie?.payload.iat).toBe(start)
+    expect(sessionCookie?.payload.exp).toBe(start + 100)
+
+    const { body } = await requestAt(101, '/session')
+    expect(body).toMatchObject({ data: null })
+  })
+})
+
 describe('options.secret', () => {
   const app = new Hono()
     .get(

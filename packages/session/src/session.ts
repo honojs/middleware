@@ -274,10 +274,8 @@ export function getSession<Data extends SessionData>({
         storage?.set(session.payload.sid, session.data)
       }
 
-      if (!storage || session.payload.exp === undefined) {
-        const { jwe, maxAge } = await cookie.encrypt(session.payload)
-        cookie.set(jwe, maxAge)
-      }
+      const { jwe, maxAge } = await cookie.encrypt(session.payload)
+      cookie.set(jwe, maxAge)
     }
 
     if (session?.action === 'destroy') {
