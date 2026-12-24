@@ -301,8 +301,7 @@ const INFINITE_SCROLL_MERGE_INTENT_HEADER = 'X-Inertia-Infinite-Scroll-Merge-Int
 
 /**
  * Request header listing the props the client wants replaced instead of
- * merged, sent by `router.reload({ reset: ['posts'] })` (and by
- * `<InfiniteScroll>` when its filters change). Mirrors
+ * merged, sent by `router.reload({ reset: ['posts'] })`. Mirrors
  * `Inertia\Support\Header::RESET` from the Laravel adapter.
  */
 const RESET_HEADER = 'X-Inertia-Reset'
