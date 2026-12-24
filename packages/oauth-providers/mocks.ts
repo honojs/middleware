@@ -159,11 +159,26 @@ export const handlers = [
       if (code === 'identify-only-code') {
         return HttpResponse.json({ ...discordToken, scope: 'identify' })
       }
+      if (code?.startsWith('user-error-')) {
+        return HttpResponse.json({ ...discordToken, access_token: code })
+      }
       return HttpResponse.json(discordCodeError)
     }
   ),
   http.get('https://discord.com/api/oauth2/@me', () => HttpResponse.json(discordUser)),
-  http.get('https://discord.com/api/users/@me', () => HttpResponse.json(discordFullUser)),
+  http.get('https://discord.com/api/users/@me', ({ request }) => {
+    const authorization = request.headers.get('authorization')
+    if (authorization === 'Bearer user-error-description-code') {
+      return HttpResponse.json({ error_description: 'Discord user error description.' })
+    }
+    if (authorization === 'Bearer user-error-code') {
+      return HttpResponse.json({ error: 'Discord user error.' })
+    }
+    if (authorization === 'Bearer user-error-message-code') {
+      return HttpResponse.json({ message: 'Discord user message.' })
+    }
+    return HttpResponse.json(discordFullUser)
+  }),
   // Twitch
   http.post(
     'https://id.twitch.tv/oauth2/token',

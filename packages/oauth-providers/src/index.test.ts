@@ -1070,6 +1070,19 @@ describe('OAuth Middleware', () => {
         expect(response.user.email).toBeUndefined()
         expect(response.grantedScopes).toEqual(['identify'])
       })
+
+      it.each([
+        ['user-error-description-code', 'Discord user error description.'],
+        ['user-error-code', 'Discord user error.'],
+        ['user-error-message-code', 'Discord user message.'],
+      ])('Should throw error when fetching the full user fails with %s', async (code, message) => {
+        const res = await app.request(`/discord?code=${code}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(message)
+      })
     })
 
     describe('Refresh Token', () => {
