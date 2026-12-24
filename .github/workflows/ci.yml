@@ -67,7 +67,7 @@ jobs:
           node-version-file: .tool-versions
           cache: 'pnpm'
       - run: pnpm install --filter "@hono/${{ matrix.package }}..."
-      - run: pnpm vp run --filter @hono/${{ matrix.package }} build
+      - run: pnpm vp run --if-present --filter @hono/${{ matrix.package }} build
       - run: pnpm test --coverage --project @hono/${{ matrix.package }}
         id: test
         if: ${{ matrix.package != 'eslint-config' && matrix.package != 'react-compat' }}
