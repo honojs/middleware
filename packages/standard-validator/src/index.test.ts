@@ -499,6 +499,16 @@ describe('Standard Schema Validation', () => {
           expect(res.status).toBe(400)
           expect(await res.text()).not.toContain('SECRET=123')
         })
+
+        it("doesn't return cookies when the headers fail as a whole", async () => {
+          const app = new Hono()
+
+          app.get('/headers', sValidator('header', schemas.headerCheckSchema), (c) => c.text('ok'))
+
+          const res = await app.request('/headers', { headers: { Cookie: 'SECRET=123' } })
+          expect(res.status).toBe(400)
+          expect(await res.text()).not.toContain('SECRET=123')
+        })
       })
     })
   })

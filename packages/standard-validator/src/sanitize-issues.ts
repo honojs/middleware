@@ -106,29 +106,36 @@ function sanitizeArktypeIssues(
   }) as readonly StandardSchemaV1.Issue[]
 }
 
+type ValibotIssue = Omit<StandardSchemaV1.Issue, 'path'> & {
+  input?: unknown
+  path?: { input?: unknown }[]
+  issues?: ValibotIssue[]
+}
+
+function omitFields(value: unknown, fields: string[]): unknown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return value
+  }
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
+}
+
+function sanitizeValibotIssue(issue: ValibotIssue, restrictedFields: string[]): ValibotIssue {
+  return {
+    ...issue,
+    input: omitFields(issue.input, restrictedFields),
+    path: issue.path?.map((item) => ({
+      ...item,
+      input: omitFields(item.input, restrictedFields),
+    })),
+    issues: issue.issues?.map((nested) => sanitizeValibotIssue(nested, restrictedFields)),
+  }
+}
+
 function sanitizeValibotIssues(
   issues: readonly StandardSchemaV1.Issue[],
   restrictedFields: string[]
 ): readonly StandardSchemaV1.Issue[] {
-  return issues.map((issue) => {
-    if (issue && typeof issue === 'object' && 'path' in issue && Array.isArray(issue.path)) {
-      for (const path of issue.path) {
-        if (
-          typeof path === 'object' &&
-          'input' in path &&
-          typeof path.input === 'object' &&
-          path.input !== null &&
-          !Array.isArray(path.input)
-        ) {
-          for (const field of restrictedFields) {
-            delete path.input[field]
-          }
-        }
-      }
-    }
-    if (issue && typeof issue === 'object' && 'issues' in issue && Array.isArray(issue.issues)) {
-      sanitizeValibotIssues(issue.issues, restrictedFields)
-    }
-    return issue
-  }) as readonly StandardSchemaV1.Issue[]
+  return (issues as readonly ValibotIssue[]).map((issue) =>
+    sanitizeValibotIssue(issue, restrictedFields)
+  ) as readonly StandardSchemaV1.Issue[]
 }

@@ -17,16 +17,13 @@
   },
   "src/sanitize-issues.ts": {
     "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
