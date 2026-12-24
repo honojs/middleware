@@ -554,6 +554,7 @@ describe('session.get(refresh) with storage', () => {
     expect(sessionCookie?.payload.exp).toBeGreaterThan(expiredSession.exp)
     expect(sessionCookie?.payload.iat).toBeGreaterThan(expiredSession.iat)
     expect(sessionCookie?.payload.sid).not.toStrictEqual(expiredSession.sid)
+    expect(storage.size).toBe(0)
   })
 
   it('deletes the session when refresh fails', async () => {

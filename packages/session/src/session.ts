@@ -164,6 +164,12 @@ export function getSession<Data extends SessionData>({
         try {
           if (refresh) {
             refreshed = await refresh(expired)
+
+            // Remove the session data from storage when refresh returns null
+            const sid = cookieResult?.expired?.payload.sid
+            if (!refreshed && typeof sid === 'string') {
+              storage?.delete(sid)
+            }
           }
         } finally {
           if (!refreshed) {
