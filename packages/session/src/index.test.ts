@@ -757,8 +757,19 @@ describe('session.delete() with storage', () => {
       SameSite: 'Lax',
     })
     expect(sessionCookie?.value).toBeNull()
-    // Does not remove the expired session from the store
-    expect(storage.size).toBe(1)
+    expect(storage.size).toBe(0)
+  })
+
+  it('deletes an expired session', async () => {
+    storage.set(sid, { sub })
+    const cookie = await encrypt({ ...session.payload, exp: recent })
+    const res = await app.request('/session', {
+      method: 'DELETE',
+      headers: { cookie: `sid=${cookie}` },
+    })
+
+    expect(res.status).toBe(204)
+    expect(storage.size).toBe(0)
   })
 
   it('deletes an inavlid session cookie', async () => {
