@@ -179,6 +179,17 @@ const defaultSessionCredential = (c: Context) => ({
 })
 
 /**
+ * Default credential extractor for OAuth access token from the `Authorization: Bearer` header
+ */
+const defaultOAuthCredential = (c: Context) => {
+  const authHeader = c.req.header('Authorization')
+  if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+    return { access_token: '' }
+  }
+  return { access_token: authHeader.substring(7) }
+}
+
+/**
  * Cache for Consumer Stytch client instances keyed by project ID
  */
 const consumerClients: Record<string, Client> = {}
@@ -337,12 +348,13 @@ export const Consumer = {
     async (c, next) => {
       const stytchClient = Consumer.getClient(c)
 
+      const getCredential = opts?.getCredential ?? defaultOAuthCredential
+
       try {
-        const authHeader = c.req.header('Authorization')
-        if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+        const { access_token: bearerToken } = getCredential(c)
+        if (!bearerToken) {
           throw new Error('Missing or invalid access token')
         }
-        const bearerToken = authHeader.substring(7)
         const claims = await stytchClient.idp.introspectTokenLocal(bearerToken)
 
         c.set('stytchOAuthClaims', claims)
@@ -503,12 +515,13 @@ export const B2B = {
     async (c, next) => {
       const stytchClient = B2B.getClient(c)
 
+      const getCredential = opts?.getCredential ?? defaultOAuthCredential
+
       try {
-        const authHeader = c.req.header('Authorization')
-        if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+        const { access_token: bearerToken } = getCredential(c)
+        if (!bearerToken) {
           throw new Error('Missing or invalid access token')
         }
-        const bearerToken = authHeader.substring(7)
         const claims = await stytchClient.idp.introspectTokenLocal(bearerToken)
 
         c.set('stytchB2BOAuthClaims', claims)

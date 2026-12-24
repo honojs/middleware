@@ -470,6 +470,55 @@ describe('Consumer', () => {
 
       expect(response.status).toBe(401)
     })
+
+    it('uses custom getCredential to read the access token', async () => {
+      const mockClaims = { subject: 'user_oauth_456' }
+      oauthMock.introspectTokenLocal.mockResolvedValue(mockClaims)
+
+      const app = new Hono()
+      app.use(
+        '*',
+        Consumer.authenticateOAuthToken({
+          getCredential: (c) => ({ access_token: c.req.header('X-API-Token') ?? '' }),
+        })
+      )
+      app.get('/', (c) => {
+        const oauthData = Consumer.getOAuthData(c)
+        return c.json({ subject: oauthData.claims.subject, token: oauthData.token })
+      })
+
+      const req = new Request('http://localhost/', {
+        headers: { 'X-API-Token': 'custom_oauth_token_123' },
+      })
+      const response = await app.request(req)
+
+      expect(oauthMock.introspectTokenLocal).toHaveBeenCalledWith('custom_oauth_token_123')
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        subject: 'user_oauth_456',
+        token: 'custom_oauth_token_123',
+      })
+    })
+
+    it('returns 401 when custom getCredential returns an empty access token', async () => {
+      oauthMock.introspectTokenLocal.mockClear()
+      const app = new Hono()
+      app.use(
+        '*',
+        Consumer.authenticateOAuthToken({
+          getCredential: (c) => ({ access_token: c.req.header('X-API-Token') ?? '' }),
+        })
+      )
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer custom_oauth_token_123' },
+      })
+      const response = await app.request(req)
+
+      expect(oauthMock.introspectTokenLocal).not.toHaveBeenCalled()
+      expect(response.status).toBe(401)
+    })
   })
 
   describe('getOAuthData', () => {
@@ -943,6 +992,55 @@ describe('B2B', () => {
       })
       const response = await app.request(req)
 
+      expect(response.status).toBe(401)
+    })
+
+    it('uses custom getCredential to read the access token', async () => {
+      const mockClaims = { subject: 'b2b_user_oauth_456' }
+      b2bIdpMock.introspectTokenLocal.mockResolvedValue(mockClaims)
+
+      const app = new Hono()
+      app.use(
+        '*',
+        B2B.authenticateOAuthToken({
+          getCredential: (c) => ({ access_token: c.req.header('X-B2B-API-Key') ?? '' }),
+        })
+      )
+      app.get('/', (c) => {
+        const oauthData = B2B.getOAuthData(c)
+        return c.json({ subject: oauthData.claims.subject, token: oauthData.token })
+      })
+
+      const req = new Request('http://localhost/', {
+        headers: { 'X-B2B-API-Key': 'custom_b2b_oauth_token_123' },
+      })
+      const response = await app.request(req)
+
+      expect(b2bIdpMock.introspectTokenLocal).toHaveBeenCalledWith('custom_b2b_oauth_token_123')
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        subject: 'b2b_user_oauth_456',
+        token: 'custom_b2b_oauth_token_123',
+      })
+    })
+
+    it('returns 401 when custom getCredential returns an empty access token', async () => {
+      b2bIdpMock.introspectTokenLocal.mockClear()
+      const app = new Hono()
+      app.use(
+        '*',
+        B2B.authenticateOAuthToken({
+          getCredential: (c) => ({ access_token: c.req.header('X-B2B-API-Key') ?? '' }),
+        })
+      )
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer custom_b2b_oauth_token_123' },
+      })
+      const response = await app.request(req)
+
+      expect(b2bIdpMock.introspectTokenLocal).not.toHaveBeenCalled()
       expect(response.status).toBe(401)
     })
   })
