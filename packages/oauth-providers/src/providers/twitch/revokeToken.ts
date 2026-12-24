@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception'
 import { toQueryParams } from '../../utils/objectToQuery'
-import type { TwitchRevokingResponse } from './types'
+import type { TwitchRevokingError } from './types'
 
 export async function revokeToken(client_id: string, token: string): Promise<boolean> {
   const params = toQueryParams({
@@ -18,19 +18,11 @@ export async function revokeToken(client_id: string, token: string): Promise<boo
 
   // Check HTTP status code first
   if (!res.ok) {
-    // Try to parse error response
-    try {
-      const errorResponse = (await res.json()) as TwitchRevokingResponse
-      if (errorResponse && typeof errorResponse === 'object' && 'message' in errorResponse) {
-        throw new HTTPException(400, { message: errorResponse.message })
-      }
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (e) {
-      // If parsing fails, throw a generic error with the status
-      throw new HTTPException(400, {
-        message: `Token revocation failed with status: ${res.status}`,
-      })
-    }
+    // The body may not be JSON, so fall back to a generic error with the status
+    const errorResponse = (await res.json().catch(() => null)) as TwitchRevokingError | null
+    throw new HTTPException(400, {
+      message: errorResponse?.message ?? `Token revocation failed with status: ${res.status}`,
+    })
   }
 
   // Success case - Twitch returns 200 with empty body on successful revocation
