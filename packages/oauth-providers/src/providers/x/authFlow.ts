@@ -2,7 +2,15 @@ import { HTTPException } from 'hono/http-exception'
 
 import type { Token } from '../../types'
 import { toQueryParams } from '../../utils/objectToQuery'
-import type { XErrorResponse, XFields, XMeResponse, XScopes, XTokenResponse, XUser } from './types'
+import type {
+  XApiErrorResponse,
+  XErrorResponse,
+  XFields,
+  XMeResponse,
+  XScopes,
+  XTokenResponse,
+  XUser,
+} from './types'
 
 type XAuthFlow = {
   client_id: string
@@ -122,14 +130,24 @@ export class AuthFlow {
       headers: {
         authorization: `Bearer ${this.token?.token}`,
       },
-    }).then((res) => res.json())) as XMeResponse | XErrorResponse
+    }).then((res) => res.json())) as XMeResponse | XErrorResponse | XApiErrorResponse
 
     if ('error_description' in response) {
       throw new HTTPException(400, { message: response.error_description })
     }
 
-    if ('data' in response) {
-      this.user = response.data
+    if (!('data' in response)) {
+      const [error] = response.errors ?? []
+      throw new HTTPException(400, {
+        message:
+          response.detail ??
+          error?.detail ??
+          error?.message ??
+          response.title ??
+          'Failed to get the user data',
+      })
     }
+
+    this.user = response.data
   }
 }
