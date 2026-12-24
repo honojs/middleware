@@ -194,6 +194,23 @@ describe('GraphQL Middleware - GET functionality', () => {
     expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
   })
 
+  it('Allows GET with a JSON Content-Type header and no body', async () => {
+    // Apollo Client sends `content-type: application/json` on GET requests too
+    const query = {
+      query: 'query helloWho($who: String){ test(who: $who) }',
+      variables: JSON.stringify({ who: 'Dolly' }),
+    }
+
+    const res = await app.request(urlString(query), {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
   it('Allows GET with a literal question mark in the query string', async () => {
     // `?` may appear unencoded in a URL's query, and fetch() leaves it as is
     const res = await app.request(

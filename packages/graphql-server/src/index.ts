@@ -173,7 +173,10 @@ export interface GraphQLParams {
 
 export const getGraphQLParams = async (request: Request): Promise<GraphQLParams> => {
   const urlData = new URL(request.url).searchParams
-  const bodyData = await parseBody(request)
+  // A GET request has no body: its parameters are all in the query string.
+  // Some clients still send a Content-Type on GET (Apollo Client sends
+  // `application/json` by default), so the body is only read for POST.
+  const bodyData = request.method === 'GET' ? {} : await parseBody(request)
 
   // GraphQL Query string.
   let query = urlData.get('query') ?? (bodyData.query as string | null)
