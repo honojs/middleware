@@ -123,12 +123,20 @@ export function authorizeHandler(provider: OAuthServerProvider): MiddlewareHandl
     }
 
     // Phase 2: Validate other parameters. Any errors here should go into redirect responses.
-    let state
+    let state: string | undefined
     try {
       // Parse and validate authorization parameters
-      const parseResult = RequestAuthorizationParamsSchema.safeParse(
-        c.req.method === 'POST' ? await readBody(c) : c.req.query()
-      )
+      const rawParams: unknown = c.req.method === 'POST' ? await readBody(c) : c.req.query()
+      if (
+        typeof rawParams === 'object' &&
+        rawParams !== null &&
+        'state' in rawParams &&
+        typeof rawParams.state === 'string'
+      ) {
+        state = rawParams.state
+      }
+
+      const parseResult = RequestAuthorizationParamsSchema.safeParse(rawParams)
 
       if (!parseResult.success) {
         throw new InvalidRequestError(parseResult.error.message)

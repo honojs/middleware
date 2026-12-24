@@ -194,6 +194,18 @@ describe('GraphQL Middleware - GET functionality', () => {
     expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
   })
 
+  it('Allows GET with a literal question mark in the query string', async () => {
+    // `?` may appear unencoded in a URL's query, and fetch() leaves it as is
+    const res = await app.request(
+      'http://localhost/graphql?query=query helloWho($who: String){ test(who: $who) }&variables={"who":"Dolly?"}',
+      {
+        method: 'GET',
+      }
+    )
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly?"}}')
+  })
+
   it('Allows GET with operation name', async () => {
     const query = {
       query: `
@@ -617,6 +629,9 @@ describe('Error handling functionality', () => {
       body: '{"query":',
     })
     expect(res.status).toBe(400)
+    const body = (await res.json()) as { errors: { message: string }[] }
+    expect(body.errors).toHaveLength(1)
+    expect(body.errors[0]?.message).toMatch(/^POST body sent invalid JSON/)
   })
 
   it('Handles plain POST text', async () => {
@@ -646,6 +661,7 @@ describe('Error handling functionality', () => {
       }
     )
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ errors: [{ message: 'Variables are invalid JSON.' }] })
   })
 
   it('Handles invalid variables', async () => {

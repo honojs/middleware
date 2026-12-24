@@ -266,6 +266,16 @@ describe('Credentials Provider', () => {
     return c.json({ data })
   })
 
+  app.post(
+    '/validated',
+    validator('json', (value: { name: string }) => value),
+    verifyAuth(),
+    (c) => {
+      const auth = c.get('authUser')
+      return c.json({ data: c.req.valid('json'), email: auth.token?.email })
+    }
+  )
+
   const credentials = Credentials({
     credentials: {
       password: {},
@@ -360,6 +370,19 @@ describe('Credentials Provider', () => {
     expect(obj.data.name).toBe(data.name)
   })
 
+  it('Should authorize and return 200 after a validator has read the body - /validated', async () => {
+    const headers = new Headers()
+    headers.append('cookie', cookie[1])
+    headers.append('Content-Type', 'application/json')
+    const res = await app.request('http://localhost/validated', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Hono' }),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { name: 'Hono' }, email: 'hono@hono.hono' })
+  })
+
   it('Should respect x-forwarded-proto and x-forwarded-host', async () => {
     const headers = new Headers()
     headers.append('x-forwarded-proto', 'https')
@@ -369,5 +392,76 @@ describe('Credentials Provider', () => {
     })
     const html = await res.text()
     expect(html).toContain('action="https://example.com/api/auth/callback/credentials"')
+  })
+})
+
+describe('Session cookie refresh', () => {
+  globalThis.process.env = {
+    AUTH_SECRET: 'secret',
+  }
+
+  const credentials = Credentials({
+    credentials: {
+      password: {},
+    },
+    authorize: () => ({ email: 'hono@hono.hono', name: 'Hono' }),
+  })
+
+  const app = new Hono()
+
+  app.use(
+    '*',
+    initAuthConfig(() => ({
+      secret: 'secret',
+      providers: [credentials],
+      basePath: '/api/auth',
+      skipCSRFCheck,
+      callbacks: {
+        jwt: ({ token, user }) => {
+          if (user) {
+            token.rotation = 0
+          } else {
+            token.rotation = Number(token.rotation) + 1
+          }
+          return token
+        },
+      },
+      session: {
+        strategy: 'jwt',
+      },
+    }))
+  )
+  app.use('/api/auth/*', authHandler())
+  app.use('/api/*', verifyAuth())
+  app.get('/api/protected', (c) => c.json({ rotation: c.get('authUser').token?.rotation }))
+
+  const getSessionCookie = (res: Response) =>
+    res.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('authjs.session-token='))
+      ?.split(';')[0]
+
+  it('Should forward the session cookie updated in the jwt callback', async () => {
+    const signInRes = await app.request('http://localhost/api/auth/callback/credentials', {
+      method: 'POST',
+      body: new URLSearchParams({ password: 'password' }),
+    })
+    const signInCookie = getSessionCookie(signInRes)
+    expect(signInCookie).toBeDefined()
+
+    const firstRes = await app.request('http://localhost/api/protected', {
+      headers: { cookie: signInCookie ?? '' },
+    })
+    expect(firstRes.status).toBe(200)
+    expect(await firstRes.json()).toEqual({ rotation: 1 })
+    const refreshedCookie = getSessionCookie(firstRes)
+    expect(refreshedCookie).toBeDefined()
+    expect(refreshedCookie).not.toBe(signInCookie)
+
+    const secondRes = await app.request('http://localhost/api/protected', {
+      headers: { cookie: refreshedCookie ?? '' },
+    })
+    expect(secondRes.status).toBe(200)
+    expect(await secondRes.json()).toEqual({ rotation: 2 })
   })
 })
