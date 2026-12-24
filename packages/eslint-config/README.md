@@ -16,6 +16,7 @@ pnpm add @hono/eslint-config
 import baseConfig from '@hono/eslint-config'
 
 export default [
+  { ignores: ['eslint.config.mjs'] },
   ...baseConfig,
   {
     languageOptions: {
