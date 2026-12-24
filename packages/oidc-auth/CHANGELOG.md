@@ -1,5 +1,11 @@
 # @hono/oidc-auth
 
+## 1.10.2
+
+### Patch Changes
+
+- [#2380](https://github.com/honojs/middleware/pull/2380) [`c897d0a`](https://github.com/honojs/middleware/commit/c897d0a709148727d629a5c08bbee53c1962199e) Thanks [@baggelisp](https://github.com/baggelisp)! - fix(oidc-auth): keep the session revoked when `revokeSession()` is called in a request that renewed it
+
 ## 1.10.1
 
 ### Patch Changes

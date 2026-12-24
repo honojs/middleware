@@ -1,5 +1,11 @@
 # @hono/clerk-auth
 
+## 3.1.2
+
+### Patch Changes
+
+- [#2344](https://github.com/honojs/middleware/pull/2344) [`3e24407`](https://github.com/honojs/middleware/commit/3e24407914cffa2cfe486df1ea3cde68807ac349) Thanks [@SarahSoutoul](https://github.com/SarahSoutoul)! - Point users to the official Clerk Hono SDK and its quickstart.
+
 ## 3.1.1
 
 ### Patch Changes

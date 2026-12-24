@@ -1,6 +1,6 @@
 {
   "name": "@hono/prometheus",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Prometheus metrics middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",

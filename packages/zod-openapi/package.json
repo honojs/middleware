@@ -1,6 +1,6 @@
 {
   "name": "@hono/zod-openapi",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "description": "A wrapper class of Hono which supports OpenAPI.",
   "type": "module",
   "main": "./dist/index.cjs",

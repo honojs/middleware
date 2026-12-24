@@ -1,5 +1,11 @@
 # @hono/swagger-ui
 
+## 0.6.5
+
+### Patch Changes
+
+- [#2369](https://github.com/honojs/middleware/pull/2369) [`a526e82`](https://github.com/honojs/middleware/commit/a526e820b8cadb286c844ba3a8a8e33713665de5) Thanks [@PedroHenrique0713](https://github.com/PedroHenrique0713)! - Render `showMutatedRequest`, the option name Swagger UI reads. The misspelled `showMutabledRequest` is deprecated and now rendered as `showMutatedRequest`.
+
 ## 0.6.4
 
 ### Patch Changes

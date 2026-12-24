@@ -1,5 +1,13 @@
 # @hono/mcp
 
+## 0.4.2
+
+### Patch Changes
+
+- [#2356](https://github.com/honojs/middleware/pull/2356) [`742df67`](https://github.com/honojs/middleware/commit/742df679b926f35cf2e5a8cc458563fb140c013c) Thanks [@asleugim](https://github.com/asleugim)! - fix(mcp): preserve `state` parameter on OAuth authorization error redirects per RFC 6749
+
+- [#2374](https://github.com/honojs/middleware/pull/2374) [`c1c5a1d`](https://github.com/honojs/middleware/commit/c1c5a1de2800947c2d369df9953c6a5beb2f14a3) Thanks [@davidbolton1](https://github.com/davidbolton1)! - Read form-encoded bodies in the revocation and authorization handlers
+
 ## 0.4.1
 
 ### Patch Changes
