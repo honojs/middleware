@@ -1,5 +1,5 @@
 ---
-'@hono/zod-openapi': patch
+'@hono/zod-openapi': minor
 ---
 
-fix: accept the same `Content-Type` parameters as the validator of the installed Hono version
+fix: compare only the media type of `Content-Type`, as `hono/validator` does since Hono 4.13.18. The minimum version of Hono is now 4.13.18.

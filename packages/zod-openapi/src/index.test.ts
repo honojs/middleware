@@ -1,12 +1,10 @@
 import type { RouteConfig } from '@asteasolutions/zod-to-openapi'
-import { Hono } from 'hono'
 import type { Context, TypedResponse } from 'hono'
 import { accepts } from 'hono/accepts'
 import { bearerAuth } from 'hono/bearer-auth'
 import { hc } from 'hono/client'
 import type { ServerErrorStatusCode, StatusCode } from 'hono/utils/http-status'
 import type { JSONValue } from 'hono/utils/types'
-import { validator } from 'hono/validator'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { stringify } from 'yaml'
 import * as zodNamespace from 'zod'
@@ -3644,38 +3642,21 @@ describe('Media type gate for request bodies', () => {
     const multipartBody =
       '--abc\r\nContent-Disposition: form-data; name="id"\r\n\r\n123\r\n--abc--\r\n'
 
-    // Since 4.13.18, hono/validator compares only the media type. Before that it skips parsing.
     it.each([
       ['json', 'application/json ; charset=UTF-8', '{"id":"123"}'],
       ['json', 'application/json;', '{"id":"123"}'],
       ['form', 'multipart/form-data; boundary=abc; charset=UTF-8', multipartBody],
       ['form', 'multipart/form-data ; boundary=abc', multipartBody],
       ['form', 'application/x-www-form-urlencoded ; charset=UTF-8', 'id=123'],
-    ])(
-      'Should accept a %s body sent as "%s" only if hono/validator ignores parameters',
-      async (target, contentType, body) => {
-        const plainApp = new Hono().post(
-          '/posts',
-          validator('json', (value, c) => c.json(value))
-        )
-        const plainRes = await plainApp.request('/posts', {
-          method: 'POST',
-          body: '1',
-          headers: { 'content-type': 'application/json ; charset=UTF-8' },
-        })
-        const ignoresParameters = (await plainRes.json()) === 1
-
-        const res = await (target === 'json' ? jsonApp : formApp).request('/posts', {
-          method: 'POST',
-          body,
-          headers: { 'content-type': contentType },
-        })
-        expect(res.status).toBe(ignoresParameters ? 200 : 415)
-        if (ignoresParameters) {
-          expect(await res.json()).toEqual({ data: { id: '123' } })
-        }
-      }
-    )
+    ])('Should accept a %s body sent as "%s"', async (target, contentType, body) => {
+      const res = await (target === 'json' ? jsonApp : formApp).request('/posts', {
+        method: 'POST',
+        body,
+        headers: { 'content-type': contentType },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ data: { id: '123' } })
+    })
 
     it('Should return 415 for an undeclared media type with unusual parameters', async () => {
       const res = await jsonApp.request('/posts', {
