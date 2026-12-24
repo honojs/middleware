@@ -36,7 +36,7 @@ jobs:
         with:
           deno-version-file: .tool-versions
       - name: Build
-        run: pnpm turbo build
+        run: pnpm build
 
       - name: Create Release Pull Request or Publish to npm
         id: changesets
