@@ -881,21 +881,19 @@ function isJSONContentType(contentType: string) {
 }
 
 // Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
-const jsonRequestRegex = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
-const multipartRequestRegex = /^multipart\/form-data(;\s?boundary=[a-zA-Z0-9'"()+_,\-./:=?]+)?$/i
-const urlencodedRequestRegex = /^application\/x-www-form-urlencoded(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
+const jsonMediaTypeRegex = /^application\/([\w.-]+\+)?json$/
 
 function matchesMediaType(contentType: string, mediaType: string) {
   if (mediaType === '*/*') {
     return true
   }
+  const essence = contentType.split(';')[0].trim().toLowerCase()
   if (isJSONContentType(mediaType)) {
-    return jsonRequestRegex.test(contentType)
+    return jsonMediaTypeRegex.test(essence)
   }
   if (isFormContentType(mediaType)) {
-    return multipartRequestRegex.test(contentType) || urlencodedRequestRegex.test(contentType)
+    return essence === 'multipart/form-data' || essence === 'application/x-www-form-urlencoded'
   }
-  const essence = contentType.split(';')[0].trim().toLowerCase()
   if (mediaType.endsWith('/*')) {
     return essence.startsWith(mediaType.slice(0, -1).toLowerCase())
   }

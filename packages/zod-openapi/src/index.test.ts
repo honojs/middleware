@@ -3638,6 +3638,34 @@ describe('Media type gate for request bodies', () => {
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ data: { id: '123' } })
     })
+
+    const multipartBody =
+      '--abc\r\nContent-Disposition: form-data; name="id"\r\n\r\n123\r\n--abc--\r\n'
+
+    it.each([
+      ['json', 'application/json ; charset=UTF-8', '{"id":"123"}'],
+      ['json', 'application/json;', '{"id":"123"}'],
+      ['form', 'multipart/form-data; boundary=abc; charset=UTF-8', multipartBody],
+      ['form', 'multipart/form-data ; boundary=abc', multipartBody],
+      ['form', 'application/x-www-form-urlencoded ; charset=UTF-8', 'id=123'],
+    ])('Should accept a %s body sent as "%s"', async (target, contentType, body) => {
+      const res = await (target === 'json' ? jsonApp : formApp).request('/posts', {
+        method: 'POST',
+        body,
+        headers: { 'content-type': contentType },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ data: { id: '123' } })
+    })
+
+    it('Should return 415 for an undeclared media type with unusual parameters', async () => {
+      const res = await jsonApp.request('/posts', {
+        method: 'POST',
+        body: 'hello',
+        headers: { 'content-type': 'text/plain ; charset=UTF-8' },
+      })
+      expect(res.status).toBe(415)
+    })
   })
 
   describe('Routes without a JSON or form validator', () => {
