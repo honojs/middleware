@@ -212,6 +212,39 @@ export class StreamableHTTPTransport implements Transport {
         const eventStore = this.#eventStore
         const lastEventId = ctx.req.header('last-event-id')
         if (lastEventId) {
+          let isUnknownEventId: boolean
+          try {
+            isUnknownEventId =
+              eventStore.getStreamIdForEventId !== undefined &&
+              !(await eventStore.getStreamIdForEventId(lastEventId))
+          } catch (error) {
+            this.onerror?.(error as Error)
+            throw new HTTPException(500, {
+              res: Response.json({
+                jsonrpc: '2.0',
+                error: {
+                  code: -32000,
+                  message: 'Error replaying events',
+                },
+                id: null,
+              }),
+            })
+          }
+
+          // Reject an unknown event ID, otherwise the stream would never receive any messages
+          if (isUnknownEventId) {
+            throw new HTTPException(400, {
+              res: Response.json({
+                jsonrpc: '2.0',
+                error: {
+                  code: -32000,
+                  message: 'Invalid event ID format',
+                },
+                id: null,
+              }),
+            })
+          }
+
           streamId = (stream) =>
             eventStore.replayEventsAfter(lastEventId, {
               send: async (eventId: string, message: JSONRPCMessage) => {

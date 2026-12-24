@@ -74,6 +74,10 @@ export class MemoryEventStore implements EventStore {
     return eventId
   }
 
+  async getStreamIdForEventId(eventId: string): Promise<string | undefined> {
+    return this.#eventIdToStreamIdMap.get(eventId)
+  }
+
   async replayEventsAfter(
     lastEventId: string,
     sender: { send: (eventId: string, message: JSONRPCMessage) => Promise<void> }

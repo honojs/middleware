@@ -224,6 +224,23 @@ describe('MemoryEventStore', () => {
     })
   })
 
+  describe('getStreamIdForEventId', () => {
+    it('should return the stream id for a stored event id', async () => {
+      const eventId = await store.storeEvent('stream-1', { jsonrpc: '2.0', method: 'test' })
+
+      expect(await store.getStreamIdForEventId(eventId)).toBe('stream-1')
+    })
+
+    it('should return undefined for unknown and evicted event ids', async () => {
+      const smallStore = new MemoryEventStore({ eventsPerStreamBufferSize: 1 })
+      const evictedId = await smallStore.storeEvent('stream-1', { jsonrpc: '2.0', method: 'test1' })
+      await smallStore.storeEvent('stream-1', { jsonrpc: '2.0', method: 'test2' })
+
+      expect(await smallStore.getStreamIdForEventId('unknown-id')).toBeUndefined()
+      expect(await smallStore.getStreamIdForEventId(evictedId)).toBeUndefined()
+    })
+  })
+
   describe('replayEventsAfter', () => {
     it('should replay events after the specified event id', async () => {
       const message1: JSONRPCMessage = { jsonrpc: '2.0', method: 'test1' }
