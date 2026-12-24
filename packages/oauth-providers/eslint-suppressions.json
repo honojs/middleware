@@ -28,7 +28,7 @@
       "count": 2
     },
     "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 44
+      "count": 4
     }
   },
   "src/providers/github/authFlow.ts": {
