@@ -152,7 +152,16 @@ describe('OAuth Middleware', () => {
       redirect_uri: 'http://localhost:3000/facebook',
     })(c, next)
   )
-  app.get('/facebook', (c) => {
+  app.use('/facebook-custom-state', (c, next) =>
+  facebookAuth({
+    client_id,
+    client_secret,
+    scope: [],
+    fields: [],
+    state: 'test-state',
+  })(c, next)
+)
+app.get('/facebook', (c) => {
     const user = c.get('user-facebook')
     const token = c.get('token')
     const grantedScopes = c.get('granted-scopes')
@@ -677,6 +686,15 @@ describe('OAuth Middleware', () => {
       const redirectLocation = res.headers.get('location')!
       const redirectUrl = new URL(redirectLocation)
       expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost:3000/facebook')
+  })
+
+  it('Should redirect with custom state', async () => {
+    const res = await app.request('/facebook-custom-state')
+    expect(res?.status).toBe(302)
+    const redirectLocation = res.headers.get('location')!
+    const redirectUrl = new URL(redirectLocation)
+    expect(redirectUrl.searchParams.get('state')).toBe('test-state')
+    expect(res.headers.get('set-cookie')).toContain('state=test-state')
     })
 
     it('Prevent CSRF attack', async () => {

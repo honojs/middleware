@@ -240,6 +240,9 @@ export default app
 - `fields`:
   - Type: `string[]`.
   - Fields you request from the Facebook API to be sent once the user has logged in. You can find a comprehensive reference for all the fields you can request on the [Facebook User Reference page](https://developers.facebook.com/docs/graph-api/reference/user/#fields).
+- `state`:
+  - Type: `string`.
+  - Optional. Custom state value returned unchanged by Facebook in the callback. If not provided, a random state is generated to prevent CSRF attacks.
 
 #### Authentication Flow
 
