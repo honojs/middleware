@@ -557,6 +557,25 @@ const route = createRoute({
 })
 ```
 
+### How to group tags with `x-tagGroups`
+
+Tools such as [Scalar](https://github.com/scalar/scalar) support the
+`x-tagGroups` extension to organise tags into nested navigation groups.
+Pass it in the OpenAPI object config, alongside the `tags` it groups:
+
+```ts
+app.doc31('/docs', {
+  openapi: '3.1.0',
+  info: { title: 'My API', version: '1.0.0' },
+  tags: [{ name: 'Users' }, { name: 'Admin' }],
+  'x-tagGroups': [{ name: 'Accounts', tags: ['Users', 'Admin'] }],
+})
+```
+
+The extension is included in the generated document as-is, so it also
+works with `app.doc()`, `app.getOpenAPIDocument()` and
+`app.getOpenAPI31Document()`.
+
 ### How to access context in app.doc
 
 You can access the context in `app.doc` as follows:
