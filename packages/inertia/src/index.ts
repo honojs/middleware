@@ -631,7 +631,7 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
           page.scrollProps = scrollProps
         }
 
-        c.header('Vary', 'Accept, X-Inertia')
+        c.header('Vary', 'Accept, X-Inertia', { append: true })
 
         if (c.req.header('X-Inertia')) {
           c.header('X-Inertia', 'true')
