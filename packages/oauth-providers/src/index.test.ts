@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import {
   discordCodeError,
@@ -903,6 +904,27 @@ describe('OAuth Middleware', () => {
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(xCodeError.error_description)
+      })
+
+      it.each([
+        [
+          { title: 'Too Many Requests', detail: 'Too Many Requests', type: 'about:blank' },
+          'Too Many Requests',
+        ],
+        [{ errors: [{ code: 88, message: 'Rate limit exceeded' }] }, 'Rate limit exceeded'],
+      ])('Should throw error when the user data cannot be read: %j', async (body, message) => {
+        server.use(
+          http.get('https://api.twitter.com/2/users/me', () =>
+            HttpResponse.json(body, { status: 429 })
+          )
+        )
+
+        const res = await app.request(`/x?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(message)
       })
 
       it('Should work with received code', async () => {
