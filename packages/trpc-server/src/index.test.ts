@@ -66,6 +66,32 @@ describe('tRPC Adapter Middleware', () => {
     expect(await res.json()).toEqual([{ result: { data: 'Hello Test' } }])
   })
 
+  it('Should auto-detect endpoint from a route with a path parameter', async () => {
+    const app = new Hono()
+    app.use('/:tenant/trpc/*', trpcServer({ router: appRouter }))
+
+    const searchParams = new URLSearchParams({
+      input: JSON.stringify({ '0': 'Tenant' }),
+      batch: '1',
+    })
+    const res = await app.request(`/acme/trpc/hello?${searchParams.toString()}`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual([{ result: { data: 'Hello Tenant' } }])
+  })
+
+  it('Should auto-detect endpoint from a route with several path parameters', async () => {
+    const app = new Hono()
+    app.use('/:org/:tenant/trpc/*', trpcServer({ router: appRouter }))
+
+    const searchParams = new URLSearchParams({
+      input: JSON.stringify({ '0': 'Org' }),
+      batch: '1',
+    })
+    const res = await app.request(`/hono/acme/trpc/hello?${searchParams.toString()}`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual([{ result: { data: 'Hello Org' } }])
+  })
+
   it('Should respect explicit endpoint parameter', async () => {
     const app = new Hono()
     app.use('/api/trpc/*', trpcServer({ router: appRouter, endpoint: '/api/trpc' }))
