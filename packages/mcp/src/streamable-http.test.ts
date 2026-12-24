@@ -1766,6 +1766,113 @@ describe('StreamableHTTPServerTransport with resumability', () => {
     expect(reconnectText).toContain('id: ')
   })
 
+  it('should store and replay notifications sent while the client is disconnected', async () => {
+    const sseResponse = await server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': sessionId,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    expect(sseResponse.status).toBe(200)
+
+    await mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Received notification' })
+
+    const reader = sseResponse.body?.getReader()
+    const { value } = await reader!.read()
+    const firstEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)?.[1]
+    expect(firstEventId).toBeDefined()
+
+    // Drop the stream and wait until the server has seen the disconnect
+    await reader!.cancel()
+    await vitest.waitFor(() => {
+      expect(onSessionDisconnected).toHaveBeenCalledWith(sessionId)
+    })
+
+    await mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Missed notification' })
+    expect([...storedEvents.values()].map(({ message }) => message)).toContainEqual(
+      expect.objectContaining({ params: { level: 'info', data: 'Missed notification' } })
+    )
+
+    const reconnectResponse = await server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': sessionId,
+        'last-event-id': firstEventId!,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    expect(reconnectResponse.status).toBe(200)
+
+    // This event store replays every stream, including the initialize response
+    const reconnectText = await readNSSEEvents(reconnectResponse, 2)
+    expect(reconnectText).toContain('Missed notification')
+  })
+
+  it('should not send an event twice when the client reconnects while it is being stored', async () => {
+    const events: { eventId: string; message: JSONRPCMessage }[] = []
+    let finishStoring: (() => void) | undefined
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: {
+        async storeEvent(streamId, message) {
+          const eventId = `${streamId}:${events.length}`
+          events.push({ eventId, message })
+          if (JSON.stringify(message).includes('Slow notification')) {
+            await new Promise<void>((resolve) => {
+              finishStoring = resolve
+            })
+          }
+          return eventId
+        },
+        async replayEventsAfter(lastEventId, { send }) {
+          const streamId = lastEventId.split(':')[0]
+          for (const { eventId, message } of events) {
+            if (eventId.startsWith(`${streamId}:`)) {
+              await send(eventId, message)
+            }
+          }
+          return streamId
+        },
+      },
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const newSessionId = initResponse.headers.get('mcp-session-id')!
+
+    const sending = result.mcpServer.server.sendLoggingMessage({
+      level: 'info',
+      data: 'Slow notification',
+    })
+    await vitest.waitFor(() => {
+      expect(finishStoring).toBeDefined()
+    })
+
+    const sseResponse = await result.server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': newSessionId,
+        'last-event-id': '_GET_stream:none',
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    const replayed = await readNSSEEvents(sseResponse, 1)
+    expect(replayed).toContain('Slow notification')
+
+    // Read everything sent after the replay until the transport is closed
+    const reading = readNSSEEvents(sseResponse, Infinity)
+    finishStoring!()
+    await sending
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Next notification' })
+    await result.transport.close()
+
+    const live = await reading
+    expect(live).toContain('Next notification')
+    expect(live).not.toContain('Slow notification')
+  })
+
   it('should report errors from the session disconnect callback', async () => {
     const onerror = vitest.fn()
     const result = await createTestServer({
