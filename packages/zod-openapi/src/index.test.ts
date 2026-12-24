@@ -1085,6 +1085,18 @@ describe('Routers', () => {
     expect(res.status).toBe(200)
   })
 
+  it('Should include x-tagGroups from the document config', () => {
+    const app = new OpenAPIHono()
+    const doc = app.getOpenAPI31Document({
+      openapi: '3.1.0',
+      info: { title: 'My API', version: '1.0.0' },
+      tags: [{ name: 'Users' }, { name: 'Admin' }],
+      'x-tagGroups': [{ name: 'Accounts', tags: ['Users', 'Admin'] }],
+    })
+
+    expect(doc['x-tagGroups']).toEqual([{ name: 'Accounts', tags: ['Users', 'Admin'] }])
+  })
+
   it('Should apply the parent app defaultHook to nested routes mounted via app.route()', async () => {
     const subApp = new OpenAPIHono().openapi(route, (c) => c.json({ id: 123 }))
 
