@@ -740,6 +740,153 @@ describe('Cloudflare Access middleware', async () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
+  it('Should re-fetch JWKS for unknown kids at most once every 30 seconds', async () => {
+    vi.useFakeTimers()
+
+    const fetchSpy = vi.fn(() =>
+      Promise.resolve(Response.json({ keys: [publicKeyToJWK(keyPair1.publicKey)] }))
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const freshApp = new Hono()
+    freshApp.use('/*', cloudflareAccess('my-cool-team-name'))
+    freshApp.get('/hello-behind-access', (c) => c.text('foo'))
+
+    const requestWithKid = (kid: string) =>
+      freshApp.request('http://localhost/hello-behind-access', {
+        headers: {
+          'cf-access-jwt-assertion': generateJWTWithHeader(
+            keyPair3.privateKey,
+            { alg: 'RS256', typ: 'JWT', kid },
+            { sub: '1234567890', iss: 'https://my-cool-team-name.cloudflareaccess.com' }
+          ),
+        },
+      })
+
+    // Initial key load, then one re-fetch for the first unknown kid
+    for (let i = 0; i < 5; i++) {
+      const res = await requestWithKid(`random-kid-${i}`)
+      expect(res.status).toBe(401)
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+
+    vi.advanceTimersByTime(30 * 1000)
+
+    const res = await requestWithKid('random-kid-after-interval')
+    expect(res.status).toBe(401)
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
+
+    vi.useRealTimers()
+  })
+
+  it('Should share one JWKS fetch between concurrent requests', async () => {
+    const fetchSpy = vi.fn(() =>
+      Promise.resolve(Response.json({ keys: [publicKeyToJWK(keyPair1.publicKey)] }))
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const freshApp = new Hono()
+    freshApp.use('/*', cloudflareAccess('my-cool-team-name'))
+    freshApp.get('/hello-behind-access', (c) => c.text('foo'))
+
+    const token = generateJWT(keyPair1.privateKey, {
+      sub: '1234567890',
+      iss: 'https://my-cool-team-name.cloudflareaccess.com',
+    })
+
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, async () =>
+        freshApp.request('http://localhost/hello-behind-access', {
+          headers: { 'cf-access-jwt-assertion': token },
+        })
+      )
+    )
+    expect(responses.map((res) => res.status)).toEqual([200, 200, 200, 200, 200])
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('Should keep using cached keys when refreshing them fails', async () => {
+    vi.useFakeTimers()
+
+    let certsAvailable = true
+    const fetchSpy = vi.fn(() =>
+      Promise.resolve(
+        certsAvailable
+          ? Response.json({ keys: [publicKeyToJWK(keyPair1.publicKey)] })
+          : Response.json({ success: false }, { status: 503 })
+      )
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const freshApp = new Hono()
+    freshApp.use('/*', cloudflareAccess('my-cool-team-name'))
+    freshApp.get('/hello-behind-access', (c) => c.text('foo'))
+
+    const request = () =>
+      freshApp.request('http://localhost/hello-behind-access', {
+        headers: {
+          'cf-access-jwt-assertion': generateJWT(keyPair1.privateKey, {
+            sub: '1234567890',
+            iss: 'https://my-cool-team-name.cloudflareaccess.com',
+          }),
+        },
+      })
+
+    expect((await request()).status).toBe(200)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    // The cache expires while the certs endpoint is down
+    certsAvailable = false
+    vi.advanceTimersByTime(3601 * 1000)
+
+    expect((await request()).status).toBe(200)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+
+    // The failed refresh is not retried on every request
+    expect((await request()).status).toBe(200)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+
+    vi.useRealTimers()
+  })
+
+  it('Should return Invalid Token when the re-fetch for an unknown kid fails', async () => {
+    let certsAvailable = true
+    const fetchSpy = vi.fn(() =>
+      Promise.resolve(
+        certsAvailable
+          ? Response.json({ keys: [publicKeyToJWK(keyPair1.publicKey)] })
+          : Response.json({ success: false }, { status: 503 })
+      )
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const freshApp = new Hono()
+    freshApp.use('/*', cloudflareAccess('my-cool-team-name'))
+    freshApp.get('/hello-behind-access', (c) => c.text('foo'))
+
+    const token1 = generateJWT(keyPair1.privateKey, {
+      sub: '1234567890',
+      iss: 'https://my-cool-team-name.cloudflareaccess.com',
+    })
+    const res1 = await freshApp.request('http://localhost/hello-behind-access', {
+      headers: { 'cf-access-jwt-assertion': token1 },
+    })
+    expect(res1.status).toBe(200)
+
+    certsAvailable = false
+    const token3 = generateJWTWithHeader(
+      keyPair3.privateKey,
+      { alg: 'RS256', typ: 'JWT', kid: 'unknown-kid' },
+      { sub: '1234567890', iss: 'https://my-cool-team-name.cloudflareaccess.com' }
+    )
+    const res3 = await freshApp.request('http://localhost/hello-behind-access', {
+      headers: { 'cf-access-jwt-assertion': token3 },
+    })
+    expect(res3.status).toBe(401)
+    expect(await res3.text()).toBe('Authentication error: Invalid Token')
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
   it('Should throw when accessTeamName contains invalid characters', () => {
     expect(() => cloudflareAccess('my team/name')).toThrow(
       'Invalid accessTeamName: must contain only alphanumeric characters and hyphens'
