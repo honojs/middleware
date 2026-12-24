@@ -17,8 +17,8 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@changesets/changelog-github':
-        specifier: ^1.0.1
-        version: 1.0.1
+        specifier: ^2.0.1
+        version: 2.0.1
       '@changesets/cli':
         specifier: ^3.0.3
         version: 3.0.3
@@ -45,7 +45,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       pkg-pr-new:
         specifier: ^0.0.78
         version: 0.0.78
@@ -84,7 +84,7 @@ importers:
         version: 8.20.0
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -102,7 +102,7 @@ importers:
         version: 2.2.9
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -123,7 +123,7 @@ importers:
         version: 19.3.0
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -141,7 +141,7 @@ importers:
     devDependencies:
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.28)
+        version: 2.1.6(hono@4.13.27)
       '@types/ws':
         specifier: ^8.5.0
         version: 8.18.1
@@ -150,7 +150,7 @@ importers:
         version: 0.12.0
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       publint:
         specifier: ^0.3.16
         version: 0.3.21
@@ -177,7 +177,7 @@ importers:
         version: 5.51.1
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -202,7 +202,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -227,7 +227,7 @@ importers:
         version: 19.3.0
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -248,7 +248,7 @@ importers:
         version: 26.6.5
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -275,7 +275,7 @@ importers:
         version: 1.21.3(zod@4.4.3)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -302,7 +302,7 @@ importers:
         version: 3.22.1
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -344,7 +344,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -369,7 +369,7 @@ importers:
         version: 15.37.0(@types/node@26.6.11)(bare-buffer@3.7.3)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -391,7 +391,7 @@ importers:
         version: 1.4.5
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -406,7 +406,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -425,7 +425,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -450,10 +450,10 @@ importers:
         version: 26.6.5
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       hono-rate-limiter:
         specifier: ^0.5.4
-        version: 0.5.4(hono@4.13.28)(unstorage@1.17.5)
+        version: 0.5.4(hono@4.13.27)(unstorage@1.17.5)
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -471,7 +471,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       msw:
         specifier: ^2.12.10
         version: 2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2)
@@ -496,7 +496,7 @@ importers:
         version: 9.0.10
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
@@ -533,7 +533,7 @@ importers:
         version: 2.12.0(@opentelemetry/api@1.9.1)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -548,7 +548,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       prom-client:
         specifier: ^15.0.0
         version: 15.1.3
@@ -566,7 +566,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -587,7 +587,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -612,7 +612,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -634,7 +634,7 @@ importers:
         version: 1.5.1(@cloudflare/workers-types@4.20260702.1)(@types/node@26.6.12)(vitest@5.1.2)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -652,7 +652,7 @@ importers:
     dependencies:
       hono:
         specifier: '>=4.8.0'
-        version: 4.13.28
+        version: 5.0.3
     devDependencies:
       '@types/node':
         specifier: ^26.6.5
@@ -677,7 +677,7 @@ importers:
         version: 2.2.9
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -698,7 +698,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -719,7 +719,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       stytch:
         specifier: ^14.3.0
         version: 14.3.0
@@ -737,7 +737,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -755,7 +755,7 @@ importers:
         version: 3.30.6
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -773,7 +773,7 @@ importers:
         version: 11.19.0(@typescript/typescript6@6.0.2)
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -791,7 +791,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -812,7 +812,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typebox:
         specifier: ^1.3.15
         version: 1.3.15
@@ -833,7 +833,7 @@ importers:
         version: 2.2.9
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typebox:
         specifier: ^1.3.15
         version: 1.3.15
@@ -863,7 +863,7 @@ importers:
         version: 12.1.1(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(rollup@4.62.2)(typia@12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -884,7 +884,7 @@ importers:
         version: 26.6.5
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -899,7 +899,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -927,7 +927,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -948,7 +948,7 @@ importers:
     devDependencies:
       hono:
         specifier: ^4.11.5
-        version: 4.13.28
+        version: 4.13.27
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -1011,12 +1011,16 @@ packages:
       nodemailer:
         optional: true
 
-  '@babel/code-frame@7.29.7':
-    resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
+  '@babel/code-frame@7.29.20':
+    resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-string-parser@7.29.7':
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/helper-validator-identifier@7.29.20':
+    resolution: {integrity: sha512-k1kpe/n+l8pQW3pgxjRZQbnesfk1DSQpVV7pQ98VEe0EtK4LD79cFg576z6epzA/5WsKv5Gm866TD2tkH2+kvA==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-validator-identifier@7.29.7':
@@ -1063,8 +1067,8 @@ packages:
     resolution: {integrity: sha512-3Dst2Ime2Op5nd4XmWJLPIgp11ZFqJqSkVug9izK6TDcIV4YlhPS4ECbEVR+eGI0bk0r1ItogD4j2Oli87bJrA==}
     engines: {node: ^22.11 || ^24 || >=26}
 
-  '@changesets/changelog-github@1.0.1':
-    resolution: {integrity: sha512-QUcrV7878yHlWPXXPA6gqSxNKwtVHCd1K22L7ZAoJw2yGy8K4QvjwOStD75+1Q9KD9ZSUgGS94HuYdd7HOVtpA==}
+  '@changesets/changelog-github@2.0.1':
+    resolution: {integrity: sha512-mIHmO9iMRPcdORzrhY1ZwyQ+rPj6PxjzjjidyIhYEYepr4Sqy9cZiVpzPCd5YMywEa3XR2t7BJk5CHVmtCx/DQ==}
     engines: {node: ^22.11 || ^24 || >=26}
 
   '@changesets/cli@3.0.3':
@@ -1114,6 +1118,10 @@ packages:
 
   '@changesets/types@7.0.0':
     resolution: {integrity: sha512-c5GoiQyt3pxiXjrWSNoP8/GRf4kG+VnKzovx1OQM8dYYALlSwgedmkPmJ+ZqGxqwg9D3Bkj85Uo4KLd5BN3A0w==}
+    engines: {node: ^22.11 || ^24 || >=26}
+
+  '@changesets/types@7.1.0':
+    resolution: {integrity: sha512-UmpOTft7EIMCJRpLy5oy8rLNXdyhTBMMOaNi5t4B/2zEiluyys3pKc1jBXDE22SXmmwMgKtJ/m2qxgD/w1iJJA==}
     engines: {node: ^22.11 || ^24 || >=26}
 
   '@changesets/write@1.0.1':
@@ -3616,6 +3624,10 @@ packages:
     resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
     engines: {node: 20 || >=22}
 
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
+    engines: {node: 20 || >=22}
+
   buffer-crc32@1.0.0:
     resolution: {integrity: sha512-Db1SbgBS/fg/392AblrMJk97KggmvYhr4pB5ZIMTWtaivCPMWLkmb7m21cJvpvgK+J3nsU2CmmixNBZx4vFj/w==}
     engines: {node: '>=8.0.0'}
@@ -4346,6 +4358,9 @@ packages:
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
+
   figures@3.2.0:
     resolution: {integrity: sha512-yaduQFRKLXYOGgEn6AZau90j3ggSOyiqXU0F9JZfeXYhNa+Jk4X+s45A2zg5jns87GAFa34BBm2kXw4XpNcbdg==}
     engines: {node: '>=8'}
@@ -4629,9 +4644,13 @@ packages:
       unstorage:
         optional: true
 
-  hono@4.13.28:
-    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -5063,6 +5082,9 @@ packages:
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
+
+  magic-string@1.5.1:
+    resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
 
   magic-string@1.5.3:
     resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
@@ -6141,11 +6163,15 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tldts-core@7.6.8:
-    resolution: {integrity: sha512-CChhaCa8RBvOIB7nSEntIWHyh9OBUr0ZrrBEDRhBf8BqCeXqzZcDQMEArtwdMRPrgWNXNMburI7RbkPnrcaKQg==}
+  tinyrainbow@3.2.1:
+    resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
+    engines: {node: '>=14.0.0'}
 
-  tldts@7.6.8:
-    resolution: {integrity: sha512-ThrKz/7EJkhuYCHG89H9uWdrC22NGdmCVe741AiKpOTqVak56tpcx5U6GZGVS91tpOeuyNkrmlbuV5PumPgNdg==}
+  tldts-core@7.6.9:
+    resolution: {integrity: sha512-Zg/E+Ea4gdr/IyTKRb6oZIR5e5DmtHZxwaYZTd1reO0zF68TgmFBbBlVmmewzmT+qpFZ9U9jKKR/eLlThcBhjQ==}
+
+  tldts@7.6.9:
+    resolution: {integrity: sha512-+fZ1JHVP1v8QVngQV2sh6E3gajCG6xB3rw8gteAud/JzE7zQn8THIA44Dtgz5maH7sjXpc6MHa5d7Q3QWBlCiQ==}
     hasBin: true
 
   tmp@0.2.7:
@@ -6622,6 +6648,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.3:
+    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xdg-basedir@4.0.0:
     resolution: {integrity: sha512-PSNhEJDejZYV7h50BohL09Er9VaIefr2LMAf3OEmpCkjOi34eYyQYAXUTjEQtZJTKcF0E2UKTh+osDLsgNim9Q==}
     engines: {node: '>=8'}
@@ -6766,13 +6804,15 @@ snapshots:
       preact: 10.11.3
       preact-render-to-string: 5.2.3(preact@10.11.3)
 
-  '@babel/code-frame@7.29.7':
+  '@babel/code-frame@7.29.20':
     dependencies:
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-validator-identifier': 7.29.20
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
   '@babel/helper-string-parser@7.29.7': {}
+
+  '@babel/helper-validator-identifier@7.29.20': {}
 
   '@babel/helper-validator-identifier@7.29.7': {}
 
@@ -6813,7 +6853,7 @@ snapshots:
       '@changesets/format': 0.1.3
       '@changesets/git': 4.0.1
       '@changesets/should-skip-package': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       import-meta-resolve: 4.2.0
       jsonc-parser: 3.3.1
       semver: 7.8.6
@@ -6823,17 +6863,17 @@ snapshots:
       '@changesets/errors': 1.0.0
       '@changesets/get-dependents-graph': 3.0.0
       '@changesets/should-skip-package': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       semver: 7.8.6
 
   '@changesets/changelog-git@1.0.0':
     dependencies:
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
 
-  '@changesets/changelog-github@1.0.1':
+  '@changesets/changelog-github@2.0.1':
     dependencies:
       '@changesets/get-github-info': 1.0.1
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
 
   '@changesets/cli@3.0.3':
     dependencies:
@@ -6863,7 +6903,7 @@ snapshots:
     dependencies:
       '@changesets/get-dependents-graph': 3.0.0
       '@changesets/should-skip-package': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       '@manypkg/get-packages': 3.1.0
       picomatch: 4.0.7
 
@@ -6876,7 +6916,7 @@ snapshots:
 
   '@changesets/get-dependents-graph@3.0.0':
     dependencies:
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       semver: 7.8.6
 
   '@changesets/get-github-info@1.0.1':
@@ -6886,38 +6926,40 @@ snapshots:
   '@changesets/git@4.0.1':
     dependencies:
       '@changesets/errors': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       '@manypkg/get-packages': 3.1.0
       picomatch: 4.0.7
       tinyexec: 1.3.1
 
   '@changesets/parse@1.0.0':
     dependencies:
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       yaml: 2.9.1
 
   '@changesets/pre@3.0.0':
     dependencies:
       '@changesets/errors': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       '@manypkg/get-packages': 3.1.0
 
   '@changesets/read@1.0.1':
     dependencies:
       '@changesets/git': 4.0.1
       '@changesets/parse': 1.0.0
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
 
   '@changesets/should-skip-package@1.0.0':
     dependencies:
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
 
   '@changesets/types@7.0.0': {}
+
+  '@changesets/types@7.1.0': {}
 
   '@changesets/write@1.0.1':
     dependencies:
       '@changesets/format': 0.1.3
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
       human-id: 4.2.0
 
   '@clack/core@1.5.1':
@@ -7265,9 +7307,9 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.6(hono@4.13.28)':
+  '@hono/node-server@2.1.6(hono@4.13.27)':
     dependencies:
-      hono: 4.13.28
+      hono: 4.13.27
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -7661,7 +7703,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(zod@4.4.3)':
     dependencies:
-      '@hono/node-server': 2.1.6(hono@4.13.28)
+      '@hono/node-server': 2.1.6(hono@4.13.27)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
@@ -7671,7 +7713,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.3.0
       express-rate-limit: 8.7.4(express@5.3.0)
-      hono: 4.13.28
+      hono: 4.13.27
       jose: 6.2.17
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -7683,7 +7725,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(zod@4.6.7)':
     dependencies:
-      '@hono/node-server': 2.1.6(hono@4.13.28)
+      '@hono/node-server': 2.1.6(hono@4.13.27)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
@@ -7693,7 +7735,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.3.0
       express-rate-limit: 8.7.4(express@5.3.0)
-      hono: 4.13.28
+      hono: 4.13.27
       jose: 6.2.17
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -8143,7 +8185,7 @@ snapshots:
 
   '@testing-library/dom@10.4.2':
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.20
       '@babel/runtime': 7.29.20
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
@@ -8622,12 +8664,12 @@ snapshots:
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       pngjs: 7.0.0
       sirv: 3.0.2
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-      ws: 8.23.0
+      ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -8640,12 +8682,12 @@ snapshots:
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.5)(@typescript/typescript6@6.0.2))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       pngjs: 7.0.0
       sirv: 3.0.2
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.5)(@typescript/typescript6@6.0.2))
-      ws: 8.23.0
+      ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -8720,18 +8762,18 @@ snapshots:
   '@vitest/ui@5.1.2(vitest@5.1.2)':
     dependencies:
       '@vitest/utils': 5.1.2
-      fflate: 0.8.3
+      fflate: 0.8.4
       flatted: 3.6.1
       pathe: 2.0.3
       sirv: 3.0.2
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.5)(@typescript/typescript6@6.0.2))
 
   '@vitest/utils@5.1.2':
     dependencies:
       '@vitest/pretty-format': 5.1.2
       convert-source-map: 2.0.0
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
 
   '@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1)':
     dependencies:
@@ -9088,6 +9130,10 @@ snapshots:
       balanced-match: 4.0.4
 
   brace-expansion@5.1.4:
+    dependencies:
+      balanced-match: 4.0.4
+
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -9870,6 +9916,8 @@ snapshots:
 
   fflate@0.8.3: {}
 
+  fflate@0.8.4: {}
+
   figures@3.2.0:
     dependencies:
       escape-string-regexp: 1.0.5
@@ -10343,13 +10391,15 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  hono-rate-limiter@0.5.4(hono@4.13.28)(unstorage@1.17.5):
+  hono-rate-limiter@0.5.4(hono@4.13.27)(unstorage@1.17.5):
     dependencies:
-      hono: 4.13.28
+      hono: 4.13.27
     optionalDependencies:
       unstorage: 1.17.5
 
-  hono@4.13.28: {}
+  hono@4.13.27: {}
+
+  hono@5.0.3: {}
 
   hookified@1.15.1: {}
 
@@ -10750,6 +10800,10 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
 
+  magic-string@1.5.1:
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+
   magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -10837,7 +10891,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.4
+      brace-expansion: 5.1.6
 
   minimatch@11.0.13:
     dependencies:
@@ -12141,11 +12195,13 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tldts-core@7.6.8: {}
+  tinyrainbow@3.2.1: {}
 
-  tldts@7.6.8:
+  tldts-core@7.6.9: {}
+
+  tldts@7.6.9:
     dependencies:
-      tldts-core: 7.6.8
+      tldts-core: 7.6.9
 
   tmp@0.2.7: {}
 
@@ -12163,7 +12219,7 @@ snapshots:
 
   tough-cookie@6.1.1:
     dependencies:
-      tldts: 7.6.8
+      tldts: 7.6.9
 
   toxic@1.0.1:
     dependencies:
@@ -12838,6 +12894,8 @@ snapshots:
   ws@8.21.0: {}
 
   ws@8.23.0: {}
+
+  ws@8.23.3: {}
 
   xdg-basedir@4.0.0: {}
 
