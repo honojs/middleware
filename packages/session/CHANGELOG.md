@@ -1,5 +1,11 @@
 # @hono/session
 
+## 0.2.4
+
+### Patch Changes
+
+- [#2358](https://github.com/honojs/middleware/pull/2358) [`6171695`](https://github.com/honojs/middleware/commit/61716950d565e150b1c17cc23966792c82972f23) Thanks [@Hussnain-Butt](https://github.com/Hussnain-Butt)! - fix(session): `get()` and `update()` now keep the changes made earlier in the same request
+
 ## 0.2.3
 
 ### Patch Changes

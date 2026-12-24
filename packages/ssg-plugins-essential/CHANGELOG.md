@@ -1,5 +1,11 @@
 # @hono/ssg-plugins-essential
 
+## 0.1.3
+
+### Patch Changes
+
+- [#2401](https://github.com/honojs/middleware/pull/2401) [`54c9294`](https://github.com/honojs/middleware/commit/54c9294f1d87de1fe36c41f226767dc87e7a0c12) Thanks [@rajultandi](https://github.com/rajultandi)! - Keep the whole page description in the RSS feed when it contains a quote character
+
 ## 0.1.2
 
 ### Patch Changes

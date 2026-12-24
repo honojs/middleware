@@ -1,5 +1,11 @@
 # @hono/zod-openapi
 
+## 1.7.0
+
+### Minor Changes
+
+- [#2390](https://github.com/honojs/middleware/pull/2390) [`ad0bc6f`](https://github.com/honojs/middleware/commit/ad0bc6fe4b9455b87195de981829c3fc81586620) Thanks [@victor-studios](https://github.com/victor-studios)! - fix: compare only the media type of `Content-Type`, as `hono/validator` does since Hono 4.13.18. The minimum version of Hono is now 4.13.18.
+
 ## 1.6.5
 
 ### Patch Changes

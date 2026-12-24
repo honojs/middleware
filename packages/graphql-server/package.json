@@ -1,6 +1,6 @@
 {
   "name": "@hono/graphql-server",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/honojs/middleware.git",

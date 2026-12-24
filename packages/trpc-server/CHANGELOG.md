@@ -1,5 +1,11 @@
 # @hono/trpc-server
 
+## 0.4.3
+
+### Patch Changes
+
+- [#2393](https://github.com/honojs/middleware/pull/2393) [`b90b3be`](https://github.com/honojs/middleware/commit/b90b3bebbd22cb5a699bf0ef120793d3a4a79686) Thanks [@2ve2](https://github.com/2ve2)! - Resolve path parameters when auto-detecting the endpoint, so routes like `/:tenant/trpc/*` work
+
 ## 0.4.2
 
 ### Patch Changes

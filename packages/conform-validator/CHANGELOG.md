@@ -1,5 +1,11 @@
 # @hono/conform-validator
 
+## 1.0.2
+
+### Patch Changes
+
+- [#2361](https://github.com/honojs/middleware/pull/2361) [`0bb3fa7`](https://github.com/honojs/middleware/commit/0bb3fa7fc869daadcf4ae88386e56c61e1cecb71) Thanks [@konaito](https://github.com/konaito)! - Read form bodies whose `Content-Type` has parameters, such as `charset`, or different casing.
+
 ## 1.0.1
 
 ### Patch Changes
