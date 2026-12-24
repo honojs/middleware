@@ -34,7 +34,11 @@ export const trpcServer = ({
       const path = routePath(c)
       if (path) {
         // Remove wildcard suffix (e.g., "/v1/*" -> "/v1")
-        resolvedEndpoint = path.replace(/\/\*+$/, '') || '/trpc'
+        const pattern = path.replace(/\/\*+$/, '')
+        // Resolve path parameters from the request path (e.g., "/:tenant/trpc" -> "/acme/trpc")
+        resolvedEndpoint = pattern.includes(':')
+          ? c.req.path.split('/').slice(0, pattern.split('/').length).join('/')
+          : pattern || '/trpc'
       } else {
         resolvedEndpoint = '/trpc'
       }

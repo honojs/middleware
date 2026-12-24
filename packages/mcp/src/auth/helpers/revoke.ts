@@ -7,6 +7,7 @@ import type { OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/
 import { OAuthTokenRevocationRequestSchema } from '@modelcontextprotocol/sdk/shared/auth.js'
 import type { MiddlewareHandler } from 'hono'
 import type { ClientAuthenticationEnv } from '../middleware/client-auth'
+import { readBody } from './utils'
 
 export function revokeHandler(
   provider: OAuthServerProvider
@@ -19,7 +20,7 @@ export function revokeHandler(
     c.header('Cache-Control', 'no-store')
 
     try {
-      const parseResult = OAuthTokenRevocationRequestSchema.safeParse(await c.req.json())
+      const parseResult = OAuthTokenRevocationRequestSchema.safeParse(await readBody(c))
       if (!parseResult.success) {
         throw new InvalidRequestError(parseResult.error.message)
       }

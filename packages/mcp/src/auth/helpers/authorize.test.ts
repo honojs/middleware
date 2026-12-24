@@ -300,6 +300,79 @@ describe('Authorization Handler', () => {
       const location = new URL(response.headers.get('location')!)
       expect(location.searchParams.get('error')).toBe('invalid_request')
     })
+
+    it('preserves state on error redirect when response_type is invalid per RFC 6749', async () => {
+      const url = new URL('/authorize', 'https://example.com')
+      url.searchParams.set('client_id', 'valid-client')
+      url.searchParams.set('redirect_uri', 'https://example.com/callback')
+      url.searchParams.set('response_type', 'token')
+      url.searchParams.set('code_challenge', 'challenge123')
+      url.searchParams.set('code_challenge_method', 'S256')
+      url.searchParams.set('state', 'csrf-state-123')
+      const response = await app.request(url)
+
+      expect(response.status).toBe(302)
+      const locationHeader = response.headers.get('location')
+      expect(locationHeader).toBeTruthy()
+      const location = new URL(locationHeader ?? '')
+      expect(location.searchParams.get('error')).toBe('invalid_request')
+      expect(location.searchParams.get('state')).toBe('csrf-state-123')
+    })
+
+    it('preserves state on error redirect when code_challenge is missing', async () => {
+      const url = new URL('/authorize', 'https://example.com')
+      url.searchParams.set('client_id', 'valid-client')
+      url.searchParams.set('redirect_uri', 'https://example.com/callback')
+      url.searchParams.set('response_type', 'code')
+      url.searchParams.set('code_challenge_method', 'S256')
+      url.searchParams.set('state', 'csrf-state-456')
+      const response = await app.request(url)
+
+      expect(response.status).toBe(302)
+      const locationHeader = response.headers.get('location')
+      expect(locationHeader).toBeTruthy()
+      const location = new URL(locationHeader ?? '')
+      expect(location.searchParams.get('error')).toBe('invalid_request')
+      expect(location.searchParams.get('state')).toBe('csrf-state-456')
+    })
+
+    it('preserves state on POST error redirect and ignores non-string state', async () => {
+      const validStateRes = await app.request('/authorize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: 'valid-client',
+          redirect_uri: 'https://example.com/callback',
+          response_type: 'token',
+          state: 'post-csrf-state',
+        }),
+      })
+
+      expect(validStateRes.status).toBe(302)
+      const validLocationHeader = validStateRes.headers.get('location')
+      expect(validLocationHeader).toBeTruthy()
+      const validLocation = new URL(validLocationHeader ?? '')
+      expect(validLocation.searchParams.get('error')).toBe('invalid_request')
+      expect(validLocation.searchParams.get('state')).toBe('post-csrf-state')
+
+      const nonStringStateRes = await app.request('/authorize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: 'valid-client',
+          redirect_uri: 'https://example.com/callback',
+          response_type: 'token',
+          state: 12345,
+        }),
+      })
+
+      expect(nonStringStateRes.status).toBe(302)
+      const nonStringLocationHeader = nonStringStateRes.headers.get('location')
+      expect(nonStringLocationHeader).toBeTruthy()
+      const nonStringLocation = new URL(nonStringLocationHeader ?? '')
+      expect(nonStringLocation.searchParams.get('error')).toBe('invalid_request')
+      expect(nonStringLocation.searchParams.has('state')).toBe(false)
+    })
   })
 
   describe('Scope validation', () => {
@@ -394,14 +467,22 @@ describe('Authorization Handler', () => {
       expect(location.searchParams.get('state')).toBe('state-value-123')
     })
 
-    it('handles POST requests the same as GET', async () => {
-      const url = new URL('/authorize', 'https://example.com')
-      url.searchParams.set('client_id', 'valid-client')
-      url.searchParams.set('redirect_uri', 'https://example.com/callback')
-      url.searchParams.set('response_type', 'code')
-      url.searchParams.set('code_challenge', 'challenge123')
-      url.searchParams.set('code_challenge_method', 'S256')
-      const response = await app.request(url)
+    it.each([
+      ['form', undefined],
+      ['JSON', 'application/json; charset=utf-8'],
+    ])('handles POST requests with a %s body the same as GET', async (_name, contentType) => {
+      const params = {
+        client_id: 'valid-client',
+        redirect_uri: 'https://example.com/callback',
+        response_type: 'code',
+        code_challenge: 'challenge123',
+        code_challenge_method: 'S256',
+      }
+      const response = await app.request('/authorize', {
+        method: 'POST',
+        body: contentType ? JSON.stringify(params) : new URLSearchParams(params),
+        headers: contentType ? { 'Content-Type': contentType } : {},
+      })
 
       expect(response.status).toBe(302)
       const location = new URL(response.headers.get('location')!)

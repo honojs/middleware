@@ -1,6 +1,6 @@
 {
   "name": "@hono/session",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "description": "Session middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -59,7 +59,7 @@
     "hono": "^4.11.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "unstorage": "^1.17.4",
-    "vite-plus": "1.0.0",
-    "vitest": "5.0.1"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   }
 }

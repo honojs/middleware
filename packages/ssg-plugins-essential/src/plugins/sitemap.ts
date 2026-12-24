@@ -1,3 +1,4 @@
+import { html } from 'hono/html'
 import type { SSGPlugin } from 'hono/ssg'
 import { DEFAULT_OUTPUT_DIR } from 'hono/ssg'
 import path from 'node:path'
@@ -36,7 +37,7 @@ export const sitemapPlugin = ({
 
       const siteMapText = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `<url><loc>${url}</loc></url>`).join('\n')}
+${urls.map((url) => `<url><loc>${html`${url}`}</loc></url>`).join('\n')}
 </urlset>
 `
       await fsModule.writeFile(filePath, siteMapText)

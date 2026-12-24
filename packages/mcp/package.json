@@ -1,6 +1,6 @@
 {
   "name": "@hono/mcp",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "description": "MCP Middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -59,8 +59,8 @@
     "hono": "^4.11.5",
     "hono-rate-limiter": "^0.5.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "5.0.1",
-    "zod": "^4.2.1",
-    "vite-plus": "1.0.0"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2",
+    "zod": "^4.2.1"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@hono/swagger-ui",
-  "version": "0.6.3",
+  "version": "0.6.5",
   "description": "A middleware for using SwaggerUI in Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -46,8 +46,8 @@
     "@types/swagger-ui-dist": "^3.30.6",
     "hono": "^4.11.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "5.0.1",
-    "vite-plus": "1.0.0"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "inlinedDependencies": {
     "@types/swagger-ui-dist": "3.30.6"

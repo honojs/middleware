@@ -394,7 +394,7 @@ export default defineConfig({
         autoUpdate: true,
       },
     },
-    projects: ['packages/*/vite.config.ts', '!packages/{bun-transpiler,react-compat}/*'],
+    projects: ['packages/*/vite.config.ts', '!packages/react-compat/*'],
   },
   fmt: {
     printWidth: 100,

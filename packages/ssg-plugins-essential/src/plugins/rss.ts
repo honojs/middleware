@@ -10,8 +10,8 @@ const extractTitleFromHtml = (html: string): string => {
 }
 
 const extractDescriptionFromHtml = (html: string): string | undefined => {
-  const match = html.match(/<meta\s+name=["']description["']\s+content=["'](.*?)["']/i)
-  return match ? match[1] : undefined
+  const match = html.match(/<meta\s+name=["']description["']\s+content=(["'])(.*?)\1/i)
+  return match ? match[2] : undefined
 }
 
 type FeedType = 'rss2'
@@ -100,13 +100,13 @@ export const rssPlugin = (options: RssPluginOptions): SSGPlugin => {
 <rss version="2.0">
 <channel>
 <title>${html`${options.feedTitle}`}</title>
-<link>${feedLink}</link>
+<link>${html`${feedLink}`}</link>
 <description>${html`${options.feedDescription}`}</description>
 ${items
   .map(
     (item) => `<item>
 <title>${html`${item.title}`}</title>
-<link>${item.link}</link>
+<link>${html`${item.link}`}</link>
 <description>${html`${item.description ?? ''}`}</description>
 </item>`
   )

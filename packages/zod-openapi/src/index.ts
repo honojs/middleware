@@ -27,6 +27,7 @@ import type {
   TypedResponse,
   ValidationTargets,
 } from 'hono'
+import type { HonoBase } from 'hono/hono-base'
 import { HTTPException } from 'hono/http-exception'
 import type { H, MergePath, MergeSchemaPath } from 'hono/types'
 import type {
@@ -41,8 +42,8 @@ import type { JSONParsed, RemoveBlankRecord } from 'hono/utils/types'
 import { mergePath } from 'hono/utils/url'
 import type { OpenAPIObject } from 'openapi3-ts/oas30'
 import type { OpenAPIObject as OpenAPIV31bject } from 'openapi3-ts/oas31'
-import type { ZodType, ZodError } from 'zod'
-import { z } from 'zod'
+import type { ZodError } from 'zod'
+import { z, ZodType } from 'zod'
 import { isZod } from './zod-typeguard'
 
 type MaybePromise<T> = Promise<T> | T
@@ -747,7 +748,7 @@ export class OpenAPIHono<
     SubBasePath extends string,
   >(
     path: SubPath,
-    app: Hono<SubEnv, SubSchema, SubBasePath>
+    app: HonoBase<SubEnv, SubSchema, SubBasePath>
   ): OpenAPIHono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> & S, BasePath>
   override route<SubPath extends string>(path: SubPath): Hono<E, RemoveBlankRecord<S>, BasePath>
   override route<
@@ -757,7 +758,7 @@ export class OpenAPIHono<
     SubBasePath extends string,
   >(
     path: SubPath,
-    app?: Hono<SubEnv, SubSchema, SubBasePath>
+    app?: HonoBase<SubEnv, SubSchema, SubBasePath>
   ): OpenAPIHono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> & S, BasePath> {
     const pathForOpenAPI = path.replaceAll(/:([^\/]+)/g, '{$1}')
     super.route(path, app as any)
@@ -860,7 +861,9 @@ export const createRoute = <P extends string, R extends Omit<RouteConfig, 'path'
   return Object.defineProperty(route, 'getRoutingPath', { enumerable: false })
 }
 
-extendZodWithOpenApi(z)
+// Pass only ZodType (the only member extendZodWithOpenApi reads at runtime)
+// so bundlers like esbuild can tree-shake unused Zod exports such as locales.
+extendZodWithOpenApi({ ZodType } as unknown as typeof z)
 export { extendZodWithOpenApi, z }
 
 function addBasePathToDocument(document: Record<string, any>, basePath: string) {
@@ -881,21 +884,19 @@ function isJSONContentType(contentType: string) {
 }
 
 // Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
-const jsonRequestRegex = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
-const multipartRequestRegex = /^multipart\/form-data(;\s?boundary=[a-zA-Z0-9'"()+_,\-./:=?]+)?$/i
-const urlencodedRequestRegex = /^application\/x-www-form-urlencoded(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/i
+const jsonMediaTypeRegex = /^application\/([\w.-]+\+)?json$/
 
 function matchesMediaType(contentType: string, mediaType: string) {
   if (mediaType === '*/*') {
     return true
   }
+  const essence = contentType.split(';')[0].trim().toLowerCase()
   if (isJSONContentType(mediaType)) {
-    return jsonRequestRegex.test(contentType)
+    return jsonMediaTypeRegex.test(essence)
   }
   if (isFormContentType(mediaType)) {
-    return multipartRequestRegex.test(contentType) || urlencodedRequestRegex.test(contentType)
+    return essence === 'multipart/form-data' || essence === 'application/x-www-form-urlencoded'
   }
-  const essence = contentType.split(';')[0].trim().toLowerCase()
   if (mediaType.endsWith('/*')) {
     return essence.startsWith(mediaType.slice(0, -1).toLowerCase())
   }

@@ -32,6 +32,11 @@ const headerSchema = z.object({
   'user-agent': z.string(),
 })
 
+const headerUnionSchema = z.union([
+  z.looseObject({ 'user-agent': z.string() }),
+  z.looseObject({ 'x-api-key': z.string() }),
+])
+
 const userSchema = z.strictObject({
   username: z
     .string()
@@ -42,6 +47,7 @@ const userSchema = z.strictObject({
 
 export {
   headerSchema,
+  headerUnionSchema,
   idJSONSchema,
   personJSONSchema,
   postJSONSchema,

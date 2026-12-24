@@ -14,6 +14,31 @@ const RESTRICTED_DATA_FIELDS = {
   header: ['cookie'],
 }
 
+const omitRestrictedData = (error: unknown, restrictedFields: string[]): unknown => {
+  if (error && typeof error === 'object') {
+    if (
+      'data' in error &&
+      typeof error.data === 'object' &&
+      error.data !== null &&
+      !Array.isArray(error.data)
+    ) {
+      const dataCopy = { ...(error.data as Record<string, unknown>) }
+      for (const field of restrictedFields) {
+        delete dataCopy[field]
+      }
+
+      error.data = dataCopy
+    }
+    if ('errors' in error && Array.isArray(error.errors)) {
+      for (const nested of error.errors) {
+        omitRestrictedData(nested, restrictedFields)
+      }
+    }
+  }
+
+  return error
+}
+
 export const arktypeValidator = <
   T extends Type,
   Target extends keyof ValidationTargets,
@@ -34,18 +59,18 @@ export const arktypeValidator = <
   hook?: Hook<T['infer'], E, P>
 ): MiddlewareHandler<E, P, V> =>
   // @ts-expect-error not typed well
-  validator(target, (value, c) => {
+  validator(target, async (value, c) => {
     const out = schema(value)
 
     const hasErrors = out instanceof type.errors
 
     if (hook) {
-      const hookResult = hook(
+      const hookResult = await hook(
         hasErrors ? { success: false, data: value, errors: out } : { success: true, data: out },
         c
       )
       if (hookResult) {
-        if (hookResult instanceof Response || hookResult instanceof Promise) {
+        if (hookResult instanceof Response) {
           return hookResult
         }
         if ('response' in hookResult) {
@@ -62,28 +87,12 @@ export const arktypeValidator = <
             // arktype 2's ArkErrors is an array whose JSON includes each error's data, so strip
             // restricted fields from it. arktype 3's is not an array, and its JSON leaves data out.
             target in RESTRICTED_DATA_FIELDS && Array.isArray(out)
-              ? (out as readonly unknown[]).map((error) => {
-                  const restrictedFields =
-                    RESTRICTED_DATA_FIELDS[target as keyof typeof RESTRICTED_DATA_FIELDS] || []
-
-                  if (
-                    error &&
-                    typeof error === 'object' &&
-                    'data' in error &&
-                    typeof error.data === 'object' &&
-                    error.data !== null &&
-                    !Array.isArray(error.data)
-                  ) {
-                    const dataCopy = { ...(error.data as Record<string, unknown>) }
-                    for (const field of restrictedFields) {
-                      delete dataCopy[field]
-                    }
-
-                    error.data = dataCopy
-                  }
-
-                  return error
-                })
+              ? (out as readonly unknown[]).map((error) =>
+                  omitRestrictedData(
+                    error,
+                    RESTRICTED_DATA_FIELDS[target as keyof typeof RESTRICTED_DATA_FIELDS]
+                  )
+                )
               : out,
         },
         400

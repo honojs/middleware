@@ -55,20 +55,10 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: [
-      'packages/bun-compress/src/index.test.ts',
-      'packages/effect-validator/src/index.test.ts',
-    ],
+    files: ['packages/effect-validator/src/index.test.ts'],
     rules: {
       'typescript/no-unsafe-assignment': 'off',
       'typescript/no-unsafe-member-access': 'off',
-    },
-  },
-  {
-    files: ['packages/bun-transpiler/src/index.ts'],
-    rules: {
-      'typescript/await-thenable': 'off',
-      'typescript/restrict-template-expressions': 'off',
     },
   },
   {
@@ -145,24 +135,6 @@ export const suppressions: Suppression[] = [
     rules: {
       'typescript/no-unnecessary-type-parameters': 'off',
       'typescript/require-await': 'off',
-    },
-  },
-  {
-    files: ['packages/esbuild-transpiler/src/transpiler.ts'],
-    rules: {
-      'typescript/restrict-plus-operands': 'off',
-    },
-  },
-  {
-    files: ['packages/esbuild-transpiler/src/transpilers/wasm.ts'],
-    rules: {
-      'typescript/only-throw-error': 'off',
-    },
-  },
-  {
-    files: ['packages/esbuild-transpiler/src/types.esbuild.ts'],
-    rules: {
-      'typescript/no-invalid-void-type': 'off',
     },
   },
   {
@@ -356,14 +328,6 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: ['packages/medley-router/src/router.ts'],
-    rules: {
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-call': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-    },
-  },
-  {
     files: ['packages/oauth-providers/mocks.ts', 'packages/zod-validator/src/v4.test.ts'],
     rules: {
       'typescript/no-deprecated': 'off',
@@ -488,6 +452,28 @@ export const suppressions: Suppression[] = [
       'typescript/no-base-to-string': 'off',
       'typescript/require-await': 'off',
       'typescript/restrict-template-expressions': 'off',
+    },
+  },
+  {
+    files: ['packages/ssg-plugins-essential/src/plugins/sitemap.ts'],
+    rules: {
+      'typescript/no-base-to-string': 'off',
+      'typescript/restrict-template-expressions': 'off',
+    },
+  },
+  {
+    files: [
+      'packages/mcp/src/auth/helpers/authorize.ts',
+      'packages/swagger-ui/src/option-renderer.test.ts',
+    ],
+    rules: {
+      'typescript/no-deprecated': 'off',
+    },
+  },
+  {
+    files: ['packages/zod-openapi/src/handler.test-d.ts'],
+    rules: {
+      'typescript/no-meaningless-void-operator': 'off',
     },
   },
   {

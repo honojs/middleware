@@ -72,7 +72,7 @@
   ```
 
   The value travels as-is; the renderer emits `page.scrollProps[key] = {
-previousPage, nextPage, currentPage, pageName }` on every response and opts the
+  previousPage, nextPage, currentPage, pageName }` on every response and opts the
   prop into the merge protocol — defaulting to `append`, switched to `prepend`
   when the client sends `X-Inertia-Infinite-Scroll-Merge-Intent: prepend`. The
   optional `matchOn` is forwarded as `page.matchPropsOn` for client-side dedupe.

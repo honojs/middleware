@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vp pack",
     "publish": "pnpm publish:npm && pnpm publish:jsr",
-    "publish:npm": "pnpm -r publish --no-git-checks && changeset git-tag",
+    "publish:npm": "pnpm stage publish -r --no-git-checks && changeset git-tag",
     "publish:jsr": "deno install --no-lock && deno publish",
     "version": "pnpm version:npm && pnpm version:jsr && vp fmt packages/*/CHANGELOG.md",
     "version:npm": "changeset version",
@@ -36,15 +36,15 @@
     "@types/node": "^26.6.5",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@typia/unplugin": "^12.1.1",
-    "@vitest/coverage-istanbul": "5.0.1",
+    "@vitest/coverage-istanbul": "5.1.2",
     "hono": "^4.11.5",
     "pkg-pr-new": "^0.0.78",
     "publint": "^0.3.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typia": "^12.1.1",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0",
-    "vite-plus": "1.0.0",
-    "vitest": "5.0.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@11.9.0"
 }
