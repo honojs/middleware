@@ -228,6 +228,20 @@ describe('Revocation Handler', () => {
       })
     })
 
+    it('accepts a form-encoded body per RFC 7009', async () => {
+      const response = await app.request('/revoke', {
+        method: 'POST',
+        body: new URLSearchParams({
+          client_id: 'valid-client',
+          client_secret: 'valid-secret',
+          token: 'token_to_revoke',
+        }),
+      })
+
+      expect(response.status).toBe(200)
+      expect(spyRevokeToken).toHaveBeenCalledWith(validClient, { token: 'token_to_revoke' })
+    })
+
     it('accepts optional token_type_hint', async () => {
       const response = await app.request('/revoke', {
         method: 'POST',

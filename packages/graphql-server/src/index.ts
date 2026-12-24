@@ -60,7 +60,8 @@ export const graphqlServer = <E extends Env = any, P extends string = any, I ext
     } catch (e) {
       if (e instanceof Error) {
         console.error(`${e.stack || e.message}`)
-        return c.json(errorMessages([e.message], [e]), 400)
+        // A plain Error has no enumerable properties and would be sent as `{}`
+        return c.json(errorMessages([e.message]), 400)
       }
       throw e
     }
@@ -171,7 +172,7 @@ export interface GraphQLParams {
 }
 
 export const getGraphQLParams = async (request: Request): Promise<GraphQLParams> => {
-  const urlData = new URLSearchParams(request.url.split('?')[1])
+  const urlData = new URL(request.url).searchParams
   // A GET request has no body: its parameters are all in the query string.
   // Some clients still send a Content-Type on GET (Apollo Client sends
   // `application/json` by default), so the body is only read for POST.

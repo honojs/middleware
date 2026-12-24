@@ -1,6 +1,6 @@
 {
   "name": "@hono/event-emitter",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Event Emitter middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",

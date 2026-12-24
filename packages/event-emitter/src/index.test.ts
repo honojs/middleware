@@ -261,6 +261,18 @@ describe('Event Emitter Middleware', () => {
       }).toThrow(RangeError)
     })
 
+    it('should ignore a handler that is already registered when max handlers limit is reached', () => {
+      type EventPayloadMap = { test: string }
+      const emitter = createEmitter<EventPayloadMap>({}, { maxHandlers: 1 })
+      const handler = vi.fn()
+      emitter.on('test', handler)
+      expect(() => {
+        emitter.on('test', handler)
+      }).not.toThrow()
+      emitter.emit({} as Context, 'test', 'payload')
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
+
     it('should use default max handlers limit of 10 when not specified', () => {
       type EventPayloadMap = { testEvent: string }
       const emitter = createEmitter<EventPayloadMap>()

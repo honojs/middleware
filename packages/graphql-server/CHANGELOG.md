@@ -1,5 +1,11 @@
 # @hono/graphql-server
 
+## 0.7.3
+
+### Patch Changes
+
+- [#2379](https://github.com/honojs/middleware/pull/2379) [`2a72fc9`](https://github.com/honojs/middleware/commit/2a72fc9297cdf58b87c5898260d7b4022a949ae6) Thanks [@rajultandi](https://github.com/rajultandi)! - Read GET parameters whose values contain a literal `?`.
+
 ## 0.7.2
 
 ### Patch Changes

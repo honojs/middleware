@@ -864,6 +864,32 @@ describe('RevokeSession()', () => {
     expect(domainCookie).toContain('Max-Age=0')
     expect(domainCookie).toContain('Path=/')
   })
+  describe('When the session is renewed in the same request', () => {
+    const logoutApp = new Hono()
+    logoutApp.use('/*', oidcAuthMiddleware())
+    logoutApp.get('/logout', async (c) => {
+      await revokeSession(c).catch(() => {})
+      return c.text('OK')
+    })
+    const logout = () =>
+      logoutApp.request('http://localhost/logout', {
+        headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+      })
+
+    test('Should delete the session cookie and revoke the renewed refresh token', async () => {
+      const res = await logout()
+      expect(res.status).toBe(200)
+      expect(res.headers.getSetCookie().at(-1)).toMatch(/^oidc-auth=;.*Max-Age=0/)
+      expect(vi.mocked(oauth2.revocationRequest).mock.lastCall?.[3]).toBe(
+        'DUUMMY_REFRESH_TOKEN_RENEWED'
+      )
+    })
+    test('Should delete the session cookie even if the revocation request fails', async () => {
+      vi.mocked(oauth2.revocationRequest).mockRejectedValueOnce(new Error('unreachable'))
+      const res = await logout()
+      expect(res.headers.getSetCookie().at(-1)).toMatch(/^oidc-auth=;.*Max-Age=0/)
+    })
+  })
 })
 describe('initOidcAuthMiddleware()', () => {
   test('Should error if not called first in context', async () => {

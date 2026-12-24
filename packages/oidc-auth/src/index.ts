@@ -365,7 +365,9 @@ const updateAuth = async (
  */
 export const revokeSession = async (c: Context): Promise<void> => {
   const env = getOidcAuthEnv(c)
-  const session_jwt = getCookie(c, env.OIDC_COOKIE_NAME)
+  // Prefer the session renewed during this request, as its refresh token may have been rotated
+  const session_jwt = c.get('oidcAuthJwt') ?? getCookie(c, env.OIDC_COOKIE_NAME)
+  c.set('oidcAuth', null)
   if (session_jwt !== undefined) {
     // Always delete host-only cookie
     deleteSessionCookie(c, env)
@@ -394,7 +396,6 @@ export const revokeSession = async (c: Context): Promise<void> => {
       }
     }
   }
-  c.set('oidcAuth', null)
 }
 
 /**
@@ -598,9 +599,10 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
     }
     await next()
     c.res.headers.set('Cache-Control', 'private, no-cache')
-    // Workaround to set the session cookie when the response is returned by the origin server
+    // Workaround to set the session cookie when the response is returned by the origin server,
+    // unless the handler has revoked the session
     const session_jwt = c.get('oidcAuthJwt')
-    if (session_jwt !== undefined) {
+    if (session_jwt !== undefined && c.get('oidcAuth') !== null) {
       setCookie(c, env.OIDC_COOKIE_NAME, session_jwt, {
         path: env.OIDC_COOKIE_PATH,
         httpOnly: true,

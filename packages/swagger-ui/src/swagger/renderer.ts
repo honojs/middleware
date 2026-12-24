@@ -59,6 +59,10 @@ export type DistSwaggerUIOptions = {
   requestSnippetsEnabled?: boolean
   requestSnippets?: object
   oauth2RedirectUrl?: string
+  showMutatedRequest?: boolean
+  /**
+   * @deprecated Misspelled. Use `showMutatedRequest`, which this option is rendered as.
+   */
   showMutabledRequest?: boolean
   request?: {
     curlOptions?: string[]
@@ -111,6 +115,7 @@ const RENDER_TYPE_MAP = {
   requestSnippetsEnabled: RENDER_TYPE.RAW,
   requestSnippets: RENDER_TYPE.JSON_STRING,
   oauth2RedirectUrl: RENDER_TYPE.STRING,
+  showMutatedRequest: RENDER_TYPE.RAW,
   showMutabledRequest: RENDER_TYPE.RAW,
   request: RENDER_TYPE.JSON_STRING,
   supportedSubmitMethods: RENDER_TYPE.JSON_STRING,
@@ -138,6 +143,12 @@ export const renderSwaggerUIOptions = (options: DistSwaggerUIOptions): string =>
 
       if (!RENDER_TYPE_MAP[key] || v === undefined) {
         return ''
+      }
+
+      if (key === 'showMutabledRequest') {
+        return options.showMutatedRequest === undefined
+          ? `showMutatedRequest: ${JSON.stringify(v)}`
+          : ''
       }
 
       switch (RENDER_TYPE_MAP[key]) {
