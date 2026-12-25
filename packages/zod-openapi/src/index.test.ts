@@ -814,6 +814,78 @@ describe('JSON and Form', () => {
     functionInForm.mockReset()
     functionInJSON.mockReset()
   })
+
+  describe('required', () => {
+    const app = new OpenAPIHono()
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/posts',
+        request: {
+          body: {
+            content: {
+              'application/json': { schema: z.object({ title: z.string() }) },
+              'multipart/form-data': { schema: z.object({ name: z.string() }) },
+              'text/plain': { schema: z.string() },
+            },
+            required: true,
+          },
+        },
+        responses: {
+          200: {
+            description: 'Post a post',
+          },
+        },
+      }),
+      (c) => c.json({ json: c.req.valid('json'), form: c.req.valid('form') })
+    )
+
+    it('Should validate a JSON body with the JSON schema only', async () => {
+      const res = await app.request('/posts', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'foo' }),
+        headers: { 'content-type': 'application/json' },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ json: { title: 'foo' }, form: {} })
+    })
+
+    it('Should validate a form body with the form schema only', async () => {
+      const form = new FormData()
+      form.append('name', 'foo')
+      const res = await app.request('/posts', { method: 'POST', body: form })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ json: {}, form: { name: 'foo' } })
+    })
+
+    it('Should pass a body of another declared type to the handler', async () => {
+      const res = await app.request('/posts', {
+        method: 'POST',
+        body: 'foo',
+        headers: { 'content-type': 'text/plain' },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ json: {}, form: {} })
+    })
+
+    it('Should return 400 for a body that does not match its schema', async () => {
+      const form = new FormData()
+      form.append('title', 'foo')
+      const invalidForm = await app.request('/posts', { method: 'POST', body: form })
+      expect(invalidForm.status).toBe(400)
+      const invalidJSON = await app.request('/posts', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'foo' }),
+        headers: { 'content-type': 'application/json' },
+      })
+      expect(invalidJSON.status).toBe(400)
+    })
+
+    it('Should return 400 when the body is absent', async () => {
+      const res = await app.request('/posts', { method: 'POST' })
+      expect(res.status).toBe(400)
+    })
+  })
 })
 
 describe('JSON and Text response', () => {
