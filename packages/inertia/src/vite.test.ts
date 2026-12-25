@@ -24,7 +24,10 @@ describe('inertiaPages', () => {
   it('resolves default pagesDir and outFile relative to the Vite project root', async () => {
     const projectRoot = createProjectRoot()
     mkdirSync(join(projectRoot, 'app', 'pages', 'Posts'), { recursive: true })
-    writeFileSync(join(projectRoot, 'app', 'pages', 'Home.tsx'), 'export default function Home() {}')
+    writeFileSync(
+      join(projectRoot, 'app', 'pages', 'Home.tsx'),
+      'export default function Home() {}'
+    )
     writeFileSync(
       join(projectRoot, 'app', 'pages', 'Posts', 'Show.tsx'),
       'export default function Show() {}'
