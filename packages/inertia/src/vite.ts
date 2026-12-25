@@ -58,9 +58,10 @@ export interface InertiaPagesOptions {
  * props type of the Hono route that renders `C`.
  */
 export function inertiaPages(options: InertiaPagesOptions = {}): Plugin {
-  const cwd = process.cwd()
-  const pagesDir = resolve(cwd, options.pagesDir ?? 'app/pages')
-  const outFile = resolve(cwd, options.outFile ?? 'app/pages.gen.ts')
+  const pagesDirOption = options.pagesDir ?? 'app/pages'
+  const outFileOption = options.outFile ?? 'app/pages.gen.ts'
+  let pagesDir = resolve(process.cwd(), pagesDirOption)
+  let outFile = resolve(process.cwd(), outFileOption)
   const extensions = (options.extensions ?? ['tsx']).map((ext) => '.' + ext)
   const exclude = new Set(options.exclude ?? ['Layout'])
   const serverModule = options.serverModule ?? './server'
@@ -119,6 +120,10 @@ export type { PageProps } from '${packageName}'
 
   return {
     name: '@hono/inertia:pages',
+    configResolved(config) {
+      pagesDir = resolve(config.root, pagesDirOption)
+      outFile = resolve(config.root, outFileOption)
+    },
     buildStart() {
       generate()
     },
