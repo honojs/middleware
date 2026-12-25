@@ -880,7 +880,7 @@ function addBasePathToDocument(document: Record<string, any>, basePath: string) 
 }
 
 function isJSONContentType(contentType: string) {
-  return /^application\/([a-z-\.]+\+)?json/i.test(contentType)
+  return /^application\/([\w.-]+\+)?json/i.test(contentType)
 }
 
 // Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
