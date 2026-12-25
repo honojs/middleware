@@ -203,6 +203,42 @@ describe('RSS Plugin', () => {
     expect(rssContent).toContain('<description>The &quot;best&quot; guide.</description>')
   })
 
+  it('should read a title and description that span several lines', async () => {
+    const app = new Hono()
+    app.get('/guide', (c) =>
+      c.html(`<html>
+        <head>
+          <title>
+            Getting started
+            with Hono
+          </title>
+          <meta
+            name="description"
+            content="Install Hono
+              and write your first app."
+          />
+        </head>
+      </html>`)
+    )
+
+    await toSSG(app, mockFsModule, {
+      plugins: [
+        rssPlugin({
+          baseUrl: 'https://example.com',
+          feedTitle: 'Test Feed',
+          feedDescription: 'This is a test RSS feed.',
+        }),
+      ],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const rssContent = writtenFiles[path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')]
+    expect(rssContent).toContain('<title>Getting started with Hono</title>')
+    expect(rssContent).toContain(
+      '<description>Install Hono and write your first app.</description>'
+    )
+  })
+
   it('should use custom output directory', async () => {
     const app = new Hono()
     app.get('/', (c) =>
