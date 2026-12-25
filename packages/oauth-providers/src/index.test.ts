@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { setupServer } from 'msw/node'
 import {
   discordCodeError,
+  discordFullUser,
   discordRefreshToken,
   discordRefreshTokenError,
   discordToken,
@@ -361,6 +362,23 @@ describe('OAuth Middleware', () => {
     return c.json({
       token,
       refreshToken,
+      grantedScopes,
+      user,
+    })
+  })
+  app.use(
+    '/discord-identify',
+    discordAuth({
+      client_id,
+      client_secret,
+      scope: ['identify'],
+    })
+  )
+  app.get('/discord-identify', (c) => {
+    const user = c.get('user-discord')
+    const grantedScopes = c.get('granted-scopes')
+
+    return c.json({
       grantedScopes,
       user,
     })
@@ -1018,7 +1036,11 @@ describe('OAuth Middleware', () => {
 
         expect(res).not.toBeNull()
         expect(res.status).toBe(200)
-        expect(response.user).toEqual(discordUser.user)
+        expect(response.user).toEqual({
+          ...discordUser.user,
+          email: discordFullUser.email,
+          verified: discordFullUser.verified,
+        })
         expect(response.grantedScopes).toEqual(['identify', 'email'])
         expect(response.token).toEqual({
           token: discordToken.access_token,
@@ -1028,6 +1050,38 @@ describe('OAuth Middleware', () => {
           token: discordToken.refresh_token,
           expires_in: 0,
         })
+      })
+
+      it('Should not include email without the email scope', async () => {
+        const res = await app.request(
+          '/discord-identify?code=identify-only-code&state=valid-state',
+          {
+            headers: { cookie: 'state=valid-state' },
+          }
+        )
+        const response = (await res.json()) as {
+          user: DiscordUser
+          grantedScopes: string[]
+        }
+
+        expect(res).not.toBeNull()
+        expect(res.status).toBe(200)
+        expect(response.user).toEqual(discordUser.user)
+        expect(response.user.email).toBeUndefined()
+        expect(response.grantedScopes).toEqual(['identify'])
+      })
+
+      it.each([
+        ['user-error-description-code', 'Discord user error description.'],
+        ['user-error-code', 'Discord user error.'],
+        ['user-error-message-code', 'Discord user message.'],
+      ])('Should throw error when fetching the full user fails with %s', async (code, message) => {
+        const res = await app.request(`/discord?code=${code}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(message)
       })
     })
 
