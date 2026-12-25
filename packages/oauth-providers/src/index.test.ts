@@ -736,6 +736,16 @@ describe('OAuth Middleware', () => {
         )
       })
 
+      it('Should URL-encode the request URL used as redirect_uri', async () => {
+        const res = await app.request('http://localhost/github/app?next=/a&b=1')
+        expect(res?.status).toBe(302)
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.get('b')).toBeNull()
+        expect(redirectUrl.searchParams.get('redirect_uri')).toBe(
+          'http://localhost/github/app?next=/a&b=1'
+        )
+      })
+
       it('Should throw error for invalide code', async () => {
         const res = await app.request('/github/app?code=9348ffdsd-sdsdbad-code&state=valid-state', {
           headers: { cookie: 'state=valid-state' },
