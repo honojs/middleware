@@ -760,7 +760,7 @@ export class OpenAPIHono<
     path: SubPath,
     app?: HonoBase<SubEnv, SubSchema, SubBasePath>
   ): OpenAPIHono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> & S, BasePath> {
-    const pathForOpenAPI = path.replaceAll(/:([^\/]+)/g, '{$1}')
+    const pathForOpenAPI = toOpenAPIPath(path)
     super.route(path, app as any)
 
     if (!(app instanceof OpenAPIHono)) {
@@ -780,7 +780,7 @@ export class OpenAPIHono<
             path: mergePath(
               pathForOpenAPI,
               // @ts-expect-error _basePath is private
-              app._basePath.replaceAll(/:([^\/]+)/g, '{$1}'),
+              toOpenAPIPath(app._basePath),
               def.route.path
             ),
           })
@@ -793,7 +793,7 @@ export class OpenAPIHono<
             path: mergePath(
               pathForOpenAPI,
               // @ts-expect-error _basePath is private
-              app._basePath.replaceAll(/:([^\/]+)/g, '{$1}'),
+              toOpenAPIPath(app._basePath),
               def.webhook.path
             ),
           })
@@ -866,11 +866,17 @@ export const createRoute = <P extends string, R extends Omit<RouteConfig, 'path'
 extendZodWithOpenApi({ ZodType } as unknown as typeof z)
 export { extendZodWithOpenApi, z }
 
+// Converts Hono's path parameters to OpenAPI ones. The regex of a parameter such as `:id{[0-9]+}`
+// is dropped because an OpenAPI path template can only hold the name.
+function toOpenAPIPath(path: string) {
+  return path.replaceAll(/:([^/{}]+)(?:\{(?:[^{}]|\{[^{}]*\})+\})?/g, '{$1}')
+}
+
 function addBasePathToDocument(document: Record<string, any>, basePath: string) {
   const updatedPaths: Record<string, any> = {}
 
   Object.keys(document.paths).forEach((path) => {
-    updatedPaths[mergePath(basePath.replaceAll(/:([^\/]+)/g, '{$1}'), path)] = document.paths[path]
+    updatedPaths[mergePath(toOpenAPIPath(basePath), path)] = document.paths[path]
   })
 
   return {
