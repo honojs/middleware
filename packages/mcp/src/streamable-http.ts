@@ -248,6 +248,10 @@ export class StreamableHTTPTransport implements Transport {
       return streamSSE(ctx, async (stream) => {
         const resolvedStreamId = typeof streamId === 'string' ? streamId : await streamId(stream)
 
+        // A client can resume a stream before the server notices that the old connection dropped.
+        // Close the old one now, otherwise its late abort would unregister this stream.
+        this.#streamMapping.get(resolvedStreamId)?.stream?.abort()
+
         // Keep connection alive
         const keepAlive = setInterval(() => {
           if (!stream.closed) {

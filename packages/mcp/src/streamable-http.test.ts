@@ -10,6 +10,7 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import * as z from 'zod/v4'
+import { MemoryEventStore } from './stores'
 import { StreamableHTTPTransport } from './streamable-http'
 
 /**
@@ -222,6 +223,22 @@ async function readNSSEEvents(response: Response, count: number): Promise<string
   }
 
   return events.slice(0, count).join('')
+}
+
+/**
+ * Read all SSE events in the background, returning what was received so far
+ */
+function collectSSEEvents(response: Response): () => string {
+  const decoder = new TextDecoder()
+  let received = ''
+  void response.body!.pipeTo(
+    new WritableStream({
+      write(chunk) {
+        received += decoder.decode(chunk, { stream: true })
+      },
+    })
+  )
+  return () => received
 }
 
 /**
@@ -1793,6 +1810,97 @@ describe('StreamableHTTPServerTransport with resumability', () => {
     await reader?.cancel()
     await vitest.waitFor(() => {
       expect(onerror).toHaveBeenCalledWith(new Error('disconnect callback failed'))
+    })
+
+    await stopTestServer({ transport: result.transport })
+  })
+
+  it('should keep a resumed standalone stream when the old connection closes late', async () => {
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: new MemoryEventStore(),
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const headers = {
+      Accept: 'text/event-stream',
+      'mcp-session-id': initResponse.headers.get('mcp-session-id')!,
+      'mcp-protocol-version': '2025-03-26',
+    }
+
+    const oldResponse = await result.server.request('/', { headers })
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'First' })
+    const oldReader = oldResponse.body!.getReader()
+    const { value } = await oldReader.read()
+    const lastEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1]
+
+    // The client reconnects while the server still considers the old connection open
+    const resumedResponse = await result.server.request('/', {
+      headers: { ...headers, 'last-event-id': lastEventId },
+    })
+    const received = collectSSEEvents(resumedResponse)
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Second' })
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Second')
+    })
+
+    await oldReader.cancel()
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Third' })
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Third')
+    })
+
+    await stopTestServer({ transport: result.transport })
+  })
+
+  it('should send the result on a resumed request stream when the old connection closes late', async () => {
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: new MemoryEventStore(),
+    })
+    let finishTool: (() => void) | undefined
+    result.mcpServer.registerTool('slow', {}, async (extra) => {
+      await extra.sendNotification({
+        method: 'notifications/message',
+        params: { level: 'info', data: 'Started' },
+      })
+      await extra.sendNotification({
+        method: 'notifications/message',
+        params: { level: 'info', data: 'Halfway' },
+      })
+      await new Promise<void>((resolve) => {
+        finishTool = resolve
+      })
+      return { content: [{ type: 'text', text: 'Slow result' }] }
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const newSessionId = initResponse.headers.get('mcp-session-id')!
+
+    const oldResponse = await sendPostRequest(
+      result.server,
+      { jsonrpc: '2.0', method: 'tools/call', params: { name: 'slow' }, id: 'slow-1' },
+      newSessionId
+    )
+    const oldReader = oldResponse.body!.getReader()
+    const { value } = await oldReader.read()
+    const lastEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1]
+
+    const resumedResponse = await result.server.request('/', {
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': newSessionId,
+        'last-event-id': lastEventId,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    const received = collectSSEEvents(resumedResponse)
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Halfway')
+    })
+
+    await oldReader.cancel()
+    finishTool!()
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Slow result')
     })
 
     await stopTestServer({ transport: result.transport })
