@@ -20,6 +20,8 @@ import {
   linkedInToken,
   linkedInUser,
   msentraCodeError,
+  msentraGraphError,
+  msentraNoGraphAccessCode,
   msentraRefreshToken,
   msentraToken,
   msentraUser,
@@ -1218,6 +1220,18 @@ describe('OAuth Middleware', () => {
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
         expect(text).toBe(msentraCodeError.error)
+      })
+
+      it('Should throw the error message of Microsoft Graph', async () => {
+        const res = await app.request(
+          `/msentra?code=${msentraNoGraphAccessCode}&state=valid-state`,
+          {
+            headers: { cookie: 'state=valid-state' },
+          }
+        )
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(msentraGraphError.error.message)
       })
 
       it('Should work with received code', async () => {
