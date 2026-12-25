@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import jwt from 'jsonwebtoken'
 import * as oauth2 from 'oauth4webapi'
 import crypto from 'node:crypto'
@@ -301,6 +302,32 @@ describe('oidcAuthMiddleware()', () => {
     expect(seen).toHaveLength(1)
     expect(seen[0]).toBeInstanceOf(oauth2.ResponseBodyError)
     expect((seen[0] as oauth2.ResponseBodyError).error).toBe('invalid_grant')
+  })
+  test('Should respond with the error thrown by oidcAuthRefreshErrorHook', async () => {
+    vi.mocked(oauth2.refreshTokenGrantRequest).mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'too_many_requests' }), {
+        status: 429,
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    const hookApp = new Hono()
+    hookApp.use('/*', async (c, next) => {
+      c.set('oidcAuthRefreshErrorHook', () => {
+        throw new HTTPException(503, { message: 'Authentication temporarily unavailable' })
+      })
+      await next()
+    })
+    hookApp.use('/*', oidcAuthMiddleware())
+    hookApp.all('/*', (c) => c.text('OK'))
+
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+      headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+    })
+    const res = await hookApp.request(req, {}, {})
+    expect(res.status).toBe(503)
+    expect(await res.text()).toBe('Authentication temporarily unavailable')
+    expect(res.headers.get('set-cookie')).toBeNull() // the session is kept, so a retry can succeed
   })
   test('Should still redirect on a rejected refresh when no oidcAuthRefreshErrorHook is set', async () => {
     // The hook is optional — behaviour is unchanged when it is absent.
