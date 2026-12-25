@@ -83,6 +83,12 @@ export interface ScrollDescriptor {
    * `pageName: 'users_page'` ⇒ partial reload appends `?users_page=2`).
    */
   pageName: string
+  /**
+   * `true` when the client asked for this prop to be reset (it is listed in
+   * the `X-Inertia-Reset` header). The `<InfiniteScroll>` adapter then drops
+   * its loaded pages and starts over from this response.
+   */
+  reset: boolean
 }
 
 /**
@@ -292,6 +298,14 @@ const SCROLL_MARKER = Symbol.for('@hono/inertia/scroll')
  * Laravel adapter.
  */
 const INFINITE_SCROLL_MERGE_INTENT_HEADER = 'X-Inertia-Infinite-Scroll-Merge-Intent'
+
+/**
+ * Request header listing the props the client wants replaced instead of
+ * merged, sent by `router.reload({ reset: ['posts'] })` (and by
+ * `<InfiniteScroll>` when its filters change). Mirrors
+ * `Inertia\Support\Header::RESET` from the Laravel adapter.
+ */
+const RESET_HEADER = 'X-Inertia-Reset'
 
 /**
  * Internal marker produced by {@link scroll}. The renderer detects this,
@@ -530,6 +544,10 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
       const scrollDirection: 'append' | 'prepend' =
         scrollMergeIntent === 'prepend' ? 'prepend' : 'append'
 
+      // Props listed in X-Inertia-Reset are sent without merge metadata, so
+      // the client replaces its cached value instead of combining with it.
+      const resetKeys = parseKeys(c.req.header(RESET_HEADER)) ?? []
+
       const kept: [string, unknown][] = []
       const deferredGroups: Record<string, string[]> = {}
       const mergeProps: string[] = []
@@ -551,6 +569,7 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
           kept.push([key, value])
           continue
         }
+        const isReset = resetKeys.includes(key)
         // Scroll markers emit pagination metadata on every response and opt
         // the prop into the merge protocol so the client appends/prepends
         // each incoming page to the cached array. Checked before isMerge so
@@ -561,14 +580,17 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
             nextPage: value.nextPage,
             currentPage: value.currentPage,
             pageName: value.pageName,
+            reset: isReset,
           }
-          if (scrollDirection === 'prepend') {
-            prependProps.push(key)
-          } else {
-            mergeProps.push(key)
-          }
-          for (const p of value.matchOn) {
-            matchPropsOn.push(`${key}.${p}`)
+          if (!isReset) {
+            if (scrollDirection === 'prepend') {
+              prependProps.push(key)
+            } else {
+              mergeProps.push(key)
+            }
+            for (const p of value.matchOn) {
+              matchPropsOn.push(`${key}.${p}`)
+            }
           }
           kept.push([key, value.data])
           continue
@@ -577,15 +599,18 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
         // the client knows which keys to combine on the *next* partial reload.
         // The wrapped value is unwrapped here and treated like a plain prop.
         if (isMerge(value)) {
-          if (value.strategy === 'append') {
-            mergeProps.push(key)
-          } else if (value.strategy === 'prepend') {
-            prependProps.push(key)
-          } else {
-            deepMergeProps.push(key)
-          }
-          for (const p of value.matchOn) {
-            matchPropsOn.push(`${key}.${p}`)
+          // A reset prop is sent like a plain prop, so the client replaces it.
+          if (!isReset) {
+            if (value.strategy === 'append') {
+              mergeProps.push(key)
+            } else if (value.strategy === 'prepend') {
+              prependProps.push(key)
+            } else {
+              deepMergeProps.push(key)
+            }
+            for (const p of value.matchOn) {
+              matchPropsOn.push(`${key}.${p}`)
+            }
           }
           // Unwrap and forward to the same lazy-resolution path used for plain
           // props, so `merge(() => fetchPosts(), ...)` resolves on partial
