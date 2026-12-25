@@ -598,7 +598,9 @@ export class OpenAPIHono<
           const validator = zValidator('json', schema, effectiveHook as any) as MiddlewareHandler
           const mw: MiddlewareHandler = async (c, next) => {
             const contentType = c.req.header('content-type')
-            if (contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required) {
+            if (
+              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
+            ) {
               return await validator(c, next)
             }
             c.req.addValidatedData('json', {})
@@ -612,7 +614,9 @@ export class OpenAPIHono<
           const validator = zValidator('form', schema, effectiveHook as any) as MiddlewareHandler
           const mw: MiddlewareHandler = async (c, next) => {
             const contentType = c.req.header('content-type')
-            if (contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required) {
+            if (
+              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
+            ) {
               return await validator(c, next)
             }
             c.req.addValidatedData('form', {})
