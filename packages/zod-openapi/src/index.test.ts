@@ -881,6 +881,15 @@ describe('JSON and Form', () => {
       expect(invalidJSON.status).toBe(400)
     })
 
+    it('Should validate every media type that is accepted as JSON', async () => {
+      const res = await app.request('/posts', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'foo' }),
+        headers: { 'content-type': 'application/vnd.api2+json' },
+      })
+      expect(res.status).toBe(400)
+    })
+
     it('Should return 400 when the body is absent', async () => {
       const res = await app.request('/posts', { method: 'POST' })
       expect(res.status).toBe(400)
