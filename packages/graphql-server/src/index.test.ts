@@ -7,6 +7,7 @@ import {
 } from 'graphql'
 import { Hono } from 'hono'
 import type { Context, Next } from 'hono'
+import { validator } from 'hono/validator'
 import { errorMessages, graphqlServer } from '.'
 import type { RootResolver } from '.'
 
@@ -479,6 +480,63 @@ describe('GraphQL Middleware - POST functionality', () => {
         'Content-Type': 'application/graphql',
       },
       body: 'query helloWho($who: String){ test(who: $who) }',
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST JSON query after a validator has read the body', async () => {
+    const app = new Hono()
+    app.use(
+      '/graphql',
+      validator('json', (value: unknown) => value),
+      graphqlServer({ schema: TestSchema })
+    )
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query: '{ test(who: "Dolly") }' }),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST url encoded query after c.req.parseBody() has read the body', async () => {
+    const app = new Hono()
+    app.use('/graphql', async (c, next) => {
+      await c.req.parseBody()
+      await next()
+    })
+    app.use('/graphql', graphqlServer({ schema: TestSchema }))
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ query: '{ test(who: "Dolly") }' }).toString(),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST raw text query after c.req.text() has read the body', async () => {
+    const app = new Hono()
+    app.use('/graphql', async (c, next) => {
+      await c.req.text()
+      await next()
+    })
+    app.use('/graphql', graphqlServer({ schema: TestSchema }))
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/graphql',
+      },
+      body: '{ test(who: "Dolly") }',
     })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
