@@ -582,6 +582,54 @@ describe('JSON', () => {
     })
   })
 
+  describe.each(['application/vnd.example.v2+json', 'application/vnd.my_app+json'])(
+    'Content-Type %s',
+    (mediaType) => {
+      const app = new OpenAPIHono()
+
+      app.openapi(
+        createRoute({
+          method: 'post',
+          path: '/posts',
+          request: {
+            body: {
+              content: {
+                [mediaType]: {
+                  schema: RequestSchema,
+                },
+              },
+              required: true,
+            },
+          },
+          responses: {
+            200: {
+              description: 'Post a post',
+            },
+          },
+        }),
+        (c) => c.json(c.req.valid('json' as never))
+      )
+
+      const post = (body: unknown) =>
+        app.request('/posts', {
+          method: 'POST',
+          body: JSON.stringify(body),
+          headers: { 'Content-Type': mediaType },
+        })
+
+      it('Should return 200 response with correct contents', async () => {
+        const res = await post({ id: 123, title: 'Good title' })
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ id: 123, title: 'Good title' })
+      })
+
+      it('Should return 400 response for invalid request data', async () => {
+        const res = await post({})
+        expect(res.status).toBe(400)
+      })
+    }
+  )
+
   describe('required', () => {
     const route = createRoute({
       method: 'post',
@@ -3539,6 +3587,27 @@ describe('Media type gate for request bodies', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ idType: 'number' })
   })
+
+  it.each(['application/vnd.example.v2+json', 'application/vnd.my_app+json'])(
+    'Should validate the body when the content-type is %s',
+    async (contentType) => {
+      const headers = { 'content-type': contentType }
+      const valid = await app.request('/posts', {
+        method: 'POST',
+        body: JSON.stringify({ id: 123 }),
+        headers,
+      })
+      expect(valid.status).toBe(200)
+      expect(await valid.json()).toEqual({ idType: 'number' })
+
+      const invalid = await app.request('/posts', {
+        method: 'POST',
+        body: JSON.stringify({ id: '123' }),
+        headers,
+      })
+      expect(invalid.status).toBe(400)
+    }
+  )
 
   it('Should return 415 when the body is required and the content-type does not match', async () => {
     const res = await createApp(true).request('/posts', {
