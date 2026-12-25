@@ -596,39 +596,33 @@ export class OpenAPIHono<
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore we can ignore the type error since Zod Validator's types are not used
           const validator = zValidator('json', schema, effectiveHook as any) as MiddlewareHandler
-          if (route.request?.body?.required) {
-            validators.push(validator)
-          } else {
-            const mw: MiddlewareHandler = async (c, next) => {
-              if (c.req.header('content-type')) {
-                if (isJSONContentType(c.req.header('content-type')!)) {
-                  return await validator(c, next)
-                }
-              }
-              c.req.addValidatedData('json', {})
-              await next()
+          const mw: MiddlewareHandler = async (c, next) => {
+            const contentType = c.req.header('content-type')
+            if (
+              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
+            ) {
+              return await validator(c, next)
             }
-            validators.push(mw)
+            c.req.addValidatedData('json', {})
+            await next()
           }
+          validators.push(mw)
         }
         if (isFormContentType(mediaType)) {
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore we can ignore the type error since Zod Validator's types are not used
           const validator = zValidator('form', schema, effectiveHook as any) as MiddlewareHandler
-          if (route.request?.body?.required) {
-            validators.push(validator)
-          } else {
-            const mw: MiddlewareHandler = async (c, next) => {
-              if (c.req.header('content-type')) {
-                if (isFormContentType(c.req.header('content-type')!)) {
-                  return await validator(c, next)
-                }
-              }
-              c.req.addValidatedData('form', {})
-              await next()
+          const mw: MiddlewareHandler = async (c, next) => {
+            const contentType = c.req.header('content-type')
+            if (
+              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
+            ) {
+              return await validator(c, next)
             }
-            validators.push(mw)
+            c.req.addValidatedData('form', {})
+            await next()
           }
+          validators.push(mw)
         }
       }
     }
