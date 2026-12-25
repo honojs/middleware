@@ -6,6 +6,14 @@ export type MSEntraErrorResponse = {
   error_codes: number[]
 }
 
+// Microsoft Graph replies with an error object, unlike the token endpoint
+export type MSEntraGraphErrorResponse = {
+  error: {
+    code: string
+    message: string
+  }
+}
+
 export type MSEntraTokenResponse = {
   access_token: string
   expires_in: number

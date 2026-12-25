@@ -12,6 +12,7 @@ import type { GoogleErrorResponse, GoogleTokenResponse, GoogleUser } from './src
 import type { LinkedInErrorResponse, LinkedInTokenResponse } from './src/providers/linkedin'
 import type {
   MSEntraErrorResponse,
+  MSEntraGraphErrorResponse,
   MSEntraTokenResponse,
   MSEntraUser,
 } from './src/providers/msentra'
@@ -225,18 +226,23 @@ export const handlers = [
       if (body.get('code') === dummyCode || body.get('refresh_token') === msentraRefreshToken) {
         return HttpResponse.json(msentraToken)
       }
+      if (body.get('code') === msentraNoGraphAccessCode) {
+        return HttpResponse.json({ ...msentraToken, access_token: 'no-graph-access' })
+      }
       return HttpResponse.json(msentraCodeError)
     }
   ),
   http.get(
     'https://graph.microsoft.com/v1.0/me',
-    async ({ request }): Promise<StrictResponse<Partial<MSEntraUser> | MSEntraErrorResponse>> => {
+    async ({
+      request,
+    }): Promise<StrictResponse<Partial<MSEntraUser> | MSEntraGraphErrorResponse>> => {
       const authorization = request.headers.get('authorization')
 
       if (authorization === `Bearer ${msentraToken.access_token}`) {
         return HttpResponse.json(msentraUser)
       }
-      return HttpResponse.json(msentraCodeError)
+      return HttpResponse.json(msentraGraphError, { status: 401 })
     }
   ),
   // OpenStreetMap
@@ -645,6 +651,13 @@ export const msentraCodeError = {
   error: 'invalid_grant',
   error_description: 'AADSTS1234567: Invalid request.',
   error_codes: [1234567],
+}
+export const msentraNoGraphAccessCode = 'msentra-no-graph-access'
+export const msentraGraphError = {
+  error: {
+    code: 'InvalidAuthenticationToken',
+    message: 'Access token validation failure. Invalid audience.',
+  },
 }
 
 // OpenStreetMap access tokens do not expire, so the token response carries
