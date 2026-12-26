@@ -3826,3 +3826,67 @@ describe('Media type gate for request bodies', () => {
     })
   })
 })
+
+describe('HEAD method', () => {
+  it('Should handle HEAD routes without matching GET and keep the HEAD operation in the OpenAPI doc', async () => {
+    const headApp = new OpenAPIHono()
+    const headRoute = createRoute({
+      method: 'head',
+      path: '/items/{id}',
+      middleware: async (c, next) => {
+        await next()
+        c.header('x-mw', 'ran')
+      },
+      request: {
+        params: z.object({ id: z.string().min(1) }),
+      },
+      responses: {
+        200: { description: 'OK' },
+      },
+    })
+
+    headApp.openapi(headRoute, (c) => c.body(null, 200, { 'x-item-id': c.req.valid('param').id }))
+
+    headApp.openapi(
+      createRoute({
+        method: 'head',
+        path: '/both',
+        responses: { 200: { description: 'HEAD OK' } },
+      }),
+      (c) => c.body(null, 200, { 'x-method': 'head' })
+    )
+    headApp.openapi(
+      createRoute({
+        method: 'get',
+        path: '/both',
+        responses: { 200: { description: 'GET OK' } },
+      }),
+      (c) => c.text('ok', 200, { 'x-method': 'get' })
+    )
+
+    const headRes = await headApp.request('/items/42', { method: 'HEAD' })
+    expect(headRes.status).toBe(200)
+    expect(headRes.headers.get('x-item-id')).toBe('42')
+    expect(headRes.headers.get('x-mw')).toBe('ran')
+    expect(await headRes.text()).toBe('')
+
+    const getOnlyRes = await headApp.request('/items/42', { method: 'GET' })
+    expect(getOnlyRes.status).toBe(404)
+
+    const bothHeadRes = await headApp.request('/both', { method: 'HEAD' })
+    expect(bothHeadRes.status).toBe(200)
+    expect(bothHeadRes.headers.get('x-method')).toBe('head')
+
+    const bothGetRes = await headApp.request('/both', { method: 'GET' })
+    expect(bothGetRes.status).toBe(200)
+    expect(bothGetRes.headers.get('x-method')).toBe('get')
+    expect(await bothGetRes.text()).toBe('ok')
+
+    const doc = headApp.getOpenAPIDocument({
+      openapi: '3.0.0',
+      info: { title: 'HEAD Test', version: '1.0.0' },
+    })
+    expect(doc.paths['/items/{id}']?.head).toBeDefined()
+    expect(doc.paths['/items/{id}']?.get).toBeUndefined()
+  })
+})

@@ -21,6 +21,7 @@ import type {
   Handler,
   Input,
   MiddlewareHandler,
+  Next,
   NotFoundHandler,
   Schema,
   ToSchema,
@@ -639,13 +640,22 @@ export class OpenAPIHono<
         : [routeMiddleware]
       : []
 
-    this.on(
-      [route.method],
-      [route.path.replaceAll(/\/{(.+?)}/g, '/:$1')],
-      ...middleware,
-      ...validators,
-      handler
-    )
+    const routePath = route.path.replaceAll(/\/{(.+?)}/g, '/:$1')
+    const routeHandlers = [...middleware, ...validators, handler]
+
+    if (route.method === 'head') {
+      // Hono dispatches HEAD requests through GET routes, so a route registered under HEAD never matches.
+      const headHandler: MiddlewareHandler = (c, next) => {
+        if (c.req.method !== 'HEAD') {
+          return next()
+        }
+        return runHandlers(routeHandlers as MiddlewareHandler[], c, next)
+      }
+      this.on(['get'], [routePath], headHandler)
+      return this
+    }
+
+    this.on([route.method], [routePath], ...routeHandlers)
     return this
   }
 
@@ -937,4 +947,28 @@ function isFormContentType(contentType: string) {
   return (
     lower.startsWith('multipart/form-data') || lower.startsWith('application/x-www-form-urlencoded')
   )
+}
+
+function runHandlers(
+  handlers: MiddlewareHandler[],
+  c: Context,
+  next: Next
+): Promise<Response | void> {
+  let index = -1
+  const dispatch = async (i: number): Promise<void> => {
+    if (i <= index) {
+      throw new Error('next() called multiple times')
+    }
+    index = i
+    const fn = handlers[i]
+    if (!fn) {
+      await next()
+      return
+    }
+    const res = await fn(c, () => dispatch(i + 1))
+    if (res && !c.finalized) {
+      c.res = res
+    }
+  }
+  return dispatch(0).then(() => (c.finalized ? c.res : undefined))
 }
