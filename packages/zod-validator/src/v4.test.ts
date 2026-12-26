@@ -542,6 +542,84 @@ describe('Case-Insensitive Headers', () => {
     }
     type verify = Expect<Equal<Expected, Actual>>
   })
+
+  it('Should match header keys case-insensitively when the schema is a union', async () => {
+    const app = new Hono()
+    const headerSchema = z.union([
+      z.object({ 'X-Api-Key': z.string() }),
+      z.object({ Authorization: z.string() }),
+    ])
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const apiKey = await app.request('/', { headers: { 'x-api-key': 'key' } })
+    expect(apiKey.status).toBe(200)
+    expect(await apiKey.json()).toEqual({ 'X-Api-Key': 'key' })
+
+    const authorization = await app.request('/', { headers: { authorization: 'Bearer token' } })
+    expect(authorization.status).toBe(200)
+    expect(await authorization.json()).toEqual({ Authorization: 'Bearer token' })
+
+    const neither = await app.request('/')
+    expect(neither.status).toBe(400)
+  })
+
+  it('Should match header keys case-insensitively when the schema is an intersection', async () => {
+    const app = new Hono()
+    const headerSchema = z
+      .object({ 'X-Api-Key': z.string() })
+      .and(z.object({ Authorization: z.string() }))
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', {
+      headers: { 'x-api-key': 'key', authorization: 'Bearer token' },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'X-Api-Key': 'key', Authorization: 'Bearer token' })
+
+    const missing = await app.request('/', { headers: { 'x-api-key': 'key' } })
+    expect(missing.status).toBe(400)
+  })
+
+  it('Should match header keys case-insensitively when the schema chains transforms', async () => {
+    const app = new Hono()
+    const headerSchema = z
+      .object({ 'X-Api-Key': z.string() })
+      .transform((value) => value)
+      .transform((value) => value)
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'x-api-key': 'key' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'X-Api-Key': 'key' })
+  })
+
+  it('Should match header keys case-insensitively when the schema is readonly', async () => {
+    const app = new Hono()
+    const headerSchema = z.object({ 'X-Api-Key': z.string() }).readonly()
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'x-api-key': 'key' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'X-Api-Key': 'key' })
+  })
+
+  it('Should keep the lowercase name when the schema also uses that spelling', async () => {
+    const app = new Hono()
+    const headerSchema = z.union([
+      z.object({ authorization: z.string() }),
+      z.object({ Authorization: z.string(), 'X-Tenant': z.string() }),
+    ])
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { authorization: 'Bearer token' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ authorization: 'Bearer token' })
+  })
 })
 
 describe('With options + validationFunction', () => {
