@@ -75,7 +75,45 @@ export function tdValidator<
   schema: T,
   hook?: Hook<Static<T>, E, P>,
   options?: TErrorOptions
+): MiddlewareHandler<E, P, V>
+
+/**
+ * TypeDriver Validator Middleware for Hono with error options and no hook.
+ *
+ * @param target - Validation target: 'json', 'query', 'param', 'header', 'cookie', or 'form'.
+ * @param schema - TypeScript DSL, JSON Schema, or Standard Schema (Zod, Valibot, ArkType, TypeBox, etc.)
+ * @param options - TypeDriver error options (format, locale, etc.)
+ * @returns A Hono middleware handler.
+ */
+export function tdValidator<
+  const T,
+  Target extends keyof ValidationTargets,
+  E extends Env,
+  P extends string,
+  V extends {
+    in: { [K in Target]: Static<T> }
+    out: { [K in Target]: ExcludeResponseType<Static<T>> }
+  },
+>(target: Target, schema: T, options: TErrorOptions): MiddlewareHandler<E, P, V>
+
+export function tdValidator<
+  const T,
+  Target extends keyof ValidationTargets,
+  E extends Env,
+  P extends string,
+  V extends {
+    in: { [K in Target]: Static<T> }
+    out: { [K in Target]: ExcludeResponseType<Static<T>> }
+  },
+>(
+  target: Target,
+  schema: T,
+  hookOrOptions?: Hook<Static<T>, E, P> | TErrorOptions,
+  optionsWithHook?: TErrorOptions
 ): MiddlewareHandler<E, P, V> {
+  const isHook = typeof hookOrOptions === 'function'
+  const hook = isHook ? hookOrOptions : undefined
+  const options = isHook ? optionsWithHook : (hookOrOptions ?? optionsWithHook)
   const compiled = compile(schema)
   return validator(target, async (data, context) => {
     if (compiled.check(data)) {
