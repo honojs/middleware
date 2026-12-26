@@ -243,6 +243,9 @@ export const setClientAuth = (c: Context, clientAuth: oauth2.ClientAuth): void =
   c.set('oidcClientAuth', clientAuth)
 }
 
+// Errors thrown by the oidcAuthRefreshErrorHook, which the middleware must not replace
+const refreshHookErrors = new WeakMap<Context, unknown>()
+
 /**
  * Validates and parses session JWT and returns the OIDC user metadata.
  * If the session is invalid or expired, revokes the session and returns null.
@@ -303,7 +306,12 @@ export const getAuth = async (c: Context): Promise<OidcAuth | null> => {
           // redirecting to re-authenticate.
           const refreshErrorHook = c.get('oidcAuthRefreshErrorHook')
           if (refreshErrorHook !== undefined) {
-            await refreshErrorHook(error, c)
+            try {
+              await refreshErrorHook(error, c)
+            } catch (hookError) {
+              refreshHookErrors.set(c, hookError)
+              throw hookError
+            }
           }
           deleteSessionCookie(c, env)
           return null
@@ -593,7 +601,10 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
         setCookie(c, 'continue', continueUrl, cookieOptions)
         return c.redirect(url)
       }
-    } catch {
+    } catch (error) {
+      if (refreshHookErrors.get(c) === error) {
+        throw error
+      }
       deleteSessionCookie(c, env)
       throw new HTTPException(500, { message: 'Invalid session' })
     }
