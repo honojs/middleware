@@ -89,8 +89,17 @@ function sanitizeArktypeIssues(
         delete dataCopy[field]
       }
       // Preserve prototype chain to maintain toJSON method
-      const sanitizedIssue = Object.create(Object.getPrototypeOf(issue))
-      Object.assign(sanitizedIssue, issue, { data: dataCopy })
+      const sanitizedIssue = Object.create(
+        Object.getPrototypeOf(issue),
+        Object.getOwnPropertyDescriptors(issue)
+      )
+      Object.assign(sanitizedIssue, { data: dataCopy })
+      const { input } = issue as { input?: { errors?: unknown } }
+      if (Array.isArray(input?.errors)) {
+        Object.assign(sanitizedIssue, {
+          input: { ...input, errors: sanitizeArktypeIssues(input.errors, restrictedFields) },
+        })
+      }
       return sanitizedIssue
     }
     return issue
@@ -116,6 +125,9 @@ function sanitizeValibotIssues(
           }
         }
       }
+    }
+    if (issue && typeof issue === 'object' && 'issues' in issue && Array.isArray(issue.issues)) {
+      sanitizeValibotIssues(issue.issues, restrictedFields)
     }
     return issue
   }) as readonly StandardSchemaV1.Issue[]

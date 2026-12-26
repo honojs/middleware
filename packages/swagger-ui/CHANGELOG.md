@@ -1,5 +1,17 @@
 # @hono/swagger-ui
 
+## 0.6.5
+
+### Patch Changes
+
+- [#2369](https://github.com/honojs/middleware/pull/2369) [`a526e82`](https://github.com/honojs/middleware/commit/a526e820b8cadb286c844ba3a8a8e33713665de5) Thanks [@PedroHenrique0713](https://github.com/PedroHenrique0713)! - Render `showMutatedRequest`, the option name Swagger UI reads. The misspelled `showMutabledRequest` is deprecated and now rendered as `showMutatedRequest`.
+
+## 0.6.4
+
+### Patch Changes
+
+- [#2318](https://github.com/honojs/middleware/pull/2318) [`6b6e871`](https://github.com/honojs/middleware/commit/6b6e871b2075cc73069bd09e910b78e140a61152) Thanks [@cosmoh8sgrass](https://github.com/cosmoh8sgrass)! - Quote and escape string values passed to the `filter` option so string filters render valid JavaScript
+
 ## 0.6.3
 
 ### Patch Changes

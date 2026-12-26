@@ -1,5 +1,17 @@
 # @hono/standard-validator
 
+## 0.4.3
+
+### Patch Changes
+
+- [#2313](https://github.com/honojs/middleware/pull/2313) [`a6c9e62`](https://github.com/honojs/middleware/commit/a6c9e627ae82723a6883a4f6d18d633e854e53e7) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Handle field names that match `Object.prototype` properties in `flattenErrors`.
+
+## 0.4.2
+
+### Patch Changes
+
+- [#2322](https://github.com/honojs/middleware/pull/2322) [`69903c1`](https://github.com/honojs/middleware/commit/69903c1867e7e9d330b8771e7c71d39c025b56ce) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - Do not echo the cookie header in nested parts of the default 400 body for header validation
+
 ## 0.4.1
 
 ### Patch Changes

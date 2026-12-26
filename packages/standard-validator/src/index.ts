@@ -30,8 +30,14 @@ type Hook<
   P extends string,
   Target extends keyof ValidationTargets = keyof ValidationTargets,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> =
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void>,
 > = (
   result: (
     | { success: true; data: T }
@@ -122,8 +128,10 @@ const sValidator = <
   },
   V extends I = I,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    FailedResponse<ValidationTargets[Target]>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> = FailedResponse<ValidationTargets[Target]>,
 >(
   target: Target,
   schema: Schema,
@@ -184,8 +192,13 @@ export const flattenErrors = (issues: readonly StandardSchemaV1.Issue[]): Flatte
     const [issuePath] = path
     const key = typeof issuePath === 'object' ? issuePath.key : issuePath
 
-    if (typeof key !== 'undefined' && !fieldErrors[key]) {
-      fieldErrors[key] = []
+    if (typeof key !== 'undefined' && !Object.prototype.hasOwnProperty.call(fieldErrors, key)) {
+      Object.defineProperty(fieldErrors, key, {
+        value: [],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
     }
 
     const errors = typeof key !== 'undefined' ? fieldErrors[key] : formErrors

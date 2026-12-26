@@ -1,5 +1,17 @@
 # @hono/event-emitter
 
+## 2.0.2
+
+### Patch Changes
+
+- [#2389](https://github.com/honojs/middleware/pull/2389) [`c29d7ba`](https://github.com/honojs/middleware/commit/c29d7bab5fa1832eed2ed2329d67c87cba0f655f) Thanks [@acolasso](https://github.com/acolasso)! - Do not throw when `on()` receives a handler that is already registered and the `maxHandlers` limit is reached
+
+## 2.0.1
+
+### Patch Changes
+
+- [#2294](https://github.com/honojs/middleware/pull/2294) [`c8b72cc`](https://github.com/honojs/middleware/commit/c8b72cc2214657bff82315f211c717941ebd5b6a) Thanks [@Mohith-Kumar28](https://github.com/Mohith-Kumar28)! - `createEmitter` and `emitter` now copy the handler arrays they are given. Previously `on()` pushed into the caller's arrays, so the handlers object changed and emitters created from the same object shared handlers.
+
 ## 2.0.0
 
 ### Major Changes

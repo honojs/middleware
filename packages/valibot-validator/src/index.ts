@@ -1,6 +1,7 @@
 import type { Context, Env, Handler, Input, TypedResponse, ValidationTargets } from 'hono'
 import { validator } from 'hono/validator'
 import type {
+  BaseIssue,
   GenericSchema,
   GenericSchemaAsync,
   InferInput,
@@ -27,8 +28,14 @@ export type Hook<
   P extends string,
   Target extends keyof ValidationTargets = keyof ValidationTargets,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> =
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void>,
 > = (
   result: SafeParseResult<T> & {
     target: Target
@@ -49,9 +56,17 @@ const omitFields = (value: unknown, fields: string[]): unknown => {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
 }
 
+const sanitizeIssue = (issue: BaseIssue<unknown>, fields: string[]): unknown => ({
+  ...issue,
+  input: omitFields(issue.input, fields),
+  path: issue.path?.map((item) => ({ ...item, input: omitFields(item.input, fields) })),
+  issues: issue.issues?.map((nested) => sanitizeIssue(nested, fields)),
+})
+
 /**
- * Removes sensitive fields (like cookies) from the `input` of each issue and of each
- * path item, so that the default 400 response does not echo them back to the client.
+ * Removes sensitive fields (like cookies) from the output, from the `input` of each issue
+ * and of each path item, and from nested issues, so that the default 400 response does not
+ * echo them back to the client.
  */
 const sanitizeResult = <T extends GenericSchema | GenericSchemaAsync>(
   result: SafeParseResult<T>,
@@ -63,11 +78,8 @@ const sanitizeResult = <T extends GenericSchema | GenericSchemaAsync>(
   }
   return {
     ...result,
-    issues: result.issues.map((issue) => ({
-      ...issue,
-      input: omitFields(issue.input, fields),
-      path: issue.path?.map((item) => ({ ...item, input: omitFields(item.input, fields) })),
-    })),
+    output: omitFields(result.output, fields),
+    issues: result.issues.map((issue) => sanitizeIssue(issue, fields)),
   } as SafeParseResult<T>
 }
 
@@ -94,8 +106,10 @@ export const vValidator = <
   },
   V extends I = I,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    FailedResponse<T>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> = FailedResponse<T>,
 >(
   target: Target,
   schema: T,

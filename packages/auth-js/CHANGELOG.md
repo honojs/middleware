@@ -1,5 +1,15 @@
 # @hono/auth-js
 
+## 1.1.3
+
+### Patch Changes
+
+- [#2301](https://github.com/honojs/middleware/pull/2301) [`f527fe9`](https://github.com/honojs/middleware/commit/f527fe9f2a399dec1acc5bf413c8b818703386a7) Thanks [@konaito](https://github.com/konaito)! - Forward the `Set-Cookie` headers from the Auth.js session response in `getAuthUser()` and `verifyAuth()`, so a session token updated in the `jwt` callback reaches the browser
+
+- [#2287](https://github.com/honojs/middleware/pull/2287) [`3cee165`](https://github.com/honojs/middleware/commit/3cee1658ed8b2562c69f1b05d56b86743a0ad656) Thanks [@Jaketdaniels](https://github.com/Jaketdaniels)! - Fix `getAuthUser()` and `verifyAuth()` throwing a `TypeError` when the request body has already been read
+
+- [#2325](https://github.com/honojs/middleware/pull/2325) [`90f1fe9`](https://github.com/honojs/middleware/commit/90f1fe9fde9ad8605f8e820a664fc1308a18861a) Thanks [@moka-qiita](https://github.com/moka-qiita)! - fix(auth-js): preserve headers set by preceding middleware in `authHandler`
+
 ## 1.1.2
 
 ### Patch Changes

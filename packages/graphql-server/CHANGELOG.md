@@ -1,5 +1,25 @@
 # @hono/graphql-server
 
+## 0.7.4
+
+### Patch Changes
+
+- [#2376](https://github.com/honojs/middleware/pull/2376) [`e317e33`](https://github.com/honojs/middleware/commit/e317e33994b57bb2e46b1347f4795a9e6a0382cc) Thanks [@madhurMongia](https://github.com/madhurMongia)! - fix(graphql-server): ignore the body of GET requests, so a GET with a `Content-Type: application/json` header (as Apollo Client sends) is no longer rejected
+
+- [#2377](https://github.com/honojs/middleware/pull/2377) [`7464e54`](https://github.com/honojs/middleware/commit/7464e541bf5be4cd19db4b44fdf8b3f1ff0f552d) Thanks [@madhurMongia](https://github.com/madhurMongia)! - fix(graphql-server): send the error message when the request parameters cannot be read, instead of `{"errors":[{}]}`
+
+## 0.7.3
+
+### Patch Changes
+
+- [#2379](https://github.com/honojs/middleware/pull/2379) [`2a72fc9`](https://github.com/honojs/middleware/commit/2a72fc9297cdf58b87c5898260d7b4022a949ae6) Thanks [@rajultandi](https://github.com/rajultandi)! - Read GET parameters whose values contain a literal `?`.
+
+## 0.7.2
+
+### Patch Changes
+
+- [#2299](https://github.com/honojs/middleware/pull/2299) [`c723bfc`](https://github.com/honojs/middleware/commit/c723bfc4858b503667493594c762022bae43f512) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Accept Content-Type headers with parameters.
+
 ## 0.7.1
 
 ### Patch Changes

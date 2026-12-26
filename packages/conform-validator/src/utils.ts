@@ -1,13 +1,16 @@
 import type { Context } from 'hono'
 import { bufferToFormData } from 'hono/utils/buffer'
 
-// ref: https://github.com/honojs/hono/blob/a63bcfd6fba66297d8234c21aed8a42ac00711fe/src/validator/validator.ts#L27-L28
-const multipartRegex = /^multipart\/form-data(; boundary=[A-Za-z0-9'()+_,\-./:=?]+)?$/
-const urlencodedRegex = /^application\/x-www-form-urlencoded$/
+// Decide by the media type alone, like `c.req.parseBody()`, so that the two can never disagree on a body
+// ref: https://github.com/honojs/hono/blob/f740898a125172f74040fcbd6d75f3f5d1ea624e/src/validator/validator.ts#L25-L31
+const isFormContentType = (contentType: string): boolean => {
+  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase()
+  return mediaType === 'multipart/form-data' || mediaType === 'application/x-www-form-urlencoded'
+}
 
 export const getFormDataFromContext = async (ctx: Context): Promise<FormData> => {
   const contentType = ctx.req.header('Content-Type')
-  if (!contentType || !(multipartRegex.test(contentType) || urlencodedRegex.test(contentType))) {
+  if (!contentType || !isFormContentType(contentType)) {
     return new FormData()
   }
 

@@ -49,7 +49,10 @@ export interface SignInResponse {
 }
 
 export type SignInAuthorizationParams =
-  string | string[][] | Record<string, string> | URLSearchParams
+  | string
+  | string[][]
+  | Record<string, string>
+  | URLSearchParams
 
 export interface SignOutResponse {
   url: string

@@ -1,5 +1,17 @@
 # @hono/oidc-auth
 
+## 1.10.2
+
+### Patch Changes
+
+- [#2380](https://github.com/honojs/middleware/pull/2380) [`c897d0a`](https://github.com/honojs/middleware/commit/c897d0a709148727d629a5c08bbee53c1962199e) Thanks [@baggelisp](https://github.com/baggelisp)! - fix(oidc-auth): keep the session revoked when `revokeSession()` is called in a request that renewed it
+
+## 1.10.1
+
+### Patch Changes
+
+- [#2175](https://github.com/honojs/middleware/pull/2175) [`4857448`](https://github.com/honojs/middleware/commit/48574485001abfdd1e8e8b0876ac8f9650f6870d) Thanks [@ChethankumarGS](https://github.com/ChethankumarGS)! - Delete the domain-scoped session cookie on every invalidation path, not only in `revokeSession()`. When `OIDC_COOKIE_DOMAIN` is configured the session cookie is stored domain-scoped, but `getAuth()` (invalid JWT, empty refresh token, rejected refresh grant), the `oidcAuthMiddleware()` catch block, the OAuth flow-cookie cleanup in `processOAuthCallback()`, and the session-cookie re-set after `next()` all dropped the `Domain` attribute. A cookie's identity is its (name, domain, path) triple, so the domain-scoped cookie survived invalidation and the session stayed alive; the re-set also created a divergent host-only cookie. All invalidation paths now share the delete-both behaviour `revokeSession()` already had ([#1490](https://github.com/honojs/middleware/issues/1490)).
+
 ## 1.10.0
 
 ### Minor Changes

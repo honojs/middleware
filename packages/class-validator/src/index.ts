@@ -143,8 +143,8 @@ export const classValidator = <
     const result = await parseAndValidate(dataType, data, options)
 
     if (hook) {
-      const hookResult = hook({ ...result, data, target }, c)
-      if (hookResult instanceof Response || hookResult instanceof Promise) {
+      const hookResult = await hook({ ...result, data, target }, c)
+      if (hookResult instanceof Response) {
         if ('response' in hookResult) {
           return hookResult.response
         }

@@ -12,6 +12,8 @@ import {
   minLength,
   regex,
   trim,
+  looseObject,
+  union,
 } from 'valibot'
 
 const personJSONSchema = object({
@@ -46,6 +48,11 @@ const headerSchema = object({
   'user-agent': string(),
 })
 
+const headerUnionSchema = union([
+  looseObject({ 'user-agent': string() }),
+  looseObject({ 'x-api-key': string() }),
+])
+
 const userSchema = strictObject({
   username: pipe(
     string(),
@@ -57,6 +64,7 @@ const userSchema = strictObject({
 
 export {
   headerSchema,
+  headerUnionSchema,
   idJSONSchema,
   personJSONSchema,
   postJSONSchema,

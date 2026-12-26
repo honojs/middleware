@@ -1,5 +1,11 @@
 # @hono/valibot-validator
 
+## 0.6.3
+
+### Patch Changes
+
+- [#2322](https://github.com/honojs/middleware/pull/2322) [`69903c1`](https://github.com/honojs/middleware/commit/69903c1867e7e9d330b8771e7c71d39c025b56ce) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - Do not echo the cookie header in nested parts of the default 400 body for header validation
+
 ## 0.6.2
 
 ### Patch Changes

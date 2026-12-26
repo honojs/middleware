@@ -42,8 +42,8 @@ export const conformValidator = <
     const submission = await parse(formData)
 
     if (hook) {
-      const hookResult = hook(submission as any, c)
-      if (hookResult instanceof Response || hookResult instanceof Promise) {
+      const hookResult = await hook(submission as any, c)
+      if (hookResult instanceof Response) {
         return hookResult
       }
     }
@@ -55,5 +55,6 @@ export const conformValidator = <
     c.req.addValidatedData('form', submission)
 
     await next()
+    return
   }
 }

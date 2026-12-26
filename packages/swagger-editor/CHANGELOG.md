@@ -1,5 +1,17 @@
 # @hono/swagger-editor
 
+## 1.0.3
+
+### Patch Changes
+
+- [#2354](https://github.com/honojs/middleware/pull/2354) [`1509353`](https://github.com/honojs/middleware/commit/150935396e359e8f27da392f3e3f98c56cbc4dba) Thanks [@Aman4563](https://github.com/Aman4563)! - fix(swagger-editor): load the requested `version` of swagger-editor-dist instead of always using the default, and reject a `version` that is not a version, range or tag
+
+## 1.0.2
+
+### Patch Changes
+
+- [#2355](https://github.com/honojs/middleware/pull/2355) [`03826b4`](https://github.com/honojs/middleware/commit/03826b4040d4f7abbd9dfb74852108ba7e666319) Thanks [@Aman4563](https://github.com/Aman4563)! - fix(swagger-editor): render array, string and object options as valid JavaScript in the inline script
+
 ## 1.0.1
 
 ### Patch Changes

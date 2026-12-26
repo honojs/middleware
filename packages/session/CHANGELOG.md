@@ -1,5 +1,17 @@
 # @hono/session
 
+## 0.2.4
+
+### Patch Changes
+
+- [#2358](https://github.com/honojs/middleware/pull/2358) [`6171695`](https://github.com/honojs/middleware/commit/61716950d565e150b1c17cc23966792c82972f23) Thanks [@Hussnain-Butt](https://github.com/Hussnain-Butt)! - fix(session): `get()` and `update()` now keep the changes made earlier in the same request
+
+## 0.2.3
+
+### Patch Changes
+
+- [#2315](https://github.com/honojs/middleware/pull/2315) [`287fd38`](https://github.com/honojs/middleware/commit/287fd38dfbbd3b4895c4b010571a0dd866ebdc77) Thanks [@yusukebe](https://github.com/yusukebe)! - fix(session): `update()` after `delete()` in the same request now creates a session with a new id
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@hono/clerk-auth",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "description": "A third-party Clerk auth middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -10,10 +10,10 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
-    "lint": "eslint",
+    "build": "vp pack",
+    "lint": "vp lint",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest",
+    "test": "vp test",
     "version:jsr": "pnpm -w run version:set $npm_package_version"
   },
   "exports": {
@@ -50,9 +50,9 @@
     "@types/react": "^19",
     "hono": "^4.11.5",
     "react": "^19.3.1",
-    "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.7"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=16.x.x"

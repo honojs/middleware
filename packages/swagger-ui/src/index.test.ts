@@ -178,6 +178,23 @@ describe('SwaggerUI Middleware', () => {
     expect(html).not.toContain('<script>alert(1)</script>')
   })
 
+  it('quotes and escapes string filter values in the inline script', async () => {
+    app.get(
+      '/',
+      swaggerUI({
+        url: 'https://petstore3.swagger.io/api/v3/openapi.json',
+        filter: 'my tag </script><script>alert(1)</script>',
+      })
+    )
+
+    const res = await app.request('/')
+    const html = await res.text()
+    expect(html).toContain(
+      'filter: "my tag \\u003c/script\\u003e\\u003cscript\\u003ealert(1)\\u003c/script\\u003e"'
+    )
+    expect(html).not.toContain('<script>alert(1)</script>')
+  })
+
   it('should handle baseUrl correctly', async () => {
     app.get(
       '/',

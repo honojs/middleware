@@ -21,6 +21,39 @@ describe('Event Emitter Middleware', () => {
       expect(ee.emitAsync).toBeDefined()
     })
 
+    it('should not modify the initial handlers object when adding or removing handlers', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const initial = vi.fn()
+      const added = vi.fn()
+      const handlers = { test: [initial] }
+      const ee = createEmitter<EventPayloadMap>(handlers)
+
+      ee.on('test', added)
+      expect(handlers.test).toEqual([initial])
+
+      ee.off('test', initial)
+      expect(handlers.test).toEqual([initial])
+    })
+
+    it('should not share handlers between emitters created from the same handlers object', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const initial = vi.fn()
+      const onlyFirst = vi.fn()
+      const handlers = { test: [initial] }
+      const first = createEmitter<EventPayloadMap>(handlers)
+      const second = createEmitter<EventPayloadMap>(handlers)
+
+      first.on('test', onlyFirst)
+      second.emit({} as Context, 'test', 'payload')
+
+      expect(initial).toHaveBeenCalledTimes(1)
+      expect(onlyFirst).not.toHaveBeenCalled()
+    })
+
     it('should create an emitter without initial handlers', () => {
       const ee = createEmitter()
       expect(ee).toBeDefined()
@@ -226,6 +259,18 @@ describe('Event Emitter Middleware', () => {
       expect(() => {
         emitter.on('test', vi.fn())
       }).toThrow(RangeError)
+    })
+
+    it('should ignore a handler that is already registered when max handlers limit is reached', () => {
+      type EventPayloadMap = { test: string }
+      const emitter = createEmitter<EventPayloadMap>({}, { maxHandlers: 1 })
+      const handler = vi.fn()
+      emitter.on('test', handler)
+      expect(() => {
+        emitter.on('test', handler)
+      }).not.toThrow()
+      emitter.emit({} as Context, 'test', 'payload')
+      expect(handler).toHaveBeenCalledTimes(1)
     })
 
     it('should use default max handlers limit of 10 when not specified', () => {

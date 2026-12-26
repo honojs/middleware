@@ -7,6 +7,7 @@ import type { ServerErrorStatusCode, StatusCode } from 'hono/utils/http-status'
 import type { JSONValue } from 'hono/utils/types'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { stringify } from 'yaml'
+import * as zodNamespace from 'zod'
 import type { RouteConfigToTypedResponse } from './index'
 import { $, OpenAPIHono, createRoute, defineOpenAPIRoute, z } from './index'
 
@@ -1199,6 +1200,30 @@ describe('Routers', () => {
     // parent's defaultHook.
     const res2 = await parent2.request('/p2/posts', invalidPostsRequest)
     expect(await res2.json()).toEqual({ ok: false, source: 'parent1' })
+  })
+
+  it('Should accept a sub-app built with chained .get() and .post()', async () => {
+    const subApp = new OpenAPIHono()
+      .openapi(route, (c) => c.json({ id: 123 }, 200))
+      .get('/ping', (c) => c.json({ pong: true }))
+      .post('/echo', (c) => c.json({ echo: 'ok' }))
+
+    const app = new OpenAPIHono().route('/api', subApp)
+
+    const res = await app.request('/api/ping')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ pong: true })
+
+    const doc = app.getOpenAPIDocument({
+      openapi: '3.0.0',
+      info: { title: 'My API', version: '1.0.0' },
+    })
+    expect(doc.paths).toHaveProperty('/api/posts')
+
+    const client = hc<typeof app>('http://localhost')
+    expectTypeOf(client.api.posts.$post).toBeFunction()
+    expectTypeOf(client.api.ping.$get).toBeFunction()
+    expectTypeOf(client.api.echo.$post).toBeFunction()
   })
 })
 
@@ -3613,6 +3638,34 @@ describe('Media type gate for request bodies', () => {
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ data: { id: '123' } })
     })
+
+    const multipartBody =
+      '--abc\r\nContent-Disposition: form-data; name="id"\r\n\r\n123\r\n--abc--\r\n'
+
+    it.each([
+      ['json', 'application/json ; charset=UTF-8', '{"id":"123"}'],
+      ['json', 'application/json;', '{"id":"123"}'],
+      ['form', 'multipart/form-data; boundary=abc; charset=UTF-8', multipartBody],
+      ['form', 'multipart/form-data ; boundary=abc', multipartBody],
+      ['form', 'application/x-www-form-urlencoded ; charset=UTF-8', 'id=123'],
+    ])('Should accept a %s body sent as "%s"', async (target, contentType, body) => {
+      const res = await (target === 'json' ? jsonApp : formApp).request('/posts', {
+        method: 'POST',
+        body,
+        headers: { 'content-type': contentType },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ data: { id: '123' } })
+    })
+
+    it('Should return 415 for an undeclared media type with unusual parameters', async () => {
+      const res = await jsonApp.request('/posts', {
+        method: 'POST',
+        body: 'hello',
+        headers: { 'content-type': 'text/plain ; charset=UTF-8' },
+      })
+      expect(res.status).toBe(415)
+    })
   })
 
   describe('Routes without a JSON or form validator', () => {
@@ -3729,6 +3782,47 @@ describe('Media type gate for request bodies', () => {
         }),
       ])
       expect(res.status).toBe(415)
+    })
+  })
+
+  describe('extendZodWithOpenApi', () => {
+    it('Extends ZodType without breaking direct namespace imports or re-exported z', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(zodNamespace.ZodType.prototype, 'openapi')
+      expect(typeof descriptor?.value).toBe('function')
+      expect(z.string).toBe(zodNamespace.string)
+      expect(z.ZodType).toBe(zodNamespace.ZodType)
+
+      const fromReExport = z.object({ a: z.string() }).openapi('ReExported')
+      const fromNamespace = zodNamespace.object({ a: zodNamespace.string() }).openapi('Namespaced')
+
+      const docApp = new OpenAPIHono()
+      docApp.openapi(
+        createRoute({
+          method: 'post',
+          path: '/check',
+          request: {
+            body: {
+              content: { 'application/json': { schema: fromReExport } },
+            },
+          },
+          responses: {
+            200: {
+              description: 'ok',
+              content: { 'application/json': { schema: fromNamespace } },
+            },
+          },
+        }),
+        (c) => c.json({ a: c.req.valid('json').a })
+      )
+
+      const doc = docApp.getOpenAPI31Document({
+        openapi: '3.1.0',
+        info: { title: 'Test', version: '1.0.0' },
+      })
+      expect(Object.keys(doc.components?.schemas ?? {}).sort()).toEqual([
+        'Namespaced',
+        'ReExported',
+      ])
     })
   })
 })
