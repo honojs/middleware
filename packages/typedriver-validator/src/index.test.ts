@@ -735,3 +735,112 @@ describe('Async hook', () => {
     expect(await res.text()).toBe('Invalid!')
   })
 })
+
+// ------------------------------------------------------------------
+// Options
+// ------------------------------------------------------------------
+describe('With Options', () => {
+  const schema = `{
+    x: number,
+    y: number,
+    z: number
+  }`
+  const request = (body: unknown) =>
+    new Request('http://localhost/vector3', {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    })
+  const valid = { x: 1, y: 2, z: 3 }
+  const invalid = { x: 'not-a-number', y: 2, z: 3 }
+  const localizedErrors = [
+    {
+      keyword: 'type',
+      schemaPath: '#/properties/x',
+      instancePath: '/x',
+      params: { type: 'number' },
+      message: 'number である必要があります',
+    },
+  ]
+
+  describe('Options as the third argument', () => {
+    const app = new Hono()
+    app.post(
+      '/vector3',
+      tdValidator('json', schema, { format: 'json-schema', locale: 'ja_JP' }),
+      (c) => {
+        const data = c.req.valid('json')
+        expectTypeOf(data).toEqualTypeOf<{ x: number; y: number; z: number }>()
+        return c.json(data)
+      }
+    )
+
+    it('Should return 200 response', async () => {
+      const res = await app.request(request(valid))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual(valid)
+    })
+
+    it('Should return 400 response with localized errors', async () => {
+      const res = await app.request(request(invalid))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ success: false, errors: localizedErrors })
+    })
+
+    it('Should use the standard-schema format', async () => {
+      const app = new Hono()
+      app.post(
+        '/vector3',
+        tdValidator('json', schema, { format: 'standard-schema', locale: 'en_US' }),
+        (c) => c.json(c.req.valid('json'))
+      )
+      const res = await app.request(request(invalid))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({
+        success: false,
+        errors: [{ path: ['x'], message: 'must be number' }],
+      })
+    })
+  })
+
+  describe('Options as the fourth argument', () => {
+    it('Should pass localized errors to the hook', async () => {
+      const app = new Hono()
+      app.post(
+        '/vector3',
+        tdValidator(
+          'json',
+          schema,
+          (result, c) => {
+            if (!result.success) {
+              return c.json({ hook: true, errors: result.errors }, 422)
+            }
+            expectTypeOf(result.data).toEqualTypeOf<{ x: number; y: number; z: number }>()
+            return undefined
+          },
+          { format: 'json-schema', locale: 'ja_JP' }
+        ),
+        (c) => c.json(c.req.valid('json'))
+      )
+      const ok = await app.request(request(valid))
+      expect(ok.status).toBe(200)
+      expect(await ok.json()).toEqual(valid)
+
+      const ng = await app.request(request(invalid))
+      expect(ng.status).toBe(422)
+      expect(await ng.json()).toEqual({ hook: true, errors: localizedErrors })
+    })
+
+    it('Should use the options when the hook is undefined', async () => {
+      const app = new Hono()
+      app.post(
+        '/vector3',
+        tdValidator('json', schema, undefined, { format: 'json-schema', locale: 'ja_JP' }),
+        (c) => c.json(c.req.valid('json'))
+      )
+      const res = await app.request(request(invalid))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ success: false, errors: localizedErrors })
+    })
+  })
+})
