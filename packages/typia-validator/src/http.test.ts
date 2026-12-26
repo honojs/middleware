@@ -425,3 +425,53 @@ describe('Case-Insensitive Headers', () => {
     type verify = Expect<Equal<Expected, Actual>>
   })
 })
+
+describe('Set-Cookie header', () => {
+  it('Should validate multiple Set-Cookie headers as an array', async () => {
+    const app = new Hono()
+    interface HeaderSchema {
+      'set-cookie': string[]
+    }
+    const validateHeader = typia.http.createValidateHeaders<HeaderSchema>()
+
+    app.get('/', typiaValidator('header', validateHeader), (c) => {
+      const headers = c.req.valid('header')
+      return c.json(headers)
+    })
+
+    const headers = new Headers()
+    headers.append('Set-Cookie', 'session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT; Path=/')
+    headers.append('Set-Cookie', 'theme=dark; Path=/')
+    const req = new Request('http://localhost/', { headers })
+    const res = await app.request(req)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      'set-cookie': [
+        'session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT; Path=/',
+        'theme=dark; Path=/',
+      ],
+    })
+  })
+
+  it('Should validate Set-Cookie header with mixed-case schema key', async () => {
+    const app = new Hono()
+    interface HeaderSchema {
+      'Set-Cookie': string[]
+    }
+    const validateHeader = typia.http.createValidateHeaders<HeaderSchema>()
+
+    app.get('/', typiaValidator('header', validateHeader), (c) => {
+      const headers = c.req.valid('header')
+      return c.json(headers)
+    })
+
+    const headers = new Headers()
+    headers.append('Set-Cookie', 'session=abc; Path=/')
+    const req = new Request('http://localhost/', { headers })
+    const res = await app.request(req)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      'Set-Cookie': ['session=abc; Path=/'],
+    })
+  })
+})

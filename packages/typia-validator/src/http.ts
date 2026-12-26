@@ -148,7 +148,7 @@ export const typiaValidator: TypiaValidator = (
           value[key.toLowerCase()] = headerValue
         }
         if (c.req.raw.headers.has('Set-Cookie')) {
-          value['Set-Cookie'] = c.req.raw.headers.getSetCookie()
+          value['set-cookie'] = c.req.raw.headers.getSetCookie()
         }
       }
       const result = validate(value)
