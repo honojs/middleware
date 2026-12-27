@@ -1,4 +1,4 @@
-import { Schema as S, ParseResult, Either } from 'effect'
+import { Schema as S, ParseResult, Either, Effect, Exit, Cause } from 'effect'
 import type { Env, Input, MiddlewareHandler, ValidationTargets } from 'hono'
 import type { Simplify } from 'hono/utils/types'
 import { validator } from 'hono/validator'
@@ -37,9 +37,13 @@ export const effectValidator = <
 ): MiddlewareHandler<E, P, I> => {
   // @ts-expect-error not typed well
   return validator(target, async (value, c) => {
-    const result = S.decodeUnknownEither(schema)(value)
+    const exit = await Effect.runPromiseExit(Effect.either(S.decodeUnknown(schema)(value)))
+    if (Exit.isFailure(exit)) {
+      // Rethrow the original error instead of Effect's wrapper, so that `app.onError` can handle it
+      throw Cause.squash(exit.cause)
+    }
 
-    return Either.match(result, {
+    return Either.match(exit.value, {
       onLeft: (error) =>
         c.json({ success: false, error: ParseResult.ArrayFormatter.formatErrorSync(error) }, 400),
       onRight: (data) => {
