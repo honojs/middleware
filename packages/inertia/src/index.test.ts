@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PageObject, ScrollDescriptor } from './index'
 import { deepMerge, defer, inertia, merge, prepend, scroll, serializePage } from './index'
 
@@ -1219,6 +1219,56 @@ describe('inertia', () => {
       expect(body.props).toEqual({ posts: [{ id: 1 }, { id: 2 }] })
       expect(body.mergeProps).toEqual(['posts'])
       expect(body.matchPropsOn).toEqual(['posts.id'])
+    })
+
+    it('advertises a deferred prop wrapped in merge() on the initial visit', async () => {
+      const resolver = vi.fn(() => [{ id: 1 }])
+      const app = new Hono()
+      app.use(inertia({ version: 'v1' }))
+      app.get('/', (c) =>
+        c.render('Feed', {
+          user: { id: 1 },
+          posts: merge(defer(resolver, 'feed'), { matchOn: 'id' }),
+        })
+      )
+
+      const res = await app.request('/', {
+        headers: { 'X-Inertia': 'true', 'X-Inertia-Version': 'v1' },
+      })
+
+      expect(resolver).not.toHaveBeenCalled()
+      const body = (await res.json()) as PageObject
+      expect(body.props).toEqual({ user: { id: 1 } })
+      expect(body.deferredProps).toEqual({ feed: ['posts'] })
+      expect(body.mergeProps).toEqual(['posts'])
+      expect(body.matchPropsOn).toEqual(['posts.id'])
+    })
+
+    it('resolves a deferred prop wrapped in a merge helper on partial reloads', async () => {
+      const app = new Hono()
+      app.use(inertia({ version: 'v1' }))
+      app.get('/', (c) =>
+        c.render('Feed', {
+          posts: merge(defer(() => Promise.resolve([{ id: 1 }]))),
+          notifications: prepend(defer(() => [{ id: 9 }])),
+          feed: deepMerge(defer(() => ({ data: [{ id: 5 }] }))),
+        })
+      )
+
+      const res = await app.request('/', {
+        headers: partialHeaders('Feed', 'posts,notifications,feed'),
+      })
+
+      const body = (await res.json()) as PageObject
+      expect(body.props).toEqual({
+        posts: [{ id: 1 }],
+        notifications: [{ id: 9 }],
+        feed: { data: [{ id: 5 }] },
+      })
+      expect(body.deferredProps).toBeUndefined()
+      expect(body.mergeProps).toEqual(['posts'])
+      expect(body.prependProps).toEqual(['notifications'])
+      expect(body.deepMergeProps).toEqual(['feed'])
     })
 
     it('unwraps the merge value for raw JSON requests (Accept: application/json) and skips the merge fields', async () => {

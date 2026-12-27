@@ -587,10 +587,16 @@ const createInertia = <E extends Env = Env, V extends Record<string, unknown> = 
           for (const p of value.matchOn) {
             matchPropsOn.push(`${key}.${p}`)
           }
+          // `merge(defer(...))` follows the same rules as a plain deferred prop.
+          // The merge fields above are still sent on the initial visit.
+          if (isDeferred(value.data) && !isPartial) {
+            ;(deferredGroups[value.data.group] ??= []).push(key)
+            continue
+          }
           // Unwrap and forward to the same lazy-resolution path used for plain
           // props, so `merge(() => fetchPosts(), ...)` resolves on partial
           // reloads instead of being JSON-stringified as a raw function.
-          if (typeof value.data === 'function') {
+          if (typeof value.data === 'function' || isDeferred(value.data)) {
             needsAsync = true
           }
           kept.push([key, value.data])
