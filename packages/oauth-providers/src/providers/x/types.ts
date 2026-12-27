@@ -55,6 +55,14 @@ export type XErrorResponse = {
   error_description: string
 }
 
+// Errors of the X API itself have another shape than the ones of its OAuth endpoints
+// https://docs.x.com/x-api/fundamentals/response-codes-and-errors
+export type XApiErrorResponse = {
+  title?: string
+  detail?: string
+  errors?: { message?: string; detail?: string }[]
+}
+
 export type XTokenResponse = {
   access_token: string
   expires_in: number
