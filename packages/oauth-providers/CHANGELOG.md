@@ -1,5 +1,13 @@
 # @hono/oauth-providers
 
+## 0.9.2
+
+### Patch Changes
+
+- [#2350](https://github.com/honojs/middleware/pull/2350) [`d0ef5aa`](https://github.com/honojs/middleware/commit/d0ef5aadec18c641f1d13c0e14436b2e703be20e) Thanks [@tannn86](https://github.com/tannn86)! - URL-encode the `redirect_uri` in the `githubAuth` redirect so a redirect URI with its own query string is no longer split into separate parameters
+
+- [#2408](https://github.com/honojs/middleware/pull/2408) [`c7e1f17`](https://github.com/honojs/middleware/commit/c7e1f171a2a9ff6aad79119aa151d5de89bfa857) Thanks [@Talha089](https://github.com/Talha089)! - fix(oauth-providers): throw an error in `xAuth` when X rejects the user data request, for example with a rate limit, instead of continuing without a user
+
 ## 0.9.1
 
 ### Patch Changes

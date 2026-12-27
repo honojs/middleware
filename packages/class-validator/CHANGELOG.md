@@ -1,5 +1,11 @@
 # @hono/class-validator
 
+## 1.0.2
+
+### Patch Changes
+
+- [#2427](https://github.com/honojs/middleware/pull/2427) [`1661aa8`](https://github.com/honojs/middleware/commit/1661aa8ee7ae742d60931b6363850928e5884c66) Thanks [@HugeFanOfElon](https://github.com/HugeFanOfElon)! - fix(class-validator): return the 400 response when the JSON body is `null` or a string, instead of throwing
+
 ## 1.0.1
 
 ### Patch Changes

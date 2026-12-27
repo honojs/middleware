@@ -1,5 +1,11 @@
 # @hono/zod-validator
 
+## 0.9.3
+
+### Patch Changes
+
+- [#2426](https://github.com/honojs/middleware/pull/2426) [`dc9a3f4`](https://github.com/honojs/middleware/commit/dc9a3f4789b9581500097a76a71ea9172f4fccca) Thanks [@nzanco](https://github.com/nzanco)! - Match header names case-insensitively when the header schema is a union, an intersection, a pipe, or wrapped with a method such as `.readonly()`
+
 ## 0.9.2
 
 ### Patch Changes

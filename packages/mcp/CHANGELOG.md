@@ -1,5 +1,15 @@
 # @hono/mcp
 
+## 0.4.3
+
+### Patch Changes
+
+- [#2305](https://github.com/honojs/middleware/pull/2305) [`3822cda`](https://github.com/honojs/middleware/commit/3822cda53064855474a2b5b7174e40a329909b74) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Accept JSON Content-Type headers with parameters in the OAuth token and client authentication handlers.
+
+- [#2412](https://github.com/honojs/middleware/pull/2412) [`20baba9`](https://github.com/honojs/middleware/commit/20baba9b6e8b658707000939775fe8b81e470f69) Thanks [@deepunyk](https://github.com/deepunyk)! - Keep sending messages on a resumed SSE stream when the server notices late that the old connection dropped
+
+- [#2403](https://github.com/honojs/middleware/pull/2403) [`b285039`](https://github.com/honojs/middleware/commit/b285039893caf44e86dc01fc408c384a8023ab81) Thanks [@AakashMutum](https://github.com/AakashMutum)! - Store notifications sent while the standalone SSE stream is disconnected in the `eventStore`, so they are replayed on reconnect
+
 ## 0.4.2
 
 ### Patch Changes

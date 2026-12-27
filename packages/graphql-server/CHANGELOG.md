@@ -1,5 +1,11 @@
 # @hono/graphql-server
 
+## 0.7.5
+
+### Patch Changes
+
+- [#2418](https://github.com/honojs/middleware/pull/2418) [`f88a518`](https://github.com/honojs/middleware/commit/f88a5188d7b1fdf52ad8af69857b69631dcc3e89) Thanks [@maynak-kumar](https://github.com/maynak-kumar)! - Fix the 400 error on POST requests when an earlier middleware has already read the body through `c.req`
+
 ## 0.7.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hono/session
 
+## 0.2.5
+
+### Patch Changes
+
+- [#2367](https://github.com/honojs/middleware/pull/2367) [`3f5f2d6`](https://github.com/honojs/middleware/commit/3f5f2d605628e4454a7420c6e4794d1616ef79e4) Thanks [@fazal-bhinder](https://github.com/fazal-bhinder)! - Delete the old session data from storage when `refresh` returns `null`
+
 ## 0.2.4
 
 ### Patch Changes

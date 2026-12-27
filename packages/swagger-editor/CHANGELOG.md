@@ -1,5 +1,11 @@
 # @hono/swagger-editor
 
+## 1.0.4
+
+### Patch Changes
+
+- [#2423](https://github.com/honojs/middleware/pull/2423) [`53cb77b`](https://github.com/honojs/middleware/commit/53cb77b287a62b1ac467bed0f0b17d7159de6800) Thanks [@MuhammadHassan05](https://github.com/MuhammadHassan05)! - Render function options written as methods, such as `onComplete() {}`, as valid JavaScript
+
 ## 1.0.3
 
 ### Patch Changes
