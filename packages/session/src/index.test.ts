@@ -1162,6 +1162,26 @@ describe('session.id', () => {
   })
 })
 
+it.each([undefined, { absolute: 100, inactivity: 60 }])(
+  'skips an update removed from storage before persistence (duration: %j)',
+  async (duration) => {
+    storage.set(sid, { sub })
+    const app = new Hono().use(testSessionStorage, useSession<TestData>({ secret, duration }))
+    app.put('/', async (c) => {
+      await c.var.session.update({ sub: 'updated' })
+      storage.delete(sid)
+      return c.body(null)
+    })
+
+    const cookie = await encrypt(session.payload)
+    const res = await app.request('/', { method: 'PUT', headers: { cookie: `sid=${cookie}` } })
+
+    expect(res.status).toBe(200)
+    expect(storage.has(sid)).toBe(false)
+    expect(res.headers.has('Set-Cookie')).toBe(false)
+  }
+)
+
 describe('session.update() after session.delete()', () => {
   const app = new Hono()
     .put('/session/:sub', useSession<TestData>({ secret }), async (c) => {
