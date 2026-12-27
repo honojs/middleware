@@ -413,13 +413,18 @@ export class StreamableHTTPTransport implements Transport {
           })
         }
         this.sessionId = this.#sessionIdGenerator?.()
-        this.#initialized = true
 
         // If we have a session ID and an onsessioninitialized handler, call it immediately
         // This is needed in cases where the server needs to keep track of multiple sessions
         if (this.sessionId && this.#onSessionInitialized) {
-          await this.#onSessionInitialized(this.sessionId)
+          try {
+            await this.#onSessionInitialized(this.sessionId)
+          } catch (error) {
+            this.sessionId = undefined
+            throw error
+          }
         }
+        this.#initialized = true
       }
 
       if (!isInitializationRequest) {

@@ -2397,6 +2397,269 @@ describe('StreamableHTTPServerTransport async callbacks', () => {
     await stopTestServer(result)
   })
 
+  async function sendNonInitRequest(
+    requestServer: Hono,
+    method: 'POST' | 'GET' | 'DELETE',
+    sessionId: string
+  ): Promise<Response> {
+    const headers: Record<string, string> = {
+      'mcp-session-id': sessionId,
+      'mcp-protocol-version': '2025-03-26',
+    }
+
+    if (method === 'GET') {
+      headers['Accept'] = 'text/event-stream'
+    } else if (method === 'POST') {
+      headers['Content-Type'] = 'application/json'
+      headers['Accept'] = 'application/json, text/event-stream'
+    }
+
+    return requestServer.request('/', {
+      method,
+      headers,
+      body:
+        method === 'POST'
+          ? JSON.stringify({
+              jsonrpc: '2.0',
+              method: 'notifications/initialized',
+              params: {},
+            })
+          : undefined,
+    })
+  }
+
+  async function expectServerNotInitializedResponse(response: Response): Promise<void> {
+    if (response.status !== 400) {
+      await response.body?.cancel()
+    }
+    expect(response.status).toBe(400)
+    const errorData = await response.json()
+    expectErrorResponse(errorData, -32000, /Server not initialized/)
+  }
+
+  it('should roll back session when sync onsessioninitialized throws', async () => {
+    const error = new Error('Sync initialization error')
+    const onerror = vitest.fn()
+    const result = await createTestServer({
+      sessionIdGenerator: () => 'sync-failed-session',
+      onsessioninitialized: () => {
+        throw error
+      },
+    })
+    result.transport.onerror = onerror
+
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+
+    expect(initResponse.status).toBe(400)
+    expect(onerror).toHaveBeenCalledTimes(1)
+    expect(onerror).toHaveBeenCalledWith(error)
+    expect(result.transport.sessionId).toBeUndefined()
+
+    await stopTestServer(result)
+  })
+
+  it('should roll back session when async onsessioninitialized rejects', async () => {
+    const error = new Error('Async initialization error')
+    const onerror = vitest.fn()
+    const result = await createTestServer({
+      sessionIdGenerator: () => 'async-failed-session',
+      onsessioninitialized: async () => {
+        throw error
+      },
+    })
+    result.transport.onerror = onerror
+
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+
+    expect(initResponse.status).toBe(400)
+    expect(onerror).toHaveBeenCalledTimes(1)
+    expect(onerror).toHaveBeenCalledWith(error)
+    expect(result.transport.sessionId).toBeUndefined()
+
+    await stopTestServer(result)
+  })
+
+  it('should preserve HTTPException from onsessioninitialized and roll back session', async () => {
+    for (const status of [403, 429] as const) {
+      const onerror = vitest.fn()
+      const result = await createTestServer({
+        sessionIdGenerator: () => `http-exception-${status}`,
+        onsessioninitialized: () => {
+          throw new HTTPException(status, { message: `Rejected with ${status}` })
+        },
+      })
+      result.transport.onerror = onerror
+
+      const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+
+      expect(initResponse.status).toBe(status)
+      expect(onerror).not.toHaveBeenCalled()
+      expect(result.transport.sessionId).toBeUndefined()
+
+      await stopTestServer(result)
+    }
+  })
+
+  it('should allow initialize retry after onsessioninitialized failure', async () => {
+    const failureCases: { fail: () => void | Promise<void>; expectedStatus: number }[] = [
+      {
+        fail: () => {
+          throw new Error('Sync failure')
+        },
+        expectedStatus: 400,
+      },
+      {
+        fail: async () => {
+          throw new Error('Async failure')
+        },
+        expectedStatus: 400,
+      },
+      {
+        fail: () => {
+          throw new HTTPException(403, { message: 'Forbidden' })
+        },
+        expectedStatus: 403,
+      },
+    ]
+
+    for (const { fail, expectedStatus } of failureCases) {
+      const generatedSessionId = 'retry-session'
+      const receivedSessionIds: string[] = []
+      const observedSessionIds: (string | undefined)[] = []
+      const transportRef: { current?: StreamableHTTPTransport } = {}
+      let attempts = 0
+      const result = await createTestServer({
+        sessionIdGenerator: () => generatedSessionId,
+        onsessioninitialized: (sessionId) => {
+          attempts += 1
+          receivedSessionIds.push(sessionId)
+          observedSessionIds.push(transportRef.current?.sessionId)
+          if (attempts === 1) {
+            return fail()
+          }
+        },
+      })
+      transportRef.current = result.transport
+
+      const failedResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+      expect(failedResponse.status).toBe(expectedStatus)
+      expect(result.transport.sessionId).toBeUndefined()
+
+      const retryResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+      expect(retryResponse.status).toBe(200)
+      expect(retryResponse.headers.get('mcp-session-id')).toBe(generatedSessionId)
+      expect(receivedSessionIds).toEqual([generatedSessionId, generatedSessionId])
+      expect(observedSessionIds).toEqual([generatedSessionId, generatedSessionId])
+
+      const secondInitResponse = await sendPostRequest(result.server, {
+        ...TEST_MESSAGES.initialize,
+        id: 'second-init',
+      })
+      expect(secondInitResponse.status).toBe(400)
+      const errorData = await secondInitResponse.json()
+      expectErrorResponse(errorData, -32600, /Server already initialized/)
+
+      await stopTestServer(result)
+    }
+  })
+
+  it('should reject non-initialization requests after failed initialization', async () => {
+    const failedSessionId = 'failed-session'
+    const result = await createTestServer({
+      sessionIdGenerator: () => failedSessionId,
+      onsessioninitialized: () => {
+        throw new Error('Initialization failed')
+      },
+    })
+
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    expect(initResponse.status).toBe(400)
+
+    for (const method of ['POST', 'GET', 'DELETE'] as const) {
+      const response = await sendNonInitRequest(result.server, method, failedSessionId)
+      await expectServerNotInitializedResponse(response)
+    }
+
+    await stopTestServer(result)
+  })
+
+  it('should reject non-initialization requests while async onsessioninitialized is pending', async () => {
+    let releaseCallback!: () => void
+    const callbackPending = new Promise<void>((resolve) => {
+      releaseCallback = resolve
+    })
+    let notifyStarted!: (sessionId: string) => void
+    const callbackStarted = new Promise<string>((resolve) => {
+      notifyStarted = resolve
+    })
+    const generatedSessionId = 'pending-session'
+    const result = await createTestServer({
+      sessionIdGenerator: () => generatedSessionId,
+      onsessioninitialized: async (sessionId) => {
+        notifyStarted(sessionId)
+        await callbackPending
+      },
+    })
+
+    const initPromise = sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const callbackSessionId = await callbackStarted
+    expect(callbackSessionId).toBe(generatedSessionId)
+
+    const responses: Response[] = []
+    try {
+      for (const method of ['POST', 'GET', 'DELETE'] as const) {
+        responses.push(await sendNonInitRequest(result.server, method, generatedSessionId))
+      }
+    } finally {
+      releaseCallback()
+    }
+
+    const initResponse = await initPromise
+    expect(initResponse.status).toBe(200)
+    expect(initResponse.headers.get('mcp-session-id')).toBe(generatedSessionId)
+    expect(result.transport.sessionId).toBe(generatedSessionId)
+
+    for (const response of responses) {
+      await expectServerNotInitializedResponse(response)
+    }
+
+    await stopTestServer(result)
+  })
+
+  it('should expose session ID during sync and async initialization and reject re-initialization', async () => {
+    for (const isAsync of [false, true]) {
+      const generatedSessionId = `successful-session-${isAsync ? 'async' : 'sync'}`
+      const observedSessionIds: (string | undefined)[] = []
+      const transportRef: { current?: StreamableHTTPTransport } = {}
+      const result = await createTestServer({
+        sessionIdGenerator: () => generatedSessionId,
+        onsessioninitialized: isAsync
+          ? async () => {
+              observedSessionIds.push(transportRef.current?.sessionId)
+            }
+          : () => {
+              observedSessionIds.push(transportRef.current?.sessionId)
+            },
+      })
+      transportRef.current = result.transport
+
+      const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+      expect(initResponse.status).toBe(200)
+      expect(initResponse.headers.get('mcp-session-id')).toBe(generatedSessionId)
+      expect(observedSessionIds).toEqual([generatedSessionId])
+
+      const secondInitResponse = await sendPostRequest(result.server, {
+        ...TEST_MESSAGES.initialize,
+        id: 'second-init',
+      })
+      expect(secondInitResponse.status).toBe(400)
+      const errorData = await secondInitResponse.json()
+      expectErrorResponse(errorData, -32600, /Server already initialized/)
+
+      await stopTestServer(result)
+    }
+  })
+
   it('should propagate errors from async onsessionclosed callback', async () => {
     const consoleErrorSpy = vitest.spyOn(console, 'error')
 
