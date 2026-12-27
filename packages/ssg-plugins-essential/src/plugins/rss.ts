@@ -4,14 +4,17 @@ import { DEFAULT_OUTPUT_DIR } from 'hono/ssg'
 import path from 'node:path'
 import { canonicalizeFilePath } from '../utils/canonicalizeFilePath'
 
+// Browsers collapse whitespace the same way when they read the title of a page
+const collapseWhitespace = (text: string): string => text.replace(/[\t\n\f\r ]+/g, ' ').trim()
+
 const extractTitleFromHtml = (html: string): string => {
-  const match = html.match(/<title>(.*?)<\/title>/i)
-  return match ? match[1] : ''
+  const match = html.match(/<title>(.*?)<\/title>/is)
+  return match ? collapseWhitespace(match[1]) : ''
 }
 
 const extractDescriptionFromHtml = (html: string): string | undefined => {
-  const match = html.match(/<meta\s+name=["']description["']\s+content=(["'])(.*?)\1/i)
-  return match ? match[2] : undefined
+  const match = html.match(/<meta\s+name=["']description["']\s+content=(["'])(.*?)\1/is)
+  return match ? collapseWhitespace(match[2]) : undefined
 }
 
 type FeedType = 'rss2'
