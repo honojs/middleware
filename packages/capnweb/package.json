@@ -15,7 +15,7 @@
     "publint": "attw --pack && publint",
     "typecheck": "tsc -b tsconfig.json",
     "test": "vp test",
-    "version:jsr": "pnpm -w run version:set $npm_package_version"
+    "version:jsr": "pnpm -w run version:set"
   },
   "exports": {
     ".": "./src/index.ts",
