@@ -179,6 +179,9 @@ export const handlers = [
       if (code === dummyCode) {
         return HttpResponse.json(twitchToken)
       }
+      if (code === 'expired-code') {
+        return HttpResponse.json(twitchTokenError, { status: 400 })
+      }
       return HttpResponse.json(twitchCodeError)
     }
   ),
@@ -597,6 +600,12 @@ export const twitchCodeError = {
   error: 'access_denied',
   error_description: 'Invalid authorization code',
   state: 'c3ab8aa609ea11e793ae92361f002671',
+}
+
+// The token endpoint reports failures as `status` and `message`, without an `error` field
+export const twitchTokenError = {
+  status: 400,
+  message: 'Invalid authorization code',
 }
 
 export const twitchRefreshTokenError = {
