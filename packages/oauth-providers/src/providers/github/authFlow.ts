@@ -94,15 +94,22 @@ export class AuthFlow {
     }
   }
 
-  private async getEmail() {
-    const emails = (await fetch('https://api.github.com/user/emails', {
+  private async getEmail(): Promise<string | undefined> {
+    const response = await fetch('https://api.github.com/user/emails', {
       headers: {
         Authorization: `Bearer ${this.token?.token}`,
         'User-Agent': userAgent,
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-    }).then((res) => res.json())) as GitHubEmailResponse[] | GitHubErrorResponse
+    })
+
+    // The token is not allowed to read the emails, e.g. without the `user:email` scope
+    if (response.status === 403 || response.status === 404) {
+      return undefined
+    }
+
+    const emails = (await response.json()) as GitHubEmailResponse[] | GitHubErrorResponse
 
     if ('message' in emails) {
       throw new HTTPException(400, { message: emails.message })
@@ -113,7 +120,7 @@ export class AuthFlow {
       email = emails.find((emails) => !emails.email.includes('@users.noreply.github.com'))?.email
     }
 
-    return email as string
+    return email
   }
 
   async getUserData(): Promise<void> {
@@ -134,7 +141,7 @@ export class AuthFlow {
       throw new HTTPException(400, { message: response.message })
     }
 
-    response.email = await this.getEmail()
+    response.email = (await this.getEmail()) ?? response.email
 
     if ('id' in response) {
       this.user = response

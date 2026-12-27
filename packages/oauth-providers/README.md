@@ -352,6 +352,7 @@ After the completion of the Github Auth flow, essential data has been prepared f
 - `user-github`:
   - User basic info retrieved from Github
   - Type:
+
     ```
     {
       login:  string
@@ -400,6 +401,9 @@ After the completion of the Github Auth flow, essential data has been prepared f
       } // -> Github App
     }
     ```
+
+    > `email` can be `null` when the app is not allowed to read the email addresses of the user. An `OAuth App` needs the `user:email` scope, and a `GitHub App` needs read access to the **Email addresses** account permission.
+
 - `granted-scopes`:
   - If the `include_granted_scopes` parameter was set to `true`, you can find here the scopes for which the user has granted permissions.
 
