@@ -1,5 +1,11 @@
 # @hono/auth-js
 
+## 1.1.4
+
+### Patch Changes
+
+- [#2409](https://github.com/honojs/middleware/pull/2409) [`352b9d8`](https://github.com/honojs/middleware/commit/352b9d839d403ec268ad57f0621489b00a8e9b29) Thanks [@Talha089](https://github.com/Talha089)! - fix(auth-js): use the port of `AUTH_URL` instead of the port of the incoming request, so that an app behind a reverse proxy no longer sends `https://example.com:3000` as its callback URL
+
 ## 1.1.3
 
 ### Patch Changes

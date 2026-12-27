@@ -1,5 +1,17 @@
 # @hono/oidc-auth
 
+## 1.11.0
+
+### Minor Changes
+
+- [#2368](https://github.com/honojs/middleware/pull/2368) [`7f59d2e`](https://github.com/honojs/middleware/commit/7f59d2e1f1c904562efd9e9a81bbcf20c84504ff) Thanks [@PedroHenrique0713](https://github.com/PedroHenrique0713)! - Add `OIDC_COOKIE_SECURE` to allow disabling the `Secure` attribute on authorization and session cookies for local HTTP development. Cookies use `Secure` by default.
+
+### Patch Changes
+
+- [#2416](https://github.com/honojs/middleware/pull/2416) [`da5017d`](https://github.com/honojs/middleware/commit/da5017db8d4476365701aa29d792809d40dbcab8) Thanks [@Harshil-Mittal](https://github.com/Harshil-Mittal)! - fix: do not throw in `revokeSession` when the session JWT is not valid
+
+- [#2420](https://github.com/honojs/middleware/pull/2420) [`385414e`](https://github.com/honojs/middleware/commit/385414ec9d1982db22d5b9ffd163618fae8f18ac) Thanks [@loocnguyn](https://github.com/loocnguyn)! - fix(oidc-auth): let errors thrown by `oidcAuthRefreshErrorHook` reach the app instead of replacing them with a 500 "Invalid session"
+
 ## 1.10.2
 
 ### Patch Changes

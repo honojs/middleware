@@ -1,5 +1,11 @@
 # @hono/event-emitter
 
+## 2.0.3
+
+### Patch Changes
+
+- [#2411](https://github.com/honojs/middleware/pull/2411) [`a7b794c`](https://github.com/honojs/middleware/commit/a7b794cfd41c5e30c88d94f2eeda4f0c5e512faf) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Call the initial handlers of events whose key is a symbol
+
 ## 2.0.2
 
 ### Patch Changes

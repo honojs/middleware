@@ -1,6 +1,6 @@
 {
   "name": "@hono/clerk-auth",
-  "version": "3.1.2",
+  "version": "0.0.0",
   "license": "MIT",
   "exports": {
     ".": "./src/clerk-auth.ts"

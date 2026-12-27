@@ -1,5 +1,11 @@
 # @hono/inertia
 
+## 0.8.2
+
+### Patch Changes
+
+- [#2365](https://github.com/honojs/middleware/pull/2365) [`edd3dc0`](https://github.com/honojs/middleware/commit/edd3dc06802733d1de97672c74c76594dabe4a56) Thanks [@fazal-bhinder](https://github.com/fazal-bhinder)! - Keep `Vary` values set before `c.render()` instead of replacing them.
+
 ## 0.8.1
 
 ### Patch Changes

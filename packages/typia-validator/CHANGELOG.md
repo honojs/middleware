@@ -1,5 +1,11 @@
 # @hono/typia-validator
 
+## 0.1.4
+
+### Patch Changes
+
+- [#2421](https://github.com/honojs/middleware/pull/2421) [`8d0c4e4`](https://github.com/honojs/middleware/commit/8d0c4e47b3e3af9fdafa1bab0012435340f6b342) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Store `Set-Cookie` header values under the lowercase `'set-cookie'` key in `@hono/typia-validator/http` so `typia.http.createValidateHeaders` receives `getSetCookie()` as `string[]` instead of a single string.
+
 ## 0.1.3
 
 ### Patch Changes

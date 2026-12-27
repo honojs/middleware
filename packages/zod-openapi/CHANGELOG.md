@@ -1,5 +1,15 @@
 # @hono/zod-openapi
 
+## 1.7.1
+
+### Patch Changes
+
+- [#2410](https://github.com/honojs/middleware/pull/2410) [`fda9d2f`](https://github.com/honojs/middleware/commit/fda9d2f546227f5e59eb998a9ac59b9368ebf9de) Thanks [@Shahryartariq](https://github.com/Shahryartariq)! - fix: drop the regex of a path parameter, such as `/:id{[0-9]+}`, from the paths of the OpenAPI document when it is used in `route()` or `basePath()`
+
+- [#2425](https://github.com/honojs/middleware/pull/2425) [`822755e`](https://github.com/honojs/middleware/commit/822755e463cf9ee96236d26e1e73fb86eac272a2) Thanks [@BlazeGlitchz2](https://github.com/BlazeGlitchz2)! - fix(zod-openapi): infer response types when response keys use numeric enum status codes
+- Updated dependencies [[`dc9a3f4`](https://github.com/honojs/middleware/commit/dc9a3f4789b9581500097a76a71ea9172f4fccca)]:
+  - @hono/zod-validator@0.9.3
+
 ## 1.7.0
 
 ### Minor Changes
