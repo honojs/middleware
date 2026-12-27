@@ -21,6 +21,21 @@ describe('Event Emitter Middleware', () => {
       expect(ee.emitAsync).toBeDefined()
     })
 
+    it('should call initial handlers registered with a symbol key', async () => {
+      const symbolEvent = Symbol('test')
+      type EventPayloadMap = {
+        [symbolEvent]: string
+      }
+      const handler = vi.fn()
+      const ee = createEmitter<EventPayloadMap>({ [symbolEvent]: [handler] })
+
+      ee.emit({} as Context, symbolEvent, 'payload')
+      await ee.emitAsync({} as Context, symbolEvent, 'async payload')
+
+      expect(handler).toHaveBeenNthCalledWith(1, {}, 'payload')
+      expect(handler).toHaveBeenNthCalledWith(2, {}, 'async payload')
+    })
+
     it('should not modify the initial handlers object when adding or removing handlers', () => {
       type EventPayloadMap = {
         test: string
