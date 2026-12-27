@@ -169,8 +169,16 @@ type StatusCodeRangeDefinitions = {
 type RouteConfigStatusCode = keyof StatusCodeRangeDefinitions | StatusCode
 type ExtractStatusCode<T extends RouteConfigStatusCode> = T extends keyof StatusCodeRangeDefinitions
   ? StatusCodeRangeDefinitions[T]
-  : T
-type DefinedStatusCodes<R extends RouteConfig> = keyof R['responses'] & RouteConfigStatusCode
+  : `${T}` extends `${infer Code extends number}`
+    ? Code extends StatusCode
+      ? Code
+      : T
+    : T
+// Numeric enum keys intersect to `never` against literal unions in TypeScript,
+// so keep distributive matches via Extract alongside the intersection for index signatures.
+type DefinedStatusCodes<R extends RouteConfig> =
+  | (keyof R['responses'] & RouteConfigStatusCode)
+  | Extract<keyof R['responses'], RouteConfigStatusCode>
 export type RouteConfigToTypedResponse<R extends RouteConfig> =
   | {
       // Resolve the status code once and reuse it across both branches.
