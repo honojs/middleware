@@ -56,7 +56,12 @@ export const graphqlServer = <E extends Env = any, P extends string = any, I ext
 
     let params: GraphQLParams
     try {
-      params = await getGraphQLParams(c.req.raw)
+      // Read the body through c.req, which caches it, as an earlier middleware may have already read it
+      const request = new Proxy(c.req.raw, {
+        get: (target, prop): unknown =>
+          prop === 'json' || prop === 'text' ? () => c.req[prop]() : Reflect.get(target, prop),
+      })
+      params = await getGraphQLParams(request)
     } catch (e) {
       if (e instanceof Error) {
         console.error(`${e.stack || e.message}`)
