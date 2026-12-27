@@ -1442,6 +1442,38 @@ describe('basePath()', () => {
     expect(await res.json()).toEqual({ path: 'abc' })
   })
 
+  it.each([
+    ['/users/:id{[0-9]+}', '/users/{id}/posts/{postId}', '/users/12/posts/3'],
+    ['/logs/:date{\\d{4}-\\d{2}}', '/logs/{date}/posts/{postId}', '/logs/2026-12/posts/3'],
+    ['/files/:path{.+/raw}', '/files/{path}/posts/{postId}', '/files/a/b/raw/posts/3'],
+  ])('Should drop the regex of a path parameter in %s', async (path, expectedPath, url) => {
+    const route = createRoute({
+      method: 'get',
+      path: '/posts/{postId}',
+      responses: {
+        200: {
+          description: 'Get post',
+        },
+      },
+    })
+    const config = { openapi: '3.0.0', info: { version: '1.0.0', title: 'My API' } }
+
+    const mounted = new OpenAPIHono().route(
+      path,
+      new OpenAPIHono().openapi(route, (c) => c.text('ok'))
+    )
+    const based = new OpenAPIHono().basePath(path).openapi(route, (c) => c.text('ok'))
+    const nested = new OpenAPIHono().route('/', based)
+
+    for (const app of [mounted, based, nested]) {
+      expect(Object.keys(app.getOpenAPIDocument(config).paths)).toStrictEqual([expectedPath])
+      expect(Object.keys(app.getOpenAPI31Document(config).paths ?? {})).toStrictEqual([
+        expectedPath,
+      ])
+      expect((await app.request(url)).status).toBe(200)
+    }
+  })
+
   it('Should correctly handle path parameters in nested basePath', async () => {
     const app = new OpenAPIHono()
     const nested = new OpenAPIHono().basePath('/:param2')
