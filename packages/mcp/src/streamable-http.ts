@@ -29,6 +29,8 @@ import { HTTPException } from 'hono/http-exception'
 import type { SSEStreamingApi } from 'hono/streaming'
 import { streamSSE } from './streaming'
 
+type StoredEvent = { streamId: string; eventId: string; message: JSONRPCMessage }
+
 export class StreamableHTTPTransport implements Transport {
   #started = false
   #hasHandledRequest = false
@@ -52,6 +54,8 @@ export class StreamableHTTPTransport implements Transport {
       cleanup: () => void
     }
   >()
+  // Events stored during each replay that is in progress, as the replay may not include them
+  #eventsDuringReplay = new Set<StoredEvent[]>()
   #requestToStreamMapping = new Map<RequestId, string>()
   #requestResponseMap = new Map<RequestId, JSONRPCMessage>()
   #allowedHosts?: string[]
@@ -249,7 +253,25 @@ export class StreamableHTTPTransport implements Transport {
       }
 
       return streamSSE(ctx, async (stream) => {
-        const resolvedStreamId = typeof streamId === 'string' ? streamId : await streamId(stream)
+        const newEvents: StoredEvent[] = []
+        this.#eventsDuringReplay.add(newEvents)
+        let resolvedStreamId: string
+        try {
+          resolvedStreamId = typeof streamId === 'string' ? streamId : await streamId(stream)
+          // This also sends the events that are added while the loop is running
+          for (const { streamId, eventId, message } of newEvents) {
+            if (streamId === resolvedStreamId && !replayedEventIds.has(eventId)) {
+              replayedEventIds.add(eventId)
+              await stream.writeSSE({
+                id: eventId,
+                event: 'message',
+                data: JSON.stringify(message),
+              })
+            }
+          }
+        } finally {
+          this.#eventsDuringReplay.delete(newEvents)
+        }
 
         // A client can resume a stream before the server notices that the old connection dropped.
         // Close the old one now, otherwise its late abort would unregister this stream.
@@ -678,6 +700,18 @@ export class StreamableHTTPTransport implements Transport {
     this.onclose?.()
   }
 
+  async #storeEvent(
+    eventStore: EventStore,
+    streamId: string,
+    message: JSONRPCMessage
+  ): Promise<string> {
+    const eventId = await eventStore.storeEvent(streamId, message)
+    for (const events of this.#eventsDuringReplay) {
+      events.push({ streamId, eventId, message })
+    }
+    return eventId
+  }
+
   async send(message: JSONRPCMessage, options?: { relatedRequestId?: RequestId }): Promise<void> {
     let requestId = options?.relatedRequestId
     if (isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) {
@@ -701,7 +735,7 @@ export class StreamableHTTPTransport implements Transport {
       let eventId: string | undefined
       if (this.#eventStore) {
         // Stores the event and gets the generated event ID
-        eventId = await this.#eventStore.storeEvent(this.#standaloneSseStreamId, message)
+        eventId = await this.#storeEvent(this.#eventStore, this.#standaloneSseStreamId, message)
       }
 
       // The stream may have been closed or replaced while the event was being stored
@@ -730,24 +764,28 @@ export class StreamableHTTPTransport implements Transport {
     if (!streamId) {
       throw new Error(`No connection established for request ID: ${String(requestId)}`)
     }
+
+    // For SSE responses, generate event ID if event store is provided
+    let eventId: string | undefined
+    if (!this.#enableJsonResponse && this.#eventStore) {
+      eventId = await this.#storeEvent(this.#eventStore, streamId, message)
+    }
+
+    // The stream may have been closed or replaced while the event was being stored
     const response = this.#streamMapping.get(streamId)
 
-    if (!this.#enableJsonResponse) {
-      // For SSE responses, generate event ID if event store is provided
-      let eventId: string | undefined
-
-      if (this.#eventStore) {
-        eventId = await this.#eventStore.storeEvent(streamId, message)
-      }
-
-      if (response) {
-        // Write the event to the response stream
-        await response.stream?.writeSSE({
-          id: eventId,
-          event: 'message',
-          data: JSON.stringify(message),
-        })
-      }
+    // A stream opened while the event was being stored may have replayed it already
+    if (
+      !this.#enableJsonResponse &&
+      response &&
+      !(eventId !== undefined && response.replayedEventIds?.has(eventId))
+    ) {
+      // Write the event to the response stream
+      await response.stream?.writeSSE({
+        id: eventId,
+        event: 'message',
+        data: JSON.stringify(message),
+      })
     }
 
     if (isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) {

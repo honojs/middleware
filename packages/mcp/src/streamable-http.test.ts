@@ -2012,6 +2012,113 @@ describe('StreamableHTTPServerTransport with resumability', () => {
 
     await stopTestServer({ transport: result.transport })
   })
+
+  describe('messages sent while a stream is being replayed', () => {
+    const setup = async () => {
+      const memoryStore = new MemoryEventStore()
+      let finishReplay: (() => void) | undefined
+      const result = await createTestServer({
+        sessionIdGenerator: () => crypto.randomUUID(),
+        eventStore: {
+          storeEvent: (streamId, message) => memoryStore.storeEvent(streamId, message),
+          async replayEventsAfter(lastEventId, sender) {
+            const streamId = await memoryStore.replayEventsAfter(lastEventId, sender)
+            await new Promise<void>((resolve) => {
+              finishReplay = resolve
+            })
+            return streamId
+          },
+        },
+      })
+      const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+      const newSessionId = initResponse.headers.get('mcp-session-id')!
+      const headers = {
+        Accept: 'text/event-stream',
+        'mcp-session-id': newSessionId,
+        'mcp-protocol-version': '2025-03-26',
+      }
+      return {
+        ...result,
+        sessionId: newSessionId,
+        notify: (data: string) =>
+          result.mcpServer.server.sendLoggingMessage({ level: 'info', data }),
+        openStream: () => result.server.request('/', { headers }),
+        // Read one event, drop the connection and start to resume the stream
+        resume: async (response: Response) => {
+          const reader = response.body!.getReader()
+          const { value } = await reader.read()
+          await reader.cancel()
+          const lastEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1]
+          const received = collectSSEEvents(
+            await result.server.request('/', {
+              headers: { ...headers, 'last-event-id': lastEventId },
+            })
+          )
+          await vitest.waitFor(() => {
+            expect(finishReplay).toBeDefined()
+          })
+          return { received, finishReplay: finishReplay! }
+        },
+      }
+    }
+
+    it('should send notifications once and in order', async () => {
+      const { transport, notify, openStream, resume } = await setup()
+      const response = await openStream()
+      await notify('First')
+      const { received, finishReplay } = await resume(response)
+
+      await notify('Second')
+      await notify('Third')
+      finishReplay()
+      await vitest.waitFor(() => {
+        expect(received()).toContain('Third')
+      })
+      await notify('Fourth')
+      await vitest.waitFor(() => {
+        expect(received()).toContain('Fourth')
+      })
+
+      expect(received().match(/Second|Third|Fourth/g)).toEqual(['Second', 'Third', 'Fourth'])
+      await stopTestServer({ transport })
+    })
+
+    it('should send the result of a request only on its own stream', async () => {
+      const { server, mcpServer, transport, sessionId, notify, resume } = await setup()
+      let finishTool: (() => void) | undefined
+      mcpServer.registerTool('slow', {}, async (extra) => {
+        await extra.sendNotification({
+          method: 'notifications/message',
+          params: { level: 'info', data: 'Started' },
+        })
+        await new Promise<void>((resolve) => {
+          finishTool = resolve
+        })
+        return { content: [{ type: 'text', text: 'Slow result' }] }
+      })
+      const response = await sendPostRequest(
+        server,
+        { jsonrpc: '2.0', method: 'tools/call', params: { name: 'slow' }, id: 'slow-1' },
+        sessionId
+      )
+      const { received, finishReplay } = await resume(response)
+
+      await notify('On another stream')
+      const send = vitest.spyOn(transport, 'send')
+      finishTool!()
+      await vitest.waitFor(() => {
+        expect(send).toHaveBeenCalled()
+      })
+      await send.mock.results[0].value
+      finishReplay()
+
+      await vitest.waitFor(() => {
+        expect(received()).toContain('Slow result')
+      })
+      expect(received()).not.toContain('On another stream')
+      await stopTestServer({ transport })
+    })
+  })
 })
 
 // Test stateless mode
