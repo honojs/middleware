@@ -15,7 +15,7 @@ export type DistSwaggerUIOptions = {
   docExpansion?: SwaggerConfigs['docExpansion']
   maxDisplayedTags?: SwaggerConfigs['maxDisplayedTags']
   /**
-   * accepts function as a string.
+   * accepts `alpha` (sort by path), `method` (sort by HTTP method) or function as a string.
    *
    * @example (a, b) => a.path.localeCompare(b.path)
    */
@@ -43,8 +43,7 @@ export type DistSwaggerUIOptions = {
   queryConfigEnabled?: boolean
   displayOperationId?: boolean
   /**
-   * accepts function as a string.
-   * swagger-ui accepts alpha in the tagsSorter, but this middleware does not support it.
+   * accepts `alpha` (sort by name) or function as a string.
    *
    * @example (a, b) => a.name.localeCompare(b.name)
    */
@@ -82,7 +81,11 @@ const RENDER_TYPE = {
   STRING: 'string',
   JSON_STRING: 'json_string',
   RAW: 'raw',
+  SORTER: 'sorter',
 } as const
+
+// The names of the sorters built into Swagger UI. Any other sorter is the source of a function.
+const SORTER_NAMES = ['alpha', 'method']
 
 const RENDER_TYPE_MAP = {
   configUrl: RENDER_TYPE.STRING,
@@ -95,7 +98,7 @@ const RENDER_TYPE_MAP = {
   layout: RENDER_TYPE.STRING,
   docExpansion: RENDER_TYPE.STRING,
   maxDisplayedTags: RENDER_TYPE.RAW,
-  operationsSorter: RENDER_TYPE.RAW,
+  operationsSorter: RENDER_TYPE.SORTER,
   requestInterceptor: RENDER_TYPE.RAW,
   responseInterceptor: RENDER_TYPE.RAW,
   persistAuthorization: RENDER_TYPE.RAW,
@@ -108,7 +111,7 @@ const RENDER_TYPE_MAP = {
   showCommonExtensions: RENDER_TYPE.RAW,
   queryConfigEnabled: RENDER_TYPE.RAW,
   displayOperationId: RENDER_TYPE.RAW,
-  tagsSorter: RENDER_TYPE.RAW,
+  tagsSorter: RENDER_TYPE.SORTER,
   onComplete: RENDER_TYPE.RAW,
   syntaxHighlight: RENDER_TYPE.JSON_STRING,
   tryItOutEnabled: RENDER_TYPE.RAW,
@@ -161,6 +164,8 @@ export const renderSwaggerUIOptions = (options: DistSwaggerUIOptions): string =>
           return `${key}: [${v.map((ve) => `${ve}`).join(',')}]`
         case RENDER_TYPE.JSON_STRING:
           return `${key}: ${toScriptLiteral(v)}`
+        case RENDER_TYPE.SORTER:
+          return `${key}: ${SORTER_NAMES.includes(String(v)) ? toScriptLiteral(v) : v}`
         case RENDER_TYPE.RAW:
           return `${key}: ${v}`
         default:
