@@ -115,4 +115,68 @@ describe('Swagger Editor option rendering', () => {
     expect(typeof config.onComplete).toBe('function')
     expect(config.layout).toBe('StandaloneLayout')
   })
+
+  it.each([
+    [
+      'a method',
+      {
+        onComplete() {
+          return 'done'
+        },
+      },
+    ],
+    [
+      'an async method',
+      {
+        async onComplete() {
+          return await Promise.resolve('done')
+        },
+      },
+    ],
+    [
+      'a function expression',
+      {
+        onComplete: function () {
+          return 'done'
+        },
+      },
+    ],
+    ['an async arrow function', { onComplete: async () => await Promise.resolve('done') }],
+  ])('keeps a function option written as %s', async (_, options) => {
+    const config = await renderEditorConfig(options)
+
+    expect(await (config.onComplete as () => unknown)()).toBe('done')
+  })
+
+  it('keeps the parameters of a method option', async () => {
+    const config = await renderEditorConfig({
+      operationsSorter(a, b) {
+        return a.length - b.length
+      },
+    })
+
+    expect((config.operationsSorter as (a: string, b: string) => number)('abc', 'a')).toBe(2)
+  })
+
+  it('keeps an arrow function option with a single unparenthesized parameter', async () => {
+    // The formatter adds the parentheses that a minifier removes
+    const requestInterceptor = Object.assign((r: object) => r, { toString: () => 'r=>r' })
+    const config = await renderEditorConfig({ requestInterceptor })
+    const request = {}
+
+    expect((config.requestInterceptor as (r: object) => object)(request)).toBe(request)
+  })
+
+  it('renders a plugin written as a method', async () => {
+    const plugins = Object.values({
+      example() {
+        return { statePlugins: {} }
+      },
+    })
+    const config = await renderEditorConfig({ plugins })
+
+    expect((config.plugins as (() => unknown)[]).map((plugin) => plugin())).toEqual([
+      { statePlugins: {} },
+    ])
+  })
 })

@@ -144,6 +144,15 @@ const toScriptLiteral = (value: unknown): string =>
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
 
+// Source text that is an expression by itself: a function expression or an arrow function
+const FUNCTION_EXPRESSION_PATTERN = /^(?:async\s*)?(?:function\b|\(|[^\s()]+\s*=>)/
+
+// The source text of a method, such as "onComplete() {}", is only valid inside an object literal
+const toFunctionExpression = (fn: unknown): string => {
+  const source = String(fn)
+  return FUNCTION_EXPRESSION_PATTERN.test(source) ? source : `Object.values({${source}})[0]`
+}
+
 // Like @hono/swagger-ui, plugin and preset entries are written as-is, so a string
 // entry can name a browser global
 const RAW_ARRAY_OPTIONS = new Set(['plugins', 'presets'])
@@ -166,10 +175,16 @@ export function swaggerEditor(options: SwaggerEditorOptions = {}): MiddlewareHan
         return `${key}:${toScriptLiteral(value)}`
       }
       if (Array.isArray(value)) {
-        const items = value.map((v) =>
-          typeof v === 'string' && !RAW_ARRAY_OPTIONS.has(key) ? toScriptLiteral(v) : `${v}`
-        )
+        const items = value.map((v) => {
+          if (typeof v === 'function') {
+            return toFunctionExpression(v)
+          }
+          return typeof v === 'string' && !RAW_ARRAY_OPTIONS.has(key) ? toScriptLiteral(v) : `${v}`
+        })
         return `${key}:[${items.join(', ')}]`
+      }
+      if (typeof value === 'function') {
+        return `${key}: ${toFunctionExpression(value)}`
       }
       if (typeof value === 'object') {
         return `${key}:${toScriptLiteral(value)}`
