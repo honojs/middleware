@@ -780,6 +780,61 @@ describe('session.delete() with storage', () => {
   })
 })
 
+describe('asynchronous storage', () => {
+  // A storage such as Redis, which applies a change some time after it is called
+  const asyncStorage = {
+    delete: async (sid: string) => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      storage.delete(sid)
+    },
+    get: async (sid: string) => storage.get(sid) ?? null,
+    set: vi.fn(async (sid: string, value: TestData) => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      storage.set(sid, value)
+    }),
+  }
+
+  const app = new Hono<SessionEnv<TestData>>()
+    .use(useSessionStorage(asyncStorage), useSession<TestData>({ secret }))
+    .get('/session', async (c) => c.json(await c.var.session.get(async () => null)))
+    .put('/session/:sub', async (c) => {
+      await c.var.session.update({ sub: c.req.param('sub') })
+      return c.body(null, 204)
+    })
+    .delete('/session', async (c) => {
+      await c.var.session.get()
+      c.var.session.delete()
+      return c.body(null, 204)
+    })
+
+  it('stores the session before responding', async () => {
+    const res = await app.request('/session/new-subject', { method: 'PUT' })
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+
+    expect(storage.get(String(sessionCookie?.payload.sid))).toStrictEqual({ sub: 'new-subject' })
+  })
+
+  it.each([
+    ['delete()', 'DELETE', '/session', session.payload],
+    ['a refresh that returns null', 'GET', '/session', { ...session.payload, exp: recent }],
+    ['an update of an expired session', 'PUT', '/session/new', { ...session.payload, exp: recent }],
+  ])('removes the session before responding: %s', async (_, method, path, payload) => {
+    storage.set(sid, { sub })
+    const cookie = await encrypt(payload)
+    await app.request(path, { method, headers: { cookie: `sid=${cookie}` } })
+
+    expect(storage.has(sid)).toBe(false)
+  })
+
+  it('responds with an error when the session cannot be stored', async () => {
+    asyncStorage.set.mockRejectedValueOnce(new Error('Connection lost'))
+    const res = await app.request('/session/new-subject', { method: 'PUT' })
+
+    expect(res.status).toBe(500)
+    expect(res.headers.get('set-cookie')).toBeNull()
+  })
+})
+
 describe('options.duration.absolute', () => {
   const refresh = vi.fn<Refresh<TestData>>()
 

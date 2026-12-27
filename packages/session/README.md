@@ -171,9 +171,9 @@ const app = new Hono<SessionEnv>()
 
 app.use(
   useSessionStorage({
-    delete(sid) {},
+    async delete(sid) {},
     async get(sid) {},
-    set(sid, value) {},
+    async set(sid, value) {},
   }),
   useSession()
 )
@@ -185,6 +185,8 @@ app.get('/', async (c) => {
 
 export default app
 ```
+
+The promises returned by `delete` and `set` are awaited before the response is sent.
 
 See also:
 

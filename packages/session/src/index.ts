@@ -11,9 +11,11 @@ import type { Session, SessionData, SessionEvents } from './session'
 export type { Session, SessionCookie, SessionData } from './session'
 
 export interface Storage<Data> {
-  delete(sid: string): void
+  /** When a promise is returned, it is awaited before the response is sent. */
+  delete(sid: string): unknown
   get(sid: string): Promise<Data | null> | Data | null
-  set(sid: string, value: Data): void
+  /** When a promise is returned, it is awaited before the response is sent. */
+  set(sid: string, value: Data): unknown
 }
 
 const DEFAULT_SESSION_NAME = 'sid'
