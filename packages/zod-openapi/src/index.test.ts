@@ -1595,6 +1595,46 @@ describe('basePath()', () => {
     expect(res.status).toBe(404)
     expect(await res.text()).toBe('custom not found')
   })
+
+  it('notFound() set before basePath() is kept', async () => {
+    const app = new OpenAPIHono().notFound((c) => c.text('custom not found', 404)).basePath('/api')
+
+    const res = await app.request('/api/missing')
+    expect(res.status).toBe(404)
+    expect(await res.text()).toBe('custom not found')
+  })
+
+  it('c.notFound() uses the notFound() handler set before basePath()', async () => {
+    const app = new OpenAPIHono().notFound((c) => c.text('custom not found', 404)).basePath('/api')
+    app.get('/item', (c) => c.notFound())
+
+    const res = await app.request('/api/item')
+    expect(res.status).toBe(404)
+    expect(await res.text()).toBe('custom not found')
+  })
+
+  it('notFound() handler survives chained basePath() calls', async () => {
+    const app = new OpenAPIHono()
+      .notFound((c) => c.text('custom not found', 404))
+      .basePath('/api')
+      .basePath('/v1')
+
+    const res = await app.request('/api/v1/missing')
+    expect(res.status).toBe(404)
+    expect(await res.text()).toBe('custom not found')
+  })
+
+  it('notFound() on the based app does not change the original app', async () => {
+    const original = new OpenAPIHono()
+    original.notFound((c) => c.text('original not found', 404))
+    const based = original.basePath('/api')
+    based.notFound((c) => c.text('based not found', 404))
+
+    const basedRes = await based.request('/api/missing')
+    expect(await basedRes.text()).toBe('based not found')
+    const originalRes = await original.request('/missing')
+    expect(await originalRes.text()).toBe('original not found')
+  })
 })
 
 describe('onError() and onNotFound()', () => {
