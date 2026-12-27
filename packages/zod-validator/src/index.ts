@@ -80,15 +80,29 @@ type DefaultInput<Target extends keyof ValidationTargets, In, Out> = {
   out: { [K in Target]: Out }
 }
 
-// Zod v3 wraps `.refine()` / `.transform()` in ZodEffects, which has no `shape` of its own.
-type ShapeHolder = { _def?: { schema?: ShapeHolder }; in?: ShapeHolder; shape?: object }
+type ShapeHolder = { shape?: object; _zod?: { def: SchemaDef }; _def?: SchemaDef }
+// Where Zod keeps the wrapped schemas. `type` holds the schema of a v3 `.brand()`, and a string in v4.
+type SchemaDef = {
+  schema?: unknown
+  innerType?: unknown
+  in?: unknown
+  left?: unknown
+  right?: unknown
+  options?: unknown[]
+  type?: unknown
+}
 
-const getHeaderShape = (schema: ZodSchema): object => {
-  let s = schema as ShapeHolder
-  while (s._def?.schema) {
-    s = s._def.schema
+// Composed schemas have no `shape` of their own, so collect the keys of the schemas inside them.
+const getHeaderKeys = (schema: unknown): string[] => {
+  const s = schema as ShapeHolder
+  const shape = s.shape
+  if (shape) {
+    return Object.keys(shape)
   }
-  return (s.in ? s.in.shape : s.shape) ?? {}
+  const def = s._zod?.def ?? s._def ?? {}
+  return [def.schema, def.innerType, def.in, def.left, def.right, def.type, ...(def.options ?? [])]
+    .filter((child) => typeof child === 'object')
+    .flatMap(getHeaderKeys)
 }
 
 // without hook (with or without options)
@@ -147,12 +161,18 @@ function zValidatorFunction<
 ):
   | MiddlewareHandler<E, P, V, ZodValidatorFailureResponse<T>>
   | MiddlewareHandler<E, P, V, ExtractValidationResponse<HookFn>> {
-  const caseInsensitiveKeymap =
+  const headerKeys =
     target === 'header' && ('_def' in schema || '_zod' in schema)
-      ? Object.fromEntries(
-          Object.keys(getHeaderShape(schema)).map((key) => [key.toLowerCase(), key])
-        )
+      ? getHeaderKeys(schema)
       : undefined
+  // A name that the schema also spells in lowercase stays as Hono passes it, so that spelling keeps working.
+  const caseInsensitiveKeymap =
+    headerKeys &&
+    Object.fromEntries(
+      headerKeys
+        .filter((key) => !headerKeys.includes(key.toLowerCase()))
+        .map((key) => [key.toLowerCase(), key])
+    )
 
   // @ts-expect-error not typed well
   return validator(target, async (value: ValidationTargets[Target], c) => {
