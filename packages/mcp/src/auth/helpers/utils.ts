@@ -17,6 +17,10 @@ export const checkIssuerUrl = (issuer: URL): void => {
   }
 }
 
+export function isJsonContentType(contentType: string | undefined): boolean {
+  return contentType?.split(';', 1)[0]?.trim().toLowerCase() === 'application/json'
+}
+
 /** OAuth request bodies are form-encoded (RFC 6749, RFC 7009). JSON is still accepted. */
 export const readBody = (c: Context): Promise<unknown> =>
   c.req.header('Content-Type')?.includes('application/json') ? c.req.json() : c.req.parseBody()
