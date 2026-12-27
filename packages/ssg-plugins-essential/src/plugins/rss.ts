@@ -7,9 +7,44 @@ import { canonicalizeFilePath } from '../utils/canonicalizeFilePath'
 // Browsers collapse whitespace the same way when they read the title of a page
 const collapseWhitespace = (text: string): string => text.replace(/[\t\n\f\r ]+/g, ' ').trim()
 
+// The named references that XML also defines. Others, such as `&nbsp;`, are left as they are.
+const namedCharacterReferences: Record<string, string> = {
+  amp: '&',
+  apos: "'",
+  gt: '>',
+  lt: '<',
+  quot: '"',
+}
+
+// Characters allowed in XML 1.0, so that a decoded reference can't make the feed invalid.
+// 0x80-0x9F are left out because browsers read references to them as Windows-1252 characters.
+const canDecode = (codePoint: number): boolean =>
+  codePoint === 0x9 ||
+  codePoint === 0xa ||
+  codePoint === 0xd ||
+  (codePoint >= 0x20 && codePoint <= 0x7f) ||
+  (codePoint >= 0xa0 && codePoint <= 0xd7ff) ||
+  (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+  (codePoint >= 0x10000 && codePoint <= 0x10ffff)
+
+// In HTML, `&`, `<`, `'` and so on in a title are usually written as character references, but the
+// title of an RSS item is plain text. Decode them so that the feed does not escape them a second time.
+// The description is not decoded: an RSS item's description is HTML, so it keeps them.
+const decodeCharacterReferences = (text: string): string =>
+  text.replace(
+    /&(?:#(\d+)|#[xX]([\da-fA-F]+)|(amp|apos|gt|lt|quot));/g,
+    (reference, decimal: string | undefined, hex: string | undefined, name: string | undefined) => {
+      if (name) {
+        return namedCharacterReferences[name] ?? reference
+      }
+      const codePoint = decimal ? Number(decimal) : parseInt(hex ?? '', 16)
+      return canDecode(codePoint) ? String.fromCodePoint(codePoint) : reference
+    }
+  )
+
 const extractTitleFromHtml = (html: string): string => {
   const match = html.match(/<title>(.*?)<\/title>/is)
-  return match ? collapseWhitespace(match[1]) : ''
+  return match ? collapseWhitespace(decodeCharacterReferences(match[1])) : ''
 }
 
 const extractDescriptionFromHtml = (html: string): string | undefined => {

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { html } from 'hono/html'
 import { DEFAULT_OUTPUT_DIR, toSSG } from 'hono/ssg'
 import type { FileSystemModule, ToSSGResult } from 'hono/ssg'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
@@ -311,7 +312,41 @@ describe('RSS Plugin', () => {
     const rssPath = path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')
     const rssContent = writtenFiles[rssPath]
     expect(rssContent).toMatch(
-      /<item>\s*<title>Home &lt;b&gt;Page&lt;\/b&gt; &amp;amp; &lt;foo\/&gt;<\/title>\s*<link>https:\/\/example\.com\/danger<\/link>\s*<description>Description with &lt;bar&gt; &amp;amp; &lt;baz\/&gt;\.<\/description>\s*<\/item>/
+      /<item>\s*<title>Home &lt;b&gt;Page&lt;\/b&gt; &amp; &lt;foo\/&gt;<\/title>\s*<link>https:\/\/example\.com\/danger<\/link>\s*<description>Description with &lt;bar&gt; &amp;amp; &lt;baz\/&gt;\.<\/description>\s*<\/item>/
+    )
+  })
+
+  it('should not escape character references in a title twice', async () => {
+    const app = new Hono()
+    app.get('/post', (c) =>
+      c.html(
+        html`<html>
+          <head>
+            <title>${"What's new in Tom & Jerry"} &#x2014; Blog &#150;</title>
+            <meta name="description" content="${'The "best" <b> guide'}" />
+          </head>
+        </html>`
+      )
+    )
+
+    await toSSG(app, mockFsModule, {
+      plugins: [
+        rssPlugin({
+          baseUrl: 'https://example.com',
+          feedTitle: 'Test Feed',
+          feedDescription: 'This is a test RSS feed.',
+        }),
+      ],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const rssContent = writtenFiles[path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')]
+    expect(rssContent).toContain(
+      '<title>What&#39;s new in Tom &amp; Jerry — Blog &amp;#150;</title>'
+    )
+    // The description of an item is HTML, so the references stay in it
+    expect(rssContent).toContain(
+      '<description>The &amp;quot;best&amp;quot; &amp;lt;b&amp;gt; guide</description>'
     )
   })
 })
