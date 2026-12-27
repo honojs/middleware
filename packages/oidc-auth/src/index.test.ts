@@ -828,6 +828,15 @@ describe('RevokeSession()', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toMatch(new RegExp('oidc-auth=; Max-Age=0; Path=/($|,)'))
   })
+  test('Should not throw if the key of the session JWT is incorrect', async () => {
+    vi.mocked(oauth2.revocationRequest).mockClear()
+    const res = await app.request('http://localhost/logout', {
+      headers: { cookie: `oidc-auth=${MOCK_JWT_INCORRECT_SECRET}` },
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('set-cookie')).toMatch(new RegExp('oidc-auth=; Max-Age=0; Path=/($|,)'))
+    expect(oauth2.revocationRequest).not.toHaveBeenCalled()
+  })
   test('Should revoke the session of the given path', async () => {
     const MOCK_COOKIE_PATH = (process.env.OIDC_COOKIE_PATH = '/some/subpath/for/authentication')
     const parentApp = new Hono().route(MOCK_COOKIE_PATH, app)

@@ -371,7 +371,13 @@ export const revokeSession = async (c: Context): Promise<void> => {
   if (session_jwt !== undefined) {
     // Always delete host-only cookie
     deleteSessionCookie(c, env)
-    const auth = (await verify(session_jwt, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)) as OidcAuth
+    let auth: OidcAuth
+    try {
+      auth = (await verify(session_jwt, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)) as OidcAuth
+    } catch {
+      // Not a session of this app, e.g. signed before the secret was rotated: nothing to revoke
+      return
+    }
     if (auth.rtk !== undefined && auth.rtk !== '') {
       // revoke refresh token
       const as = await getAuthorizationServer(c)
