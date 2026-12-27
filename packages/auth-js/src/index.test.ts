@@ -646,3 +646,59 @@ describe('Session cookie refresh', () => {
     expect(await secondRes.json()).toEqual({ rotation: 2 })
   })
 })
+
+describe('Session callback', () => {
+  globalThis.process.env = {
+    AUTH_SECRET: 'secret',
+  }
+
+  it('Should put the session returned by the callback in authUser', async () => {
+    const credentials = Credentials({
+      credentials: {
+        password: {},
+      },
+      authorize: () => ({ email: 'hono@hono.hono', name: 'Hono' }),
+    })
+
+    const app = new Hono()
+    app.use(
+      '*',
+      initAuthConfig(() => ({
+        secret: 'secret',
+        providers: [credentials],
+        basePath: '/api/auth',
+        skipCSRFCheck,
+        callbacks: {
+          session: ({ session, token }) => ({
+            ...session,
+            user: { ...session.user, id: token.sub },
+            role: 'admin',
+          }),
+        },
+        session: {
+          strategy: 'jwt',
+        },
+      }))
+    )
+    app.use('/api/auth/*', authHandler())
+    app.use('/api/*', verifyAuth())
+    app.get('/api/protected', (c) => c.json(c.get('authUser')))
+
+    const signInRes = await app.request('http://localhost/api/auth/callback/credentials', {
+      method: 'POST',
+      body: new URLSearchParams({ password: 'password' }),
+    })
+    const cookie = signInRes.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('authjs.session-token='))
+      ?.split(';')[0]
+
+    const res = await app.request('http://localhost/api/protected', {
+      headers: { cookie: cookie ?? '' },
+    })
+    expect(res.status).toBe(200)
+    const authUser = (await res.json()) as { session: object; token: { sub: string } }
+    expect(authUser.token.sub).toBeDefined()
+    expect(authUser.session).toMatchObject({ user: { id: authUser.token.sub }, role: 'admin' })
+  })
+})

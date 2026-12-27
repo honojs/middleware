@@ -92,8 +92,9 @@ export async function getAuthUser(c: Context): Promise<AuthUser | null> {
     callbacks: {
       ...config.callbacks,
       async session(...args) {
-        authUser = args[0]
         const session = (await config.callbacks?.session?.(...args)) ?? args[0].session
+        // The callback may return a new session object instead of changing its input
+        authUser = { ...args[0], session }
         const user = args[0].user ?? args[0].token
         return { user, ...session } satisfies Session
       },
