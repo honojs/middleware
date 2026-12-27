@@ -86,6 +86,23 @@ describe('Basic', () => {
     const data = (await res.json()) as { errors: ValidationError[] }
     expect(data.errors.length).toBe(1)
   })
+
+  it.each(['null', '"Superman"', '20', '[]'])(
+    'Should return 400 response when the JSON body is %s',
+    async (body) => {
+      const res = await app.request('/author', {
+        body,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+      expect(res.status).toBe(400)
+      const data = (await res.json()) as { errors: ValidationError[] }
+      expect(data.errors).toHaveLength(1)
+      expect(data.errors[0]?.constraints).toHaveProperty('unknownValue')
+    }
+  )
 })
 
 describe('With Hook', () => {
