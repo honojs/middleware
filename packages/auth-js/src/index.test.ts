@@ -112,6 +112,14 @@ describe('reqWithEnvUrl()', async () => {
     expect(newReq.url.toString()).toBe('https://auth-url-base/request-path')
   })
 
+  it.each([
+    ['https://example.com', 'https://example.com/request-path'],
+    ['https://example.com:8443', 'https://example.com:8443/request-path'],
+  ])('Should use the port of %s instead of the one of the request', (authUrl, expected) => {
+    const req = new Request('http://localhost:3000/request-path')
+    expect(reqWithEnvUrl(req, authUrl).url).toBe(expected)
+  })
+
   const mockAdapter: Adapter = {
     createVerificationToken: vi.fn(),
     useVerificationToken: vi.fn(),

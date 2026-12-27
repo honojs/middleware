@@ -40,12 +40,14 @@ export function reqWithEnvUrl(req: Request, authUrl?: string): Request {
   if (authUrl) {
     const reqUrlObj = new URL(req.url)
     const authUrlObj = new URL(authUrl)
-    const props = ['hostname', 'protocol', 'port', 'password', 'username'] as const
+    const props = ['hostname', 'protocol', 'password', 'username'] as const
     for (const prop of props) {
       if (authUrlObj[prop]) {
         reqUrlObj[prop] = authUrlObj[prop]
       }
     }
+    // An empty port is the default one of the protocol, not the one the server listens on
+    reqUrlObj.port = authUrlObj.port
     return new Request(reqUrlObj.href, req)
   }
   const url = new URL(req.url)
