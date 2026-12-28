@@ -133,6 +133,11 @@ describe('SwaggerUIOption Rendering', () => {
       `syntaxHighlight: false,url: "${baseUrl}"`,
     ],
     [
+      'syntaxHighlight with a theme name',
+      { syntaxHighlight: { activated: true, theme: 'monokai' }, url: baseUrl },
+      `syntaxHighlight: {"activated":true,"theme":"monokai"},url: "${baseUrl}"`,
+    ],
+    [
       'syntaxHighlight as object',
       { syntaxHighlight: { activated: true, theme: ['agate', 'arta'] }, url: baseUrl },
       `syntaxHighlight: {"activated":true,"theme":["agate","arta"]},url: "${baseUrl}"`,
