@@ -23,12 +23,10 @@ export type MemoryEventStoreOptions = {
  * Simple in-memory implementation of EventStore for resumability
  */
 export class MemoryEventStore implements EventStore {
+  #streamBufferSize: number
   #eventsPerStreamBufferSize: number
-  #items: RingBuffer<{
-    streamId: string
-    events: RingBuffer<{ id: string; message: JSONRPCMessage }>
-  }>
-  #idToIndexMap: Map<string, number>
+  // Ordered by the last stored event, so the first stream is the one to evict
+  #streams: Map<string, RingBuffer<{ id: string; message: JSONRPCMessage }>>
   #eventIdToStreamIdMap: Map<string, string>
   #idGenerator: () => string
 
@@ -39,37 +37,34 @@ export class MemoryEventStore implements EventStore {
       idGenerator = () => crypto.randomUUID(),
     } = options
 
-    this.#idToIndexMap = new Map()
+    this.#streams = new Map()
     this.#eventIdToStreamIdMap = new Map()
 
+    this.#streamBufferSize = streamBufferSize
     this.#eventsPerStreamBufferSize = eventsPerStreamBufferSize
     this.#idGenerator = idGenerator
-
-    this.#items = new RingBuffer(streamBufferSize, ({ streamId, events }) => {
-      this.#idToIndexMap.delete(streamId)
-      events.reset()
-    })
   }
 
   async storeEvent(streamId: string, message: JSONRPCMessage): Promise<string> {
     const eventId = this.#idGenerator()
     this.#eventIdToStreamIdMap.set(eventId, streamId)
 
-    if (
-      !this.#idToIndexMap.has(streamId) ||
-      this.#items.get(this.#idToIndexMap.get(streamId)!) == null
-    ) {
-      this.#idToIndexMap.set(streamId, this.#items.head)
-      this.#items.push({
-        streamId,
-        events: new RingBuffer(this.#eventsPerStreamBufferSize, ({ id }) => {
-          this.#eventIdToStreamIdMap.delete(id)
-        }),
+    let events = this.#streams.get(streamId)
+    if (events) {
+      // Added again below to become the most recently used stream
+      this.#streams.delete(streamId)
+    } else {
+      if (this.#streams.size >= this.#streamBufferSize) {
+        this.#evictOldestStream()
+      }
+      events = new RingBuffer(this.#eventsPerStreamBufferSize, ({ id }) => {
+        this.#eventIdToStreamIdMap.delete(id)
       })
     }
+    this.#streams.set(streamId, events)
 
     // Adding the message in the stream
-    this.#items.get(this.#idToIndexMap.get(streamId)!)!.events.push({ id: eventId, message })
+    events.push({ id: eventId, message })
 
     return eventId
   }
@@ -87,7 +82,7 @@ export class MemoryEventStore implements EventStore {
       return '_unknown_stream'
     }
 
-    const streamEvents = this.#items.get(this.#idToIndexMap.get(streamId)!)!.events.read()
+    const streamEvents = this.#streams.get(streamId)!.read()
     const lastEventIndex = streamEvents.findIndex((event) => event.id === lastEventId)
 
     // If the last event is found, replay events after it, otherwise replay all events
@@ -102,9 +97,16 @@ export class MemoryEventStore implements EventStore {
   }
 
   reset(): void {
-    this.#items.reset()
-    this.#idToIndexMap.clear()
+    this.#streams.clear()
     this.#eventIdToStreamIdMap.clear()
+  }
+
+  #evictOldestStream(): void {
+    for (const [streamId, events] of this.#streams) {
+      events.reset()
+      this.#streams.delete(streamId)
+      return
+    }
   }
 }
 

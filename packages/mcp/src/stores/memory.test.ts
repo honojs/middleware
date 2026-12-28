@@ -366,6 +366,37 @@ describe('MemoryEventStore', () => {
     })
   })
 
+  describe('stream eviction', () => {
+    const message: JSONRPCMessage = { jsonrpc: '2.0', method: 'test' }
+
+    it('should evict the stream without new events for the longest time', async () => {
+      store = new MemoryEventStore({ streamBufferSize: 2 })
+      const id1 = await store.storeEvent('stream-1', message)
+      await store.storeEvent('stream-2', message)
+      await store.storeEvent('stream-3', message)
+
+      const sender = { send: vi.fn() }
+
+      expect(await store.replayEventsAfter(id1, sender)).toBe('_unknown_stream')
+      expect(sender.send).not.toHaveBeenCalled()
+    })
+
+    it('should keep a stream that still gets events when newer streams are added', async () => {
+      store = new MemoryEventStore({ streamBufferSize: 2 })
+      await store.storeEvent('stream-1', message)
+      await store.storeEvent('stream-2', message)
+      const lastEventId = await store.storeEvent('stream-1', message)
+      await store.storeEvent('stream-3', message)
+      const missed: JSONRPCMessage = { jsonrpc: '2.0', method: 'missed' }
+      const missedId = await store.storeEvent('stream-1', missed)
+
+      const sender = { send: vi.fn() }
+
+      expect(await store.replayEventsAfter(lastEventId, sender)).toBe('stream-1')
+      expect(sender.send.mock.calls).toEqual([[missedId, missed]])
+    })
+  })
+
   describe('reset', () => {
     it('should clear all stored events', async () => {
       const message: JSONRPCMessage = { jsonrpc: '2.0', method: 'test' }
