@@ -88,9 +88,11 @@ export class AuthFlow {
         token: response.access_token,
         expires_in: response.expires_in,
       }
-      this.refresh_token = {
-        token: response.refresh_token,
-        expires_in: response.refresh_token_expires_in,
+      if (response.refresh_token) {
+        this.refresh_token = {
+          token: response.refresh_token,
+          expires_in: response.refresh_token_expires_in,
+        }
       }
 
       this.granted_scopes = response.scope?.split(',')

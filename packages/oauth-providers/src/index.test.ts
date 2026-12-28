@@ -874,6 +874,27 @@ describe('OAuth Middleware', () => {
         expires_in: linkedInToken.refresh_token_expires_in,
       })
     })
+
+    it('Should not set a refresh token when LinkedIn does not return one', async () => {
+      server.use(
+        http.post('https://www.linkedin.com/oauth/v2/accessToken', () =>
+          HttpResponse.json({
+            access_token: linkedInToken.access_token,
+            expires_in: linkedInToken.expires_in,
+            scope: linkedInToken.scope,
+          })
+        )
+      )
+
+      const res = await app.request(`/linkedin?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: 'state=valid-state' },
+      })
+      const response = (await res.json()) as { token: Token; refreshToken?: Token }
+
+      expect(res.status).toBe(200)
+      expect(response.token.token).toBe(linkedInToken.access_token)
+      expect(response.refreshToken).toBeUndefined()
+    })
   })
 
   describe('xAuth middleware', () => {
