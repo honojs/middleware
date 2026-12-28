@@ -443,20 +443,24 @@ const generateAuthorizationRequestUrl = async (
   authorizationRequestUrl.searchParams.set('client_id', client.client_id)
   authorizationRequestUrl.searchParams.set('redirect_uri', redirectUri)
   authorizationRequestUrl.searchParams.set('response_type', 'code')
-  if (as.scopes_supported === undefined || as.scopes_supported.length === 0) {
-    throw new HTTPException(500, {
-      message: 'The supported scopes information is not provided by the IdP',
-    })
-  } else if (env.OIDC_SCOPES !== '') {
-    for (const scope of env.OIDC_SCOPES.split(' ')) {
-      if (as.scopes_supported.indexOf(scope) === -1) {
-        throw new HTTPException(500, {
-          message: `The '${scope}' scope is not supported by the IdP`,
-        })
+  // scopes_supported is only recommended by OpenID Connect Discovery, so configured scopes do not require it
+  if (env.OIDC_SCOPES !== '') {
+    if (as.scopes_supported !== undefined && as.scopes_supported.length > 0) {
+      for (const scope of env.OIDC_SCOPES.split(' ')) {
+        if (as.scopes_supported.indexOf(scope) === -1) {
+          throw new HTTPException(500, {
+            message: `The '${scope}' scope is not supported by the IdP`,
+          })
+        }
       }
     }
     authorizationRequestUrl.searchParams.set('scope', env.OIDC_SCOPES)
   } else {
+    if (as.scopes_supported === undefined || as.scopes_supported.length === 0) {
+      throw new HTTPException(500, {
+        message: 'The supported scopes information is not provided by the IdP',
+      })
+    }
     authorizationRequestUrl.searchParams.set('scope', as.scopes_supported.join(' '))
   }
   authorizationRequestUrl.searchParams.set('state', state)
