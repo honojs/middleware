@@ -409,6 +409,21 @@ describe('oidcAuthMiddleware()', () => {
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toMatch(/scope=openid(%20|\+)email&/)
   })
+  test('Should respond with 500 if no scope is configured and the IdP does not list any', async () => {
+    vi.mocked(oauth2.discoveryRequest).mockImplementationOnce(
+      async () =>
+        new Response(
+          JSON.stringify({
+            issuer: MOCK_ISSUER,
+            authorization_endpoint: `${MOCK_ISSUER}/auth`,
+            token_endpoint: `${MOCK_ISSUER}/token`,
+            scopes_supported: [],
+          })
+        )
+    )
+    const res = await app.request('http://localhost/', {}, {})
+    expect(res.status).toBe(500)
+  })
   test('Should redirect to authorization endpoint if no session cookie is found', async () => {
     const req = new Request('http://localhost/', {
       method: 'GET',
