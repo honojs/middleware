@@ -5,29 +5,6 @@ type Suppression = {
 
 export const suppressions: Suppression[] = [
   {
-    files: ['packages/ajv-validator/src/index.ts'],
-    rules: {
-      'typescript/no-invalid-void-type': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-return': 'off',
-      'typescript/prefer-nullish-coalescing': 'off',
-    },
-  },
-  {
-    files: ['packages/arktype-validator/src/index.test.ts'],
-    rules: {
-      'typescript/no-unsafe-member-access': 'off',
-    },
-  },
-  {
-    files: ['packages/arktype-validator/src/index.ts'],
-    rules: {
-      'typescript/no-dynamic-delete': 'off',
-      'typescript/no-invalid-void-type': 'off',
-      'typescript/no-unsafe-argument': 'off',
-    },
-  },
-  {
     files: ['packages/auth-js/src/client.ts'],
     rules: {
       'typescript/no-redundant-type-constituents': 'off',
@@ -55,13 +32,6 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: ['packages/effect-validator/src/index.test.ts'],
-    rules: {
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-    },
-  },
-  {
     files: ['packages/capnweb/src/index.test.ts'],
     rules: {
       'typescript/no-misused-promises': 'off',
@@ -80,15 +50,6 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: ['packages/class-validator/src/index.ts'],
-    rules: {
-      'typescript/no-invalid-void-type': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-return': 'off',
-    },
-  },
-  {
     files: [
       'packages/clerk-auth/src/clerk-auth.ts',
       'packages/oauth-providers/src/providers/github/authFlow.ts',
@@ -99,42 +60,11 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: ['packages/conform-validator/src/hook.test.ts'],
-    rules: {
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-call': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-      'typescript/no-unsafe-return': 'off',
-    },
-  },
-  {
-    files: [
-      'packages/conform-validator/src/index.ts',
-      'packages/standard-validator/src/index.ts',
-      'packages/valibot-validator/src/index.ts',
-    ],
+    files: ['packages/standard-validator/src/index.ts', 'packages/valibot-validator/src/index.ts'],
     rules: {
       'typescript/no-invalid-void-type': 'off',
       'typescript/no-unnecessary-type-parameters': 'off',
       'typescript/no-unsafe-argument': 'off',
-    },
-  },
-  {
-    files: [
-      'packages/conform-validator/src/valibot.test.ts',
-      'packages/conform-validator/src/yup.test.ts',
-      'packages/conform-validator/src/zod.test.ts',
-    ],
-    rules: {
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/prefer-nullish-coalescing': 'off',
-    },
-  },
-  {
-    files: ['packages/effect-validator/src/index.ts'],
-    rules: {
-      'typescript/no-unnecessary-type-parameters': 'off',
-      'typescript/require-await': 'off',
     },
   },
   {
@@ -183,8 +113,6 @@ export const suppressions: Suppression[] = [
       'packages/standard-validator/src/index.test.ts',
       'packages/trpc-server/src/context.test.ts',
       'packages/trpc-server/src/index.test.ts',
-      'packages/typia-validator/src/http.test.ts',
-      'packages/typia-validator/src/index.test.ts',
       'packages/ua-blocker/src/ai-bots.ts',
       'packages/zod-openapi/src/handler.test-d.ts',
       'packages/zod-validator/src/v3.test.ts',
@@ -537,32 +465,10 @@ export const suppressions: Suppression[] = [
     },
   },
   {
-    files: [
-      'packages/typebox-validator/src/index.ts',
-      'packages/typedriver-validator/src/index.ts',
-    ],
+    files: ['packages/typebox-validator/src/index.ts'],
     rules: {
       'typescript/no-invalid-void-type': 'off',
       'typescript/no-unsafe-argument': 'off',
-    },
-  },
-  {
-    files: ['packages/typia-validator/src/http.ts'],
-    rules: {
-      'typescript/no-invalid-void-type': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-assignment': 'off',
-      'typescript/no-unsafe-member-access': 'off',
-      'typescript/no-unsafe-return': 'off',
-      'typescript/unified-signatures': 'off',
-    },
-  },
-  {
-    files: ['packages/typia-validator/src/index.ts'],
-    rules: {
-      'typescript/no-invalid-void-type': 'off',
-      'typescript/no-unsafe-argument': 'off',
-      'typescript/no-unsafe-return': 'off',
     },
   },
   {
@@ -619,12 +525,6 @@ export const suppressions: Suppression[] = [
   },
   {
     files: ['packages/typebox-validator/src/index.ts'],
-    rules: {
-      'typescript/no-unsafe-return': 'off',
-    },
-  },
-  {
-    files: ['packages/typedriver-validator/src/index.ts'],
     rules: {
       'typescript/no-unsafe-return': 'off',
     },

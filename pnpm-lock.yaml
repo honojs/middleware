@@ -77,42 +77,6 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
 
-  packages/ajv-validator:
-    devDependencies:
-      ajv:
-        specifier: ^8.12.0
-        version: 8.20.0
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-
-  packages/arktype-validator:
-    devDependencies:
-      arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-
   packages/auth-js:
     devDependencies:
       '@auth/core':
@@ -188,31 +152,6 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.5)(@typescript/typescript6@6.0.2))
 
-  packages/class-validator:
-    dependencies:
-      class-transformer:
-        specifier: ^0.5.1
-        version: 0.5.1
-      class-validator:
-        specifier: ^0.14.1
-        version: 0.14.4
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-    devDependencies:
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-
   packages/clerk-auth:
     dependencies:
       '@clerk/backend':
@@ -258,60 +197,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.5)(@typescript/typescript6@6.0.2))
-
-  packages/conform-validator:
-    devDependencies:
-      '@conform-to/dom':
-        specifier: ^1.14.0
-        version: 1.19.4
-      '@conform-to/valibot':
-        specifier: ^1.21.4
-        version: 1.21.4(valibot@1.5.0(@typescript/typescript6@6.0.2))
-      '@conform-to/yup':
-        specifier: ^1.21.2
-        version: 1.21.2(yup@1.7.1)
-      '@conform-to/zod':
-        specifier: ^1.21.3
-        version: 1.21.3(zod@4.4.3)
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      valibot:
-        specifier: ^1.5.0
-        version: 1.5.0(@typescript/typescript6@6.0.2)
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-      yup:
-        specifier: ^1.7.1
-        version: 1.7.1
-      zod:
-        specifier: ^4.2.1
-        version: 4.4.3
-
-  packages/effect-validator:
-    devDependencies:
-      effect:
-        specifier: 3.22.1
-        version: 3.22.1
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
 
   packages/eslint-config:
     dependencies:
@@ -826,57 +711,6 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
 
-  packages/typedriver-validator:
-    devDependencies:
-      arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typebox:
-        specifier: ^1.3.15
-        version: 1.3.15
-      typedriver:
-        specifier: ^0.8.6
-        version: 0.8.14
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      valibot:
-        specifier: ^1.5.0
-        version: 1.5.0(@typescript/typescript6@6.0.2)
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-      zod:
-        specifier: ^4.2.1
-        version: 4.4.3
-
-  packages/typia-validator:
-    devDependencies:
-      '@typia/unplugin':
-        specifier: ^12.1.1
-        version: 12.1.1(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(rollup@4.62.2)(typia@12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-      hono:
-        specifier: ^4.11.5
-        version: 4.13.28
-      typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
-        version: '@typescript/typescript6@6.0.2'
-      typia:
-        specifier: ^12.1.1
-        version: 12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2)
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@arethetypeswrong/core@0.18.5)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))(publint@0.3.21)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(msw@2.15.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2))
-
   packages/ua-blocker:
     devDependencies:
       '@types/node':
@@ -1207,33 +1041,6 @@ packages:
   '@colors/colors@1.6.0':
     resolution: {integrity: sha512-Ir+AOibqzrIsL6ajt3Rz3LskB7OiMVHqltZmspbW/TJuTVuyOMirVqAkjfY6JISiLHgyNqicAC8AyHHGzNd/dA==}
     engines: {node: '>=0.1.90'}
-
-  '@conform-to/dom@1.19.4':
-    resolution: {integrity: sha512-P/mBdVRl946iE74TXmF5YLY9+1IDrQzxKdj9A7qv7Cd4l/O02EvJskg3X7cHwhmFFIXXgNzSmf/y4B597SS4gg==}
-
-  '@conform-to/dom@1.21.2':
-    resolution: {integrity: sha512-43LIYhFUPOMtV01LOH9Pes/8vROW7Qgh249ytv0EBfPCR963g0HR6xK6hUD1r2EjM8Zgs17oMZgoRyRT8krH/Q==}
-
-  '@conform-to/dom@1.21.3':
-    resolution: {integrity: sha512-gaFYBWPCLwIJASd+VQWtcLfJnhn3Fo0/U8NS0LAMvUHuWU6UZ354MqYNUgvkaMtEfPfqSai6p4txdDp9JelDww==}
-
-  '@conform-to/dom@1.21.4':
-    resolution: {integrity: sha512-PuahPkUmr1LaQu5Rsuls8xtmiWujz6bVERvRbFW1ILVq8Pg0ub5ubBqNSQGS7FOFbhvB3vqdHeMwbLcocAiwEg==}
-
-  '@conform-to/valibot@1.21.4':
-    resolution: {integrity: sha512-9dozFgfPa41jZ46dRtq5RTKMpkJqxdKtUUjyqoJaw7GXgs080JJTSLwf+A1RsN9ItvY4EHthi9WaQm7k83uMPg==}
-    peerDependencies:
-      valibot: '>= 0.32.0'
-
-  '@conform-to/yup@1.21.2':
-    resolution: {integrity: sha512-Ca1peEXbzGrIBua3tQWyBejeGQzi5EBoTz+Cwi8fOYfBjzhqYO/eAQ4ff96BaXdPH+Hz0puTNe1ntmYWfN834Q==}
-    peerDependencies:
-      yup: '>=0.32.0'
-
-  '@conform-to/zod@1.21.3':
-    resolution: {integrity: sha512-IbFw4iMywJ7fWfZ1MIDEMlUfFa9ZkZhG8hL2K6zcx1eM6SPhwWAmmsFi478POShOLDj72A0qQ9nLCz+2qAEF5A==}
-    peerDependencies:
-      zod: ^3.21.0 || ^4.0.0
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -2787,9 +2594,6 @@ packages:
   '@types/triple-beam@1.3.5':
     resolution: {integrity: sha512-6WaYesThRMCl19iryMYP7/x2OVgCtbIVflDGFpWnb9irXI3UjYE4AzmYuiUKY1AJstGijoY+MgUszMgRxIYTYw==}
 
-  '@types/validator@13.15.10':
-    resolution: {integrity: sha512-T8L6i7wCuyoK8A/ZeLYt1+q0ty3Zb9+qbSSvrIVitzT3YjZqkTZ40IbRsPanlB4h1QB3JVL1SYCdR6ngtFYcuA==}
-
   '@types/ws@8.18.1':
     resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
 
@@ -3711,12 +3515,6 @@ packages:
     resolution: {integrity: sha512-yKNcXi/Mvi5kb1uK0sahubYiyfUO2EUgOp4NcY9+8NX5Xmc+4yeNogZuLFkpLBBj7/QI9MjRUIuXrV9XOw5kVg==}
     engines: {node: '>= 0.3.0'}
 
-  class-transformer@0.5.1:
-    resolution: {integrity: sha512-SQa1Ws6hUbfC98vKGxZH3KFY0Y1lm5Zm0SY8XX9zbK7FJCyVEac3ATW0RIpwzW+oOfmHE5PMPufDG9hCfoEOMw==}
-
-  class-validator@0.14.4:
-    resolution: {integrity: sha512-AwNusCCam51q703dW82x95tOqQp6oC9HNUl724KxJJOfnKscI8dOloXFgyez7LbTTKWuRBA37FScqVbJEoq8Yw==}
-
   cli-boxes@2.2.1:
     resolution: {integrity: sha512-y4coMcylgSCdVinjiDBuR8PCC2bLjyGTwEmPb9NHR/QaNU6EUOXcTY/s6VjGMD6ENSEaeQYHCY0GNGS5jfMwPw==}
     engines: {node: '>=6'}
@@ -4036,9 +3834,6 @@ packages:
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
 
-  effect@3.22.1:
-    resolution: {integrity: sha512-TNoXushmPOBAjJlthF5d2QwnX2xBPEtcNJr5XKNKbRLbDvBcOYkXlYDfvGfSA0zriwLFuCll5MDtNMAdZL17PQ==}
-
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
@@ -4292,10 +4087,6 @@ packages:
 
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
-
-  fast-check@3.23.2:
-    resolution: {integrity: sha512-h5+1OzzfCC3Ef7VbtKdcv7zsstUQwUDlYpUTvjeUsJAssPgLn7QzbboPtL5ro04Mq0rPOsMzl7q5hIbRs2wD1A==}
-    engines: {node: '>=8.0.0'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -4903,9 +4694,6 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
-
-  libphonenumber-js@1.13.8:
-    resolution: {integrity: sha512-80xal1m93rADejw2pMp2MSzFhHCPLEspjHxnH2UtqI+DgAmElsbmLMiqk9niwH9NWAfjsRtaJI+qBrOEmRx9nQ==}
 
   libsodium-wrappers@0.7.16:
     resolution: {integrity: sha512-Gtr/WBx4dKjvRL1pvfwZqu7gO6AfrQ0u9vFL+kXihtHf6NfkROR8pjYWn98MFDI3jN19Ii1ZUfPR9afGiPyfHg==}
@@ -5630,9 +5418,6 @@ packages:
   promise-breaker@6.0.0:
     resolution: {integrity: sha512-BthzO9yTPswGf7etOBiHCVuugs2N01/Q/94dIPls48z2zCmrnDptUUZzfIb+41xq0MnYZ/BzmOd6ikDR4ibNZA==}
 
-  property-expr@2.0.6:
-    resolution: {integrity: sha512-SVtmxhRE/CGkn3eZY1T6pC8Nln6Fr/lu1mKSgRud0eC73whjGfoAogbn78LkD8aFL0zz3bAFerKSnOl7NlErBA==}
-
   proto-list@1.2.4:
     resolution: {integrity: sha512-vtK/94akxsTMhe0/cbfpR+syPuszcuwhqVjJq26CuNDgFGj682oRBXOP5MJpv2r7JtE8MsiepGIqvvOTBwn2vA==}
 
@@ -5664,9 +5449,6 @@ packages:
   pupa@2.1.1:
     resolution: {integrity: sha512-l1jNAspIBSFqbT+y+5FosojNpVpF94nlI+wDUpqP9enwOTfHx9f0gh5nB96vl+6yTpsJsypeNrwfzPrKuHB41A==}
     engines: {node: '>=8'}
-
-  pure-rand@6.1.0:
-    resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
 
   qified@0.10.1:
     resolution: {integrity: sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA==}
@@ -6114,9 +5896,6 @@ packages:
   through@2.3.8:
     resolution: {integrity: sha512-w89qg7PI8wAdvX60bMDP+bFoD5Dvhm9oLheFp5O4a2QF0cSBGsBX4qZmadPMvVqlLJBBci+WqGGOAPvcDeNSVg==}
 
-  tiny-case@1.0.3:
-    resolution: {integrity: sha512-Eet/eeMhkO6TX8mnUteS9zgPbUMQa4I6Kkp5ORiBD5476/m+PIRiumP5tmh5ioJpH7k51Kehawy2UDfsnxxY8Q==}
-
   tinybench@6.2.6:
     resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
     engines: {node: '>=20.0.0'}
@@ -6155,9 +5934,6 @@ packages:
   toidentifier@1.0.1:
     resolution: {integrity: sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA==}
     engines: {node: '>=0.6'}
-
-  toposort@2.0.2:
-    resolution: {integrity: sha512-0a5EOkAUp8D4moMi2W8ZF8jcga7BgZd91O/yabJCFY8az+XSzeGyTKs0Aoo897iV1Nj6guFq8orWDS96z91oGg==}
 
   totalist@3.0.1:
     resolution: {integrity: sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ==}
@@ -6229,10 +6005,6 @@ packages:
     resolution: {integrity: sha512-t0rzBq87m3fVcduHDUFhKmyyX+9eo6WQjZvf51Ea/M0Q7+T374Jp1aUiyUl0GKxp8M/OETVHSDvmkyPgvX+X2w==}
     engines: {node: '>=10'}
 
-  type-fest@2.19.0:
-    resolution: {integrity: sha512-RAH822pAdBgcNMAfWnCBU3CFZcfZ/i1eZjwFU/dsLKumyuuP3niueg2UAukXYF0E2AAoc82ZSSf9J0WQBinzHA==}
-    engines: {node: '>=12.20'}
-
   type-fest@4.41.0:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
     engines: {node: '>=16'}
@@ -6254,9 +6026,6 @@ packages:
 
   typedarray-to-buffer@3.1.5:
     resolution: {integrity: sha512-zdu8XMNEDepKKR+XYOXAVPtWui0ly0NtohUscw+UmaHiAWT8hrV1rr//H6V+0DvJ3OQ19S979M0laLfX8rm82Q==}
-
-  typedriver@0.8.14:
-    resolution: {integrity: sha512-28G0cHA+P5Flo6g+1LeOpDyKAoMrwL7ZnDx6lyXAunnoIlG4zsDY9P2aF6ISZhZslbBXMWPPmvSGTNCMu7tNYg==}
 
   typescript-eslint@8.62.1:
     resolution: {integrity: sha512-vymnnM5g0AKQDSAyfP12nMIBvgwgA42syg74kkuZ4x1VuTzwQKwc5h9rGxeShCjny5o+zWAb6OEoz7XLgrIkIw==}
@@ -6449,10 +6218,6 @@ packages:
   validate-npm-package-name@5.0.1:
     resolution: {integrity: sha512-OljLrQ9SQdOUqTaQxqL5dEfZWrXExyyWsozYlAWFawPVNuD83igl7uJD2RTkNMbniIYgt8l81eCJGIdQF7avLQ==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
-
-  validator@13.15.35:
-    resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
-    engines: {node: '>= 0.10'}
 
   vary@1.1.2:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
@@ -6685,9 +6450,6 @@ packages:
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
-
-  yup@1.7.1:
-    resolution: {integrity: sha512-GKHFX2nXul2/4Dtfxhozv701jLQHdf6J34YDh2cEkpqoo8le5Mg6/LrdseVLrFarmFygZTlfIhHx/QKfb/QWXw==}
 
   zip-stream@6.0.1:
     resolution: {integrity: sha512-zK7YHHz4ZXpW89AHXUPbQVGKI7uvkd3hzusTdotCg1UxyaVtg0zFJSTfW/Dq5f7OBBVnq6cZIaC8Ti4hb6dtCA==}
@@ -7018,29 +6780,6 @@ snapshots:
     optional: true
 
   '@colors/colors@1.6.0': {}
-
-  '@conform-to/dom@1.19.4': {}
-
-  '@conform-to/dom@1.21.2': {}
-
-  '@conform-to/dom@1.21.3': {}
-
-  '@conform-to/dom@1.21.4': {}
-
-  '@conform-to/valibot@1.21.4(valibot@1.5.0(@typescript/typescript6@6.0.2))':
-    dependencies:
-      '@conform-to/dom': 1.21.4
-      valibot: 1.5.0(@typescript/typescript6@6.0.2)
-
-  '@conform-to/yup@1.21.2(yup@1.7.1)':
-    dependencies:
-      '@conform-to/dom': 1.21.2
-      yup: 1.7.1
-
-  '@conform-to/zod@1.21.3(zod@4.4.3)':
-    dependencies:
-      '@conform-to/dom': 1.21.3
-      zod: 4.4.3
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -7489,13 +7228,6 @@ snapshots:
       iconv-lite: 0.7.3
     optionalDependencies:
       '@types/node': 26.6.11
-
-  '@inquirer/external-editor@1.0.3(@types/node@26.6.12)':
-    dependencies:
-      chardet: 2.2.0
-      iconv-lite: 0.7.3
-    optionalDependencies:
-      '@types/node': 26.6.12
 
   '@inquirer/external-editor@1.0.3(@types/node@26.6.5)':
     dependencies:
@@ -8250,8 +7982,6 @@ snapshots:
 
   '@types/triple-beam@1.3.5': {}
 
-  '@types/validator@13.15.10': {}
-
   '@types/ws@8.18.1':
     dependencies:
       '@types/node': 26.6.5
@@ -8479,25 +8209,6 @@ snapshots:
       '@typia/core': 12.1.1
       '@typia/interface': 12.1.1
       '@typia/utils': 12.1.1
-
-  '@typia/unplugin@12.1.1(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(rollup@4.62.2)(typia@12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2))':
-    dependencies:
-      '@rollup/pluginutils': 5.4.0(rollup@4.62.2)
-      bun-only: 0.0.1
-      consola: 3.4.2
-      defu: 6.1.7
-      diff-match-patch-es: 1.0.1
-      find-cache-dir: 5.0.0
-      magic-string: 0.30.21
-      pathe: 2.0.3
-      pkg-types: 2.3.1
-      type-fest: 4.41.0
-      typia: 12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2)
-      unplugin: 2.3.11
-    optionalDependencies:
-      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1)'
-    transitivePeerDependencies:
-      - rollup
 
   '@typia/unplugin@12.1.1(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(publint@0.3.21)(yaml@2.9.1))(rollup@4.62.2)(typia@12.1.1(@types/node@26.6.5)(@typescript/typescript6@6.0.2))':
     dependencies:
@@ -9181,14 +8892,6 @@ snapshots:
     dependencies:
       json-parse-helpfulerror: 1.0.3
 
-  class-transformer@0.5.1: {}
-
-  class-validator@0.14.4:
-    dependencies:
-      '@types/validator': 13.15.10
-      libphonenumber-js: 1.13.8
-      validator: 13.15.35
-
   cli-boxes@2.2.1: {}
 
   cli-cursor@3.1.0:
@@ -9466,11 +9169,6 @@ snapshots:
       safe-buffer: 5.2.1
 
   ee-first@1.1.1: {}
-
-  effect@3.22.1:
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      fast-check: 3.23.2
 
   emoji-regex@8.0.0: {}
 
@@ -9826,10 +9524,6 @@ snapshots:
   exsolve@1.1.0: {}
 
   extend@3.0.2: {}
-
-  fast-check@3.23.2:
-    dependencies:
-      pure-rand: 6.1.0
 
   fast-deep-equal@3.1.3: {}
 
@@ -10407,26 +10101,6 @@ snapshots:
 
   ini@2.0.0: {}
 
-  inquirer@8.2.7(@types/node@26.6.12):
-    dependencies:
-      '@inquirer/external-editor': 1.0.3(@types/node@26.6.12)
-      ansi-escapes: 4.3.2
-      chalk: 4.1.2
-      cli-cursor: 3.1.0
-      cli-width: 3.0.0
-      figures: 3.2.0
-      lodash: 4.18.1
-      mute-stream: 0.0.8
-      ora: 5.4.1
-      run-async: 2.4.1
-      rxjs: 7.8.2
-      string-width: 4.2.3
-      strip-ansi: 6.0.1
-      through: 2.3.8
-      wrap-ansi: 6.2.0
-    transitivePeerDependencies:
-      - '@types/node'
-
   inquirer@8.2.7(@types/node@26.6.5):
     dependencies:
       '@inquirer/external-editor': 1.0.3(@types/node@26.6.5)
@@ -10628,8 +10302,6 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
-
-  libphonenumber-js@1.13.8: {}
 
   libsodium-wrappers@0.7.16:
     dependencies:
@@ -11445,8 +11117,6 @@ snapshots:
 
   promise-breaker@6.0.0: {}
 
-  property-expr@2.0.6: {}
-
   proto-list@1.2.4: {}
 
   proto3-json-serializer@3.0.4:
@@ -11488,8 +11158,6 @@ snapshots:
   pupa@2.1.1:
     dependencies:
       escape-goat: 2.1.1
-
-  pure-rand@6.1.0: {}
 
   qified@0.10.1:
     dependencies:
@@ -12124,8 +11792,6 @@ snapshots:
 
   through@2.3.8: {}
 
-  tiny-case@1.0.3: {}
-
   tinybench@6.2.6: {}
 
   tinyexec@1.2.4: {}
@@ -12150,8 +11816,6 @@ snapshots:
   tmp@0.2.7: {}
 
   toidentifier@1.0.1: {}
-
-  toposort@2.0.2: {}
 
   totalist@3.0.1: {}
 
@@ -12216,8 +11880,6 @@ snapshots:
 
   type-fest@0.21.3: {}
 
-  type-fest@2.19.0: {}
-
   type-fest@4.41.0: {}
 
   type-fest@5.10.0:
@@ -12240,11 +11902,6 @@ snapshots:
   typedarray-to-buffer@3.1.5:
     dependencies:
       is-typedarray: 1.0.0
-
-  typedriver@0.8.14:
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      typebox: 1.3.15
 
   typescript-eslint@8.62.1(eslint@10.17.0)(typescript@6.0.3):
     dependencies:
@@ -12283,22 +11940,6 @@ snapshots:
       '@typescript/typescript-sunos-x64': 7.0.2
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
-
-  typia@12.1.1(@types/node@26.6.12)(@typescript/typescript6@6.0.2):
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@typia/core': 12.1.1
-      '@typia/interface': 12.1.1
-      '@typia/transform': 12.1.1
-      '@typia/utils': 12.1.1
-      commander: 10.0.1
-      comment-json: 4.6.2
-      inquirer: 8.2.7(@types/node@26.6.12)
-      package-manager-detector: 0.2.11
-      randexp: 0.5.3
-      typescript: '@typescript/typescript6@6.0.2'
-    transitivePeerDependencies:
-      - '@types/node'
 
   typia@12.1.1(@types/node@26.6.5)(@typescript/typescript6@6.0.2):
     dependencies:
@@ -12442,8 +12083,6 @@ snapshots:
   valid-url@1.0.9: {}
 
   validate-npm-package-name@5.0.1: {}
-
-  validator@13.15.35: {}
 
   vary@1.1.2: {}
 
@@ -12900,13 +12539,6 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.2
       '@yuku-toolchain/win32-arm64': 0.30.2
       '@yuku-toolchain/win32-x64': 0.30.2
-
-  yup@1.7.1:
-    dependencies:
-      property-expr: 2.0.6
-      tiny-case: 1.0.3
-      toposort: 2.0.2
-      type-fest: 2.19.0
 
   zip-stream@6.0.1:
     dependencies:

@@ -27,6 +27,27 @@ app.post('/author', sValidator('json', schema), (c) => {
 })
 ```
 
+### Effect Schema:
+
+Wrap the schema with `Schema.toStandardSchemaV1()`. In Effect 3 it is `Schema.standardSchemaV1()`.
+
+```ts
+import { sValidator } from '@hono/standard-validator'
+import { Schema } from 'effect'
+
+const schema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    name: Schema.String,
+    age: Schema.Number,
+  })
+)
+
+app.post('/author', sValidator('json', schema), (c) => {
+  const data = c.req.valid('json')
+  // ...
+})
+```
+
 ### Hook:
 
 ```ts
