@@ -1,5 +1,6 @@
 import { initTRPC } from '@trpc/server'
 import { Hono } from 'hono'
+import { expectTypeOf } from 'vitest'
 import { trpcServer } from '.'
 
 describe('tRPC Adapter Middleware passing synchronous Context', () => {
@@ -124,6 +125,73 @@ describe('tRPC Adapter Middleware passing asynchronous Context', () => {
       {
         result: {
           data: 'Hello World, batch is 1',
+        },
+      },
+    ])
+  })
+})
+
+describe('tRPC Adapter Middleware with typed Env', () => {
+  type Bindings = {
+    DB: {
+      getName: () => string
+    }
+  }
+  type Variables = {
+    user: {
+      id: string
+    }
+  }
+  type Env = {
+    Bindings: Bindings
+    Variables: Variables
+  }
+
+  const t = initTRPC.context<{ name: string; userId: string }>().create()
+
+  const appRouter = t.router({
+    hello: t.procedure.query(({ ctx }) => {
+      return `Hello ${ctx.name}, user is ${ctx.userId}`
+    }),
+  })
+
+  const app = new Hono<Env>()
+
+  app.use(async (c, next) => {
+    c.set('user', { id: '42' })
+    await next()
+  })
+  app.use(
+    '/trpc/*',
+    trpcServer<Env>({
+      router: appRouter,
+      createContext: (_opts, c) => {
+        expectTypeOf(c.env).toEqualTypeOf<Bindings>()
+        expectTypeOf(c.env.DB).toEqualTypeOf<Bindings['DB']>()
+        expectTypeOf(c.get('user')).toEqualTypeOf<Variables['user']>()
+        return {
+          name: c.env.DB.getName(),
+          userId: c.get('user').id,
+        }
+      },
+    })
+  )
+
+  it('Should return 200 response with values from typed bindings and variables', async () => {
+    const res = await app.request(
+      '/trpc/hello?batch=1',
+      {},
+      {
+        DB: {
+          getName: () => 'World',
+        },
+      }
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual([
+      {
+        result: {
+          data: 'Hello World, user is 42',
         },
       },
     ])

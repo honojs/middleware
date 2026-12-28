@@ -4,25 +4,27 @@ import type {
   FetchHandlerRequestOptions,
 } from '@trpc/server/adapters/fetch'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { Context, Env, MiddlewareHandler } from 'hono'
 import { routePath } from 'hono/route'
 
-type tRPCOptions = Omit<
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type tRPCOptions<E extends Env = any, P extends string = any> = Omit<
   FetchHandlerRequestOptions<AnyRouter>,
   'req' | 'endpoint' | 'createContext'
 > &
   Partial<Pick<FetchHandlerRequestOptions<AnyRouter>, 'endpoint'>> & {
     createContext?(
       opts: FetchCreateContextFnOptions,
-      c: Context
+      c: Context<E, P>
     ): Record<string, unknown> | Promise<Record<string, unknown>>
   }
 
-export const trpcServer = ({
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const trpcServer = <E extends Env = any, P extends string = any>({
   endpoint,
   createContext,
   ...rest
-}: tRPCOptions): MiddlewareHandler => {
+}: tRPCOptions<E, P>): MiddlewareHandler<E, P> => {
   const bodyProps = new Set(['arrayBuffer', 'blob', 'formData', 'json', 'text'] as const)
   type BodyProp = typeof bodyProps extends Set<infer T> ? T : never
   return async (c) => {
