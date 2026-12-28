@@ -830,6 +830,40 @@ describe('OAuth Middleware', () => {
           expires_in: githubToken.refresh_token_expires_in,
         })
       })
+
+      it('Should keep the profile email when the token cannot read the emails', async () => {
+        server.use(
+          http.get('https://api.github.com/user/emails', () =>
+            HttpResponse.json(
+              { message: 'Resource not accessible by integration' },
+              { status: 403 }
+            )
+          )
+        )
+
+        const res = await app.request(`/github/app?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(200)
+        const { user } = (await res.json()) as { user: GitHubUser }
+        expect(user).toEqual(githubUser)
+      })
+
+      it('Should throw the error message when the emails request fails for another reason', async () => {
+        server.use(
+          http.get('https://api.github.com/user/emails', () =>
+            HttpResponse.json({ message: 'Server Error' }, { status: 500 })
+          )
+        )
+
+        const res = await app.request(`/github/app?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe('Server Error')
+      })
     })
 
     describe('Github with OAuth App', () => {
@@ -869,6 +903,25 @@ describe('OAuth Middleware', () => {
           token: githubToken.access_token,
           expires_in: githubToken.expires_in,
         })
+      })
+
+      it('Should return a null email when it is private and the user:email scope is not granted', async () => {
+        server.use(
+          http.get('https://api.github.com/user', () =>
+            HttpResponse.json({ ...githubUser, email: null })
+          ),
+          http.get('https://api.github.com/user/emails', () =>
+            HttpResponse.json({ message: 'Not Found' }, { status: 404 })
+          )
+        )
+
+        const res = await app.request(`/github/oauth-app?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(200)
+        const { user } = (await res.json()) as { user: GitHubUser }
+        expect(user).toEqual({ ...githubUser, email: null })
       })
     })
   })
