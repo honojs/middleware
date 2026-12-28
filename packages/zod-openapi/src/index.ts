@@ -461,11 +461,19 @@ export class OpenAPIHono<
   openAPIRegistry: OpenAPIRegistry
   defaultHook?: OpenAPIHonoOptions<E>['defaultHook']
   #parentApp?: OpenAPIHono<any, any, any>
+  #notFoundHandler?: NotFoundHandler<E>
 
   constructor(init?: HonoInit<E>) {
     super(init)
     this.openAPIRegistry = new OpenAPIRegistry()
     this.defaultHook = init?.defaultHook
+
+    // Hono keeps the notFound() handler private, so remember it here for basePath()
+    const notFound = this.notFound
+    this.notFound = (handler) => {
+      this.#notFoundHandler = handler
+      return notFound(handler)
+    }
   }
 
   #resolveDefaultHook(): OpenAPIHonoOptions<any>['defaultHook'] {
@@ -847,6 +855,9 @@ export class OpenAPIHono<
       errorHandler: clonedInternal.errorHandler,
       _basePath: clonedInternal._basePath,
     })
+    if (this.#notFoundHandler) {
+      newApp.notFound(this.#notFoundHandler)
+    }
     return newApp
   }
 
