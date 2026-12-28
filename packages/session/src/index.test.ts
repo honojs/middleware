@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { testClient } from 'hono/testing'
 import { createTestSession } from './helper/testing'
 import type { Refresh } from './session'
-import type { SessionData, SessionEnv } from '.'
+import type { SessionData, SessionEnv, Storage } from '.'
 import { useSession, useSessionStorage } from '.'
 
 interface TestData extends SessionData {
@@ -1162,11 +1162,18 @@ describe('session.id', () => {
   })
 })
 
-it.each([undefined, { absolute: 100, inactivity: 60 }])(
-  'skips an update removed from storage before persistence (duration: %j)',
-  async (duration) => {
+it.each([
+  { missing: null, duration: undefined },
+  { missing: null, duration: { absolute: 100, inactivity: 60 } },
+  { missing: undefined, duration: undefined },
+])(
+  'skips an update removed from storage before persistence (missing: $missing, duration: $duration)',
+  async ({ missing, duration }) => {
     storage.set(sid, { sub })
-    const app = new Hono().use(testSessionStorage, useSession<TestData>({ secret, duration }))
+    // A plain Map returns undefined for missing keys, unlike the typed storage contract.
+    const store =
+      missing === null ? testSessionStorage : useSessionStorage(storage as Storage<TestData>)
+    const app = new Hono().use(store, useSession<TestData>({ secret, duration }))
     app.put('/', async (c) => {
       await c.var.session.update({ sub: 'updated' })
       storage.delete(sid)

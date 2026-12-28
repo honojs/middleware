@@ -240,7 +240,7 @@ export function getSession<Data extends SessionData>({
       return { action: 'update', payload, data }
     }
 
-    loadedSid = payload.sid
+    loadedSid = typeof payload.sid === 'string' ? payload.sid : undefined
 
     // Return the existing session if it has not expired
     // or the refresh function was not provided
@@ -275,7 +275,7 @@ export function getSession<Data extends SessionData>({
     if (session?.action === 'update') {
       const { sid } = session.payload
       if (storage && sid && session.data) {
-        if (sid === loadedSid && (await storage.get(sid)) === null) {
+        if (sid === loadedSid && !(await storage.get(sid))) {
           return
         }
         storage.set(sid, session.data)
