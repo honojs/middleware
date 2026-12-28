@@ -269,4 +269,26 @@ describe('clerkMiddleware()', () => {
       )
     })
   })
+
+  test('reads the keys from the environment when other options are passed', async () => {
+    authenticateRequestMock.mockResolvedValueOnce({
+      headers: new Headers(),
+      toAuth: createMockSessionAuth,
+    })
+    const app = new Hono()
+    app.use('*', clerkMiddleware({ authorizedParties: ['https://example.com'] }))
+    app.get('/', (ctx) => ctx.json({ auth: getAuth(ctx) }))
+
+    const response = await app.request('/')
+
+    expect(response.status).toEqual(200)
+    expect(authenticateRequestMock).toHaveBeenCalledWith(
+      expect.any(Request),
+      expect.objectContaining({
+        authorizedParties: ['https://example.com'],
+        secretKey: EnvVariables.CLERK_SECRET_KEY,
+        publishableKey: EnvVariables.CLERK_PUBLISHABLE_KEY,
+      })
+    )
+  })
 })
