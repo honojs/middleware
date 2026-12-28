@@ -55,6 +55,16 @@ describe('SwaggerUIOption Rendering', () => {
       `operationsSorter: (a, b) => a.path.localeCompare(b.path),url: "${baseUrl}"`,
     ],
     [
+      'operationsSorter as alpha',
+      { operationsSorter: 'alpha', url: baseUrl },
+      `operationsSorter: "alpha",url: "${baseUrl}"`,
+    ],
+    [
+      'operationsSorter as method',
+      { operationsSorter: 'method', url: baseUrl },
+      `operationsSorter: "method",url: "${baseUrl}"`,
+    ],
+    [
       'requestInterceptor',
       { requestInterceptor: '(req) => req', url: baseUrl },
       `requestInterceptor: (req) => req,url: "${baseUrl}"`,
@@ -121,6 +131,16 @@ describe('SwaggerUIOption Rendering', () => {
       'tagsSorter',
       { tagsSorter: '(a, b) => a.name.localeCompare(b.name)', url: baseUrl },
       `tagsSorter: (a, b) => a.name.localeCompare(b.name),url: "${baseUrl}"`,
+    ],
+    [
+      'tagsSorter as alpha',
+      { tagsSorter: 'alpha', url: baseUrl },
+      `tagsSorter: "alpha",url: "${baseUrl}"`,
+    ],
+    [
+      'an already quoted tagsSorter as it is',
+      { tagsSorter: "'alpha'", url: baseUrl },
+      `tagsSorter: 'alpha',url: "${baseUrl}"`,
     ],
     [
       'onComplete',
