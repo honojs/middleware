@@ -3,6 +3,7 @@ import { env } from 'hono/adapter'
 import { getCookie, setCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 
+import { checkAuthorizationError } from '../../utils/checkAuthorizationError'
 import { getCodeChallenge } from '../../utils/getCodeChallenge'
 import { getRandomState } from '../../utils/getRandomState'
 import { AuthFlow } from './authFlow'
@@ -34,6 +35,8 @@ export function xAuth(options: {
 
     // Redirect to login dialog
     if (!auth.code) {
+      checkAuthorizationError(c)
+
       setCookie(c, 'state', newState, {
         maxAge: 60 * 10,
         httpOnly: true,

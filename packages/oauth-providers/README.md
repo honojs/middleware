@@ -24,6 +24,8 @@ app.use(
 )
 ```
 
+When the user denies access on the platform, the middleware throws an `HTTPException` with status `400` and the error description sent by the platform. You can handle it with [`app.onError`](https://hono.dev/docs/api/hono#error-handling).
+
 The examples below use `process.env` for brevity. Inside a middleware or handler you can read environment variables in a runtime-independent way with the [`env()` helper](https://hono.dev/docs/helpers/adapter#env), which works on Node.js, Bun, Cloudflare Workers and Deno alike.
 
 Also, there is two ways to use this middleware:

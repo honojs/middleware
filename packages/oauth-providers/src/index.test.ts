@@ -581,6 +581,54 @@ describe('OAuth Middleware', () => {
     server.close()
   })
 
+  describe('authorization denied by the user', () => {
+    const paths = [
+      '/google',
+      '/facebook',
+      '/github/app',
+      '/github/oauth-app',
+      '/linkedin',
+      '/x',
+      '/discord',
+      '/twitch',
+      '/msentra',
+      '/openstreetmap',
+    ]
+
+    it.each(paths)(
+      'Should throw instead of redirecting back to the provider at %s',
+      async (path) => {
+        const res = await app.request(
+          `${path}?error=access_denied&error_description=The+user+denied+access&state=valid-state`,
+          { headers: { cookie: 'state=valid-state' } }
+        )
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe('The user denied access')
+      }
+    )
+
+    it('Should use the error code when there is no description', async () => {
+      const res = await app.request('/x?error=access_denied&state=valid-state', {
+        headers: { cookie: 'state=valid-state' },
+      })
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe('access_denied')
+    })
+
+    it.each(['', '&state=other-state'])(
+      'Should start the flow when the error does not come from the provider (%j)',
+      async (state) => {
+        const res = await app.request(`/google?error=access_denied${state}`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(302)
+      }
+    )
+  })
+
   describe('googleAuth middleware', () => {
     it('Should redirect', async () => {
       const res = await app.request('/google')

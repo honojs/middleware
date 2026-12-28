@@ -3,6 +3,7 @@ import { env } from 'hono/adapter'
 import { getCookie, setCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 
+import { checkAuthorizationError } from '../../utils/checkAuthorizationError'
 import { getRandomState } from '../../utils/getRandomState'
 import { AuthFlow } from './authFlow'
 import type { Scopes } from './types'
@@ -33,6 +34,8 @@ export function discordAuth(options: {
 
     // Redirect to login dialog
     if (!auth.code) {
+      checkAuthorizationError(c)
+
       setCookie(c, 'state', newState, {
         maxAge: 60 * 10,
         httpOnly: true,
