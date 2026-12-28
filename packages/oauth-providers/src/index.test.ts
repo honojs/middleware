@@ -41,6 +41,7 @@ import {
   twitchRefreshTokenError,
   twitchRevokeTokenError,
   twitchToken,
+  twitchTokenError,
   twitchUser,
   twitchValidateSuccess,
   twitchValidateError,
@@ -1203,6 +1204,15 @@ describe('OAuth Middleware', () => {
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(twitchCodeError.error)
+      })
+
+      it('Should throw the message Twitch returns when the code exchange fails', async () => {
+        const res = await app.request('/twitch?code=expired-code&state=valid-state', {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(twitchTokenError.message)
       })
 
       it('Should work with received code', async () => {

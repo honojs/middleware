@@ -89,6 +89,10 @@ export class AuthFlow {
       throw new HTTPException(400, { message: response.error })
     }
 
+    if ('message' in response) {
+      throw new HTTPException(400, { message: response.message as string })
+    }
+
     if ('access_token' in response) {
       this.token = {
         token: response.access_token,
