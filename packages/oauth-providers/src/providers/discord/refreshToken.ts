@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception'
 import { toQueryParams } from '../../utils/objectToQuery'
-import type { DiscordTokenResponse } from './types'
+import type { DiscordErrorResponse, DiscordTokenResponse } from './types'
 
 export async function refreshToken(
   client_id: string,
@@ -20,10 +20,13 @@ export async function refreshToken(
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: params,
-  }).then((res) => res.json())) as DiscordTokenResponse | { error: string }
+  }).then((res) => res.json())) as DiscordTokenResponse | DiscordErrorResponse
 
-  if ('error' in response) {
-    throw new HTTPException(400, { message: response.error })
+  // Not every failure has an `error`: a rate limit is `{ message, retry_after, global }`
+  if (!('access_token' in response)) {
+    throw new HTTPException(400, {
+      message: response.error ?? response.message ?? 'Failed to refresh the token',
+    })
   }
 
   return response
