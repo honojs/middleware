@@ -1,5 +1,17 @@
 # @hono/oauth-providers
 
+## 0.9.3
+
+### Patch Changes
+
+- [#2437](https://github.com/honojs/middleware/pull/2437) [`3360991`](https://github.com/honojs/middleware/commit/3360991bb7020e5aadcc77821efc9c7f82af17c2) Thanks [@nusaardi](https://github.com/nusaardi)! - fix(oauth-providers): throw when the user denies access instead of redirecting back to the provider in a loop
+
+- [#2441](https://github.com/honojs/middleware/pull/2441) [`e2b8c18`](https://github.com/honojs/middleware/commit/e2b8c18146dd28af18fdc5b66786d1f4e180ec4f) Thanks [@Gourav224](https://github.com/Gourav224)! - Do not fail the GitHub login when the token is not allowed to read the email addresses of the user
+
+- [#2439](https://github.com/honojs/middleware/pull/2439) [`59c54d5`](https://github.com/honojs/middleware/commit/59c54d5801c22a5e28a6281d25f07e7c5727d890) Thanks [@nusaardi](https://github.com/nusaardi)! - Report Twitch's own message when the authorization code exchange fails
+
+- [#2438](https://github.com/honojs/middleware/pull/2438) [`ec990aa`](https://github.com/honojs/middleware/commit/ec990aaa646d1073f0f0b8f3faf6e970ca643fcf) Thanks [@nusaardi](https://github.com/nusaardi)! - Leave `refresh-token` unset in `linkedinAuth` when LinkedIn does not return a refresh token
+
 ## 0.9.2
 
 ### Patch Changes

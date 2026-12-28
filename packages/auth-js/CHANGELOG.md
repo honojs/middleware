@@ -1,5 +1,11 @@
 # @hono/auth-js
 
+## 1.1.5
+
+### Patch Changes
+
+- [#2436](https://github.com/honojs/middleware/pull/2436) [`e269f8c`](https://github.com/honojs/middleware/commit/e269f8c8a0602abb69456fef9f57cd708ae1225f) Thanks [@nzanco](https://github.com/nzanco)! - Use the session returned by the `session` callback in `authUser.session`, so fields added by a callback that returns a new object are no longer missing from `getAuthUser()` and `verifyAuth()`. Fields that such a callback leaves out are no longer in `authUser.session` either; `authUser.user` and `authUser.token` do not change.
+
 ## 1.1.4
 
 ### Patch Changes

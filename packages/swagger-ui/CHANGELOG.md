@@ -1,5 +1,13 @@
 # @hono/swagger-ui
 
+## 0.6.6
+
+### Patch Changes
+
+- [#2446](https://github.com/honojs/middleware/pull/2446) [`c5d4ea2`](https://github.com/honojs/middleware/commit/c5d4ea2a95b5286ce20b476511ea216a38d0086d) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Accept a theme name in `syntaxHighlight.theme`, as Swagger UI documents it
+
+- [#2433](https://github.com/honojs/middleware/pull/2433) [`437c4bd`](https://github.com/honojs/middleware/commit/437c4bdf2690b83724a298fad2adb9a0819ff3c7) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Support the built-in `alpha` and `method` sorters in `operationsSorter` and `tagsSorter`
+
 ## 0.6.5
 
 ### Patch Changes

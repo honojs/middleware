@@ -1,5 +1,11 @@
 # @hono/zod-openapi
 
+## 1.7.2
+
+### Patch Changes
+
+- [#2435](https://github.com/honojs/middleware/pull/2435) [`ff94203`](https://github.com/honojs/middleware/commit/ff94203cfb349bc7373b922fff80156fe0328c3d) Thanks [@nzanco](https://github.com/nzanco)! - fix: keep the `notFound()` handler set before `basePath()`
+
 ## 1.7.1
 
 ### Patch Changes
