@@ -1,8 +1,7 @@
 import 'reflect-metadata'
 import type { ClassConstructor, ClassTransformOptions } from 'class-transformer'
 import { plainToClass } from 'class-transformer'
-import type { ValidationError } from 'class-validator'
-import { validate } from 'class-validator'
+import { validate, ValidationError } from 'class-validator'
 import type { Context, Env, Input, MiddlewareHandler, TypedResponse, ValidationTargets } from 'hono'
 import { validator } from 'hono/validator'
 
@@ -92,6 +91,19 @@ const parseAndValidate = async <T extends ClassConstructor<any>>(
 > => {
   // tranform the literal object to class object
   const objInstance = plainToClass(dto, obj, options)
+
+  // validate() throws on null and takes a string as a schema name,
+  // so report them the same way it reports numbers, booleans and arrays
+  if (objInstance === null || typeof objInstance === 'string') {
+    const error = new ValidationError()
+    error.target = objInstance
+    error.children = []
+    error.constraints = {
+      unknownValue: 'an unknown value was passed to the validate function',
+    }
+    return { success: false, errors: [error] }
+  }
+
   // validating and check the errors, throw the errors if exist
 
   const errors = await validate(objInstance)
@@ -143,8 +155,8 @@ export const classValidator = <
     const result = await parseAndValidate(dataType, data, options)
 
     if (hook) {
-      const hookResult = hook({ ...result, data, target }, c)
-      if (hookResult instanceof Response || hookResult instanceof Promise) {
+      const hookResult = await hook({ ...result, data, target }, c)
+      if (hookResult instanceof Response) {
         if ('response' in hookResult) {
           return hookResult.response
         }

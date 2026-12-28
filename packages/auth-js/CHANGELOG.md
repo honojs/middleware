@@ -1,5 +1,27 @@
 # @hono/auth-js
 
+## 1.1.4
+
+### Patch Changes
+
+- [#2409](https://github.com/honojs/middleware/pull/2409) [`352b9d8`](https://github.com/honojs/middleware/commit/352b9d839d403ec268ad57f0621489b00a8e9b29) Thanks [@Talha089](https://github.com/Talha089)! - fix(auth-js): use the port of `AUTH_URL` instead of the port of the incoming request, so that an app behind a reverse proxy no longer sends `https://example.com:3000` as its callback URL
+
+## 1.1.3
+
+### Patch Changes
+
+- [#2301](https://github.com/honojs/middleware/pull/2301) [`f527fe9`](https://github.com/honojs/middleware/commit/f527fe9f2a399dec1acc5bf413c8b818703386a7) Thanks [@konaito](https://github.com/konaito)! - Forward the `Set-Cookie` headers from the Auth.js session response in `getAuthUser()` and `verifyAuth()`, so a session token updated in the `jwt` callback reaches the browser
+
+- [#2287](https://github.com/honojs/middleware/pull/2287) [`3cee165`](https://github.com/honojs/middleware/commit/3cee1658ed8b2562c69f1b05d56b86743a0ad656) Thanks [@Jaketdaniels](https://github.com/Jaketdaniels)! - Fix `getAuthUser()` and `verifyAuth()` throwing a `TypeError` when the request body has already been read
+
+- [#2325](https://github.com/honojs/middleware/pull/2325) [`90f1fe9`](https://github.com/honojs/middleware/commit/90f1fe9fde9ad8605f8e820a664fc1308a18861a) Thanks [@moka-qiita](https://github.com/moka-qiita)! - fix(auth-js): preserve headers set by preceding middleware in `authHandler`
+
+## 1.1.2
+
+### Patch Changes
+
+- [#2268](https://github.com/honojs/middleware/pull/2268) [`8f7e385`](https://github.com/honojs/middleware/commit/8f7e38583330dc0a90b0ed2c72794531f53c17cb) Thanks [@Taiwudao](https://github.com/Taiwudao)! - Mark the `@hono/auth-js/react` entry as a Client Component so importing it from a React Server Component no longer throws `createContext only works in Client Components`
+
 ## 1.1.1
 
 ### Patch Changes

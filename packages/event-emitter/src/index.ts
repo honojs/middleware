@@ -127,9 +127,13 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
   options?: EventEmitterOptions
 ): Emitter<EPMap> => {
   // A map of event keys and their corresponding event handlers.
-  const handlers: Map<EventKey, EventHandler<unknown>[]> = eventHandlers
-    ? new Map(Object.entries(eventHandlers))
-    : new Map()
+  // The handler arrays are copied so that `on()` and `off()` never modify the object passed in,
+  // and so that emitters created from the same object do not share their handlers.
+  // `Reflect.ownKeys()` is used because `Object.entries()` skips symbol keys.
+  const initialHandlers = { ...eventHandlers } as Record<EventKey, EventHandler<unknown>[]>
+  const handlers = new Map<EventKey, EventHandler<unknown>[]>(
+    Reflect.ownKeys(initialHandlers).map((key) => [key, [...(initialHandlers[key] ?? [])]])
+  )
 
   return {
     /**
@@ -146,6 +150,9 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
         handlers.set(key as EventKey, [])
       }
       const handlerArray = handlers.get(key as EventKey) as EventHandler<EPMap[Key]>[]
+      if (handlerArray.includes(handler)) {
+        return
+      }
       const limit = options?.maxHandlers ?? 10
       if (handlerArray.length >= limit) {
         throw new RangeError(
@@ -155,9 +162,7 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
           Check your code or consider increasing limit using options.maxHandlers.`
         )
       }
-      if (!handlerArray.includes(handler)) {
-        handlerArray.push(handler)
-      }
+      handlerArray.push(handler)
     },
 
     /**

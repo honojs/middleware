@@ -1,5 +1,17 @@
 # @hono/cloudflare-access
 
+## 0.4.2
+
+### Patch Changes
+
+- [#2337](https://github.com/honojs/middleware/pull/2337) [`2a414b3`](https://github.com/honojs/middleware/commit/2a414b3c537662dae8ca14c6a0eb3a443a6cea04) Thanks [@wfatih](https://github.com/wfatih)! - fix(cloudflare-access): reject tokens whose header or payload is not a JSON object with 401 instead of an unhandled error
+
+## 0.4.1
+
+### Patch Changes
+
+- [#2261](https://github.com/honojs/middleware/pull/2261) [`fad31de`](https://github.com/honojs/middleware/commit/fad31de4b6a2c9c87df0e92d5c7a128b86f5dcc6) Thanks [@thangldw](https://github.com/thangldw)! - fix(cloudflare-access): reject tokens whose `kid` matches an `Object.prototype` property with 401 instead of an unhandled error
+
 ## 0.4.0
 
 ### Minor Changes

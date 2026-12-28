@@ -18,6 +18,10 @@ import { wellKnownRouter } from './helpers/wellknown'
 import { mcpAuthRouter } from './router'
 import type { AuthRouterOptions } from './router'
 
+vi.mock('pkce-challenge', () => ({
+  verifyChallenge: vi.fn().mockResolvedValue(true),
+}))
+
 describe('MCP Auth Router', () => {
   // Setup mock provider with full capabilities
   const mockClientStore: OAuthRegisteredClientsStore = {
@@ -330,11 +334,6 @@ describe('MCP Auth Router', () => {
     })
 
     it('routes to token endpoint', async () => {
-      // Setup verifyChallenge mock for token handler
-      vi.mock('pkce-challenge', () => ({
-        verifyChallenge: vi.fn().mockResolvedValue(true),
-      }))
-
       const response = await app.request('/token', {
         method: 'POST',
         body: JSON.stringify({
@@ -377,6 +376,24 @@ describe('MCP Auth Router', () => {
       // The request will fail in testing due to mocking limitations,
       // but we can verify the route was matched
       expect(response.status).not.toBe(404)
+    })
+
+    it('rate limits per client address', async () => {
+      const register = (address?: string) =>
+        app.request('/register', {
+          method: 'POST',
+          headers: address ? { 'x-forwarded-for': address } : {},
+          body: JSON.stringify({ redirect_uris: ['https://example.com/callback'] }),
+        })
+
+      // the registration endpoint allows 20 requests per hour
+      for (let i = 0; i < 20; i++) {
+        expect((await register('192.0.2.1')).status).toBe(201)
+      }
+      expect((await register('192.0.2.1')).status).toBe(429)
+      expect((await register('192.0.2.2')).status).toBe(201)
+      // without a client address the request is not counted
+      expect((await register()).status).toBe(201)
     })
 
     it('excludes endpoints for unsupported features', async () => {

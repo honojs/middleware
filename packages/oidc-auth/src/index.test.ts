@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import jwt from 'jsonwebtoken'
 import * as oauth2 from 'oauth4webapi'
 import crypto from 'node:crypto'
@@ -222,6 +223,7 @@ beforeEach(() => {
   delete process.env.OIDC_COOKIE_PATH
   delete process.env.OIDC_COOKIE_NAME
   delete process.env.OIDC_COOKIE_DOMAIN
+  delete process.env.OIDC_COOKIE_SECURE
   delete process.env.OIDC_AUDIENCE
   delete process.env.OIDC_AUTH_EXTERNAL_URL
   delete process.env.OIDC_JWT_ALG
@@ -301,6 +303,32 @@ describe('oidcAuthMiddleware()', () => {
     expect(seen).toHaveLength(1)
     expect(seen[0]).toBeInstanceOf(oauth2.ResponseBodyError)
     expect((seen[0] as oauth2.ResponseBodyError).error).toBe('invalid_grant')
+  })
+  test('Should respond with the error thrown by oidcAuthRefreshErrorHook', async () => {
+    vi.mocked(oauth2.refreshTokenGrantRequest).mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'too_many_requests' }), {
+        status: 429,
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    const hookApp = new Hono()
+    hookApp.use('/*', async (c, next) => {
+      c.set('oidcAuthRefreshErrorHook', () => {
+        throw new HTTPException(503, { message: 'Authentication temporarily unavailable' })
+      })
+      await next()
+    })
+    hookApp.use('/*', oidcAuthMiddleware())
+    hookApp.all('/*', (c) => c.text('OK'))
+
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+      headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+    })
+    const res = await hookApp.request(req, {}, {})
+    expect(res.status).toBe(503)
+    expect(await res.text()).toBe('Authentication temporarily unavailable')
+    expect(res.headers.get('set-cookie')).toBeNull() // the session is kept, so a retry can succeed
   })
   test('Should still redirect on a rejected refresh when no oidcAuthRefreshErrorHook is set', async () => {
     // The hook is optional — behaviour is unchanged when it is absent.
@@ -484,6 +512,57 @@ describe('oidcAuthMiddleware()', () => {
     expect(res).not.toBeNull()
     expect(res.status).toBe(302)
     expect(res.headers.get('set-cookie')).toMatch(`Domain=${MOCK_COOKIE_DOMAIN}`)
+  })
+  test('Should delete the domain-scoped session cookie when the session JWT is invalid', async () => {
+    // With OIDC_COOKIE_DOMAIN set the session cookie is stored domain-scoped, so
+    // invalidating the session must delete that cookie too - deleting only the
+    // host-only cookie would keep the old (still valid) session JWT alive.
+    const MOCK_COOKIE_DOMAIN = (process.env.OIDC_COOKIE_DOMAIN = 'example.com')
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+      headers: { cookie: `oidc-auth=${MOCK_JWT_INCORRECT_SECRET}` },
+    })
+    const res = await app.request(req, {}, {})
+    expect(res).not.toBeNull()
+    expect(res.status).toBe(302)
+    const deletions = res.headers.getSetCookie().filter((v) => v.startsWith('oidc-auth=;'))
+    expect(deletions).toHaveLength(2)
+    expect(deletions.some((v) => v.includes(`Domain=${MOCK_COOKIE_DOMAIN}`))).toBe(true)
+  })
+  test('Should delete the domain-scoped session cookie when the refresh-token grant is rejected', async () => {
+    const MOCK_COOKIE_DOMAIN = (process.env.OIDC_COOKIE_DOMAIN = 'example.com')
+    const refreshTokenGrantRequest = vi.mocked(oauth2.refreshTokenGrantRequest)
+    refreshTokenGrantRequest.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'invalid_grant', error_description: 'Bad Request' }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+      headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+    })
+    const res = await app.request(req, {}, {})
+    expect(res).not.toBeNull()
+    expect(res.status).toBe(302)
+    const deletions = res.headers.getSetCookie().filter((v) => v.startsWith('oidc-auth=;'))
+    expect(deletions).toHaveLength(2)
+    expect(deletions.some((v) => v.includes(`Domain=${MOCK_COOKIE_DOMAIN}`))).toBe(true)
+  })
+  test('Should renew the session cookie only with the configured domain (no host-only duplicate)', async () => {
+    const MOCK_COOKIE_DOMAIN = (process.env.OIDC_COOKIE_DOMAIN = 'example.com')
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+      headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+    })
+    const res = await app.request(req, {}, {})
+    expect(res).not.toBeNull()
+    expect(res.status).toBe(200)
+    const sessionCookies = res.headers.getSetCookie().filter((v) => v.startsWith('oidc-auth='))
+    expect(sessionCookies.length).toBeGreaterThan(0)
+    for (const value of sessionCookies) {
+      expect(value).toContain(`Domain=${MOCK_COOKIE_DOMAIN}`)
+    }
   })
   test('Should use custom audience if defined', async () => {
     process.env.OIDC_AUDIENCE = 'audience'
@@ -777,6 +856,15 @@ describe('RevokeSession()', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toMatch(new RegExp('oidc-auth=; Max-Age=0; Path=/($|,)'))
   })
+  test('Should not throw if the key of the session JWT is incorrect', async () => {
+    vi.mocked(oauth2.revocationRequest).mockClear()
+    const res = await app.request('http://localhost/logout', {
+      headers: { cookie: `oidc-auth=${MOCK_JWT_INCORRECT_SECRET}` },
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('set-cookie')).toMatch(new RegExp('oidc-auth=; Max-Age=0; Path=/($|,)'))
+    expect(oauth2.revocationRequest).not.toHaveBeenCalled()
+  })
   test('Should revoke the session of the given path', async () => {
     const MOCK_COOKIE_PATH = (process.env.OIDC_COOKIE_PATH = '/some/subpath/for/authentication')
     const parentApp = new Hono().route(MOCK_COOKIE_PATH, app)
@@ -812,6 +900,32 @@ describe('RevokeSession()', () => {
     expect(domainCookie).toBeDefined()
     expect(domainCookie).toContain('Max-Age=0')
     expect(domainCookie).toContain('Path=/')
+  })
+  describe('When the session is renewed in the same request', () => {
+    const logoutApp = new Hono()
+    logoutApp.use('/*', oidcAuthMiddleware())
+    logoutApp.get('/logout', async (c) => {
+      await revokeSession(c).catch(() => {})
+      return c.text('OK')
+    })
+    const logout = () =>
+      logoutApp.request('http://localhost/logout', {
+        headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+      })
+
+    test('Should delete the session cookie and revoke the renewed refresh token', async () => {
+      const res = await logout()
+      expect(res.status).toBe(200)
+      expect(res.headers.getSetCookie().at(-1)).toMatch(/^oidc-auth=;.*Max-Age=0/)
+      expect(vi.mocked(oauth2.revocationRequest).mock.lastCall?.[3]).toBe(
+        'DUUMMY_REFRESH_TOKEN_RENEWED'
+      )
+    })
+    test('Should delete the session cookie even if the revocation request fails', async () => {
+      vi.mocked(oauth2.revocationRequest).mockRejectedValueOnce(new Error('unreachable'))
+      const res = await logout()
+      expect(res.headers.getSetCookie().at(-1)).toMatch(/^oidc-auth=;.*Max-Age=0/)
+    })
   })
 })
 describe('initOidcAuthMiddleware()', () => {
@@ -852,6 +966,7 @@ describe('initOidcAuthMiddleware()', () => {
     expect(client?.client_secret).toBe(CUSTOM_OIDC_CLIENT_SECRET)
   })
 })
+
 describe('Discovery document cache', () => {
   // Each test uses its own issuer so the module-level cache cannot leak between tests.
   let issuerCount = 0
@@ -937,5 +1052,111 @@ describe('Discovery document cache', () => {
     await app.request('http://localhost/')
     await app.request('http://localhost/')
     expect(discoveryCallsFor(OIDC_ISSUER)).toBe(2)
+  })
+})
+
+describe('OIDC_COOKIE_SECURE', () => {
+  const secureAttribute = /;\s*secure\s*(?:[;=]|$)/i
+
+  test('Should complete login over HTTP when insecure cookies are explicitly allowed', async () => {
+    process.env.OIDC_COOKIE_SECURE = 'false'
+    const redirect = await app.request('http://localhost/')
+    expect(redirect.status).toBe(302)
+    const cookies = redirect.headers
+      .getSetCookie()
+      .filter((cookie) => !secureAttribute.test(cookie))
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ')
+    const callback = await app.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
+      headers: { cookie: cookies },
+    })
+    expect(callback.status).toBe(302)
+    expect(callback.headers.get('location')).toBe('http://localhost/')
+
+    const sessionCookies = callback.headers
+      .getSetCookie()
+      .filter((cookie) => cookie.startsWith('oidc-auth=') && !secureAttribute.test(cookie))
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ')
+    const res = await app.request('http://localhost/', { headers: { cookie: sessionCookies } })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain(`Hello ${MOCK_EMAIL}!`)
+  })
+
+  test.each(['', 'FALSE', '0'])('Should reject invalid values (%j)', async (value) => {
+    process.env.OIDC_COOKIE_SECURE = value
+    const res = await app.request('http://localhost/')
+    expect(res.status).toBe(500)
+    expect(await res.text()).toContain('OIDC_COOKIE_SECURE')
+  })
+
+  describe.each([
+    { name: 'default', value: undefined, config: undefined, secure: true },
+    { name: 'enabled', value: 'true', config: undefined, secure: true },
+    { name: 'disabled', value: 'false', config: undefined, secure: false },
+    {
+      name: 'programmatic opt-out with a cookie domain',
+      value: 'true',
+      config: { OIDC_COOKIE_SECURE: 'false', OIDC_COOKIE_DOMAIN: 'localhost' },
+      secure: false,
+    },
+    {
+      name: 'programmatic opt-in',
+      value: 'false',
+      config: { OIDC_COOKIE_SECURE: 'true' },
+      secure: true,
+    },
+    { name: 'environment fallback', value: 'false', config: {}, secure: false },
+  ] as const)('$name', ({ value, config, secure }) => {
+    let cookieApp: Hono
+
+    beforeEach(() => {
+      vi.stubEnv('OIDC_COOKIE_SECURE', value)
+      cookieApp = config ? new Hono().use(initOidcAuthMiddleware(config)).route('/', app) : app
+    })
+
+    test('Should set the Secure attribute of all authorization cookies according to configuration', async () => {
+      const res = await cookieApp.request('http://localhost/')
+      expect(res.status).toBe(302)
+      const cookies = res.headers.getSetCookie()
+      expect(cookies.map((cookie) => cookie.split('=')[0]).sort()).toEqual([
+        'code_verifier',
+        'continue',
+        'nonce',
+        'state',
+      ])
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(secureAttribute.test(cookie)).toBe(secure)
+      }
+    })
+
+    test('Should set the Secure attribute of the callback session cookie according to configuration', async () => {
+      const res = await cookieApp.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
+        headers: {
+          cookie: `state=${MOCK_STATE}; nonce=${MOCK_NONCE}; code_verifier=1234; continue=http%3A%2F%2Flocalhost%2F1234`,
+        },
+      })
+      expect(res.status).toBe(302)
+      const cookies = res.headers.getSetCookie().filter((cookie) => cookie.startsWith('oidc-auth='))
+      expect(cookies).toHaveLength(1)
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(secureAttribute.test(cookie)).toBe(secure)
+      }
+    })
+
+    test('Should set the Secure attribute of refreshed session cookies according to configuration', async () => {
+      const res = await cookieApp.request('http://localhost/', {
+        headers: { cookie: `oidc-auth=${MOCK_JWT_TOKEN_EXPIRED_SESSION}` },
+      })
+      expect(res.status).toBe(200)
+      const cookies = res.headers.getSetCookie().filter((cookie) => cookie.startsWith('oidc-auth='))
+      expect(cookies.length).toBeGreaterThan(0)
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(secureAttribute.test(cookie)).toBe(secure)
+      }
+    })
   })
 })

@@ -6,6 +6,21 @@ This is a [Clerk](https://clerk.com) third-party middleware for [Hono](https://g
 
 This middleware can be used to inject the active Clerk session into the request context.
 
+## Official Clerk support
+
+Clerk now maintains the official Hono SDK, [`@clerk/hono`](https://www.npmjs.com/package/@clerk/hono). For a new app, follow the [Clerk Hono quickstart](https://clerk.com/docs/hono/getting-started/quickstart). The instructions below remain available for apps using `@hono/clerk-auth`.
+
+Thank you to the Hono community for maintaining [`@hono/clerk-auth`](https://github.com/honojs/middleware/tree/main/packages/clerk-auth), which has connected Clerk and Hono since 2023. There is no need to migrate immediately; Clerk will continue to backport security patches to `@hono/clerk-auth` until its next major release.
+
+To switch an existing app to `@clerk/hono`, install the new package and remove the old one:
+
+```sh
+npm install @clerk/hono
+npm uninstall @hono/clerk-auth
+```
+
+Then change imports from `@hono/clerk-auth` to `@clerk/hono`. If you use the `ClerkAuthVariables` type, rename it to `ClerkHonoVariables`.
+
 ## Installation
 
 ```plain

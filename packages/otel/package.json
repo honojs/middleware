@@ -1,6 +1,6 @@
 {
   "name": "@hono/otel",
-  "version": "1.2.0",
+  "version": "1.4.1",
   "description": "OpenTelemetry middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -10,11 +10,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
-    "lint": "eslint",
+    "build": "vp pack",
+    "lint": "vp lint",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest",
-    "version:jsr": "pnpm -w run version:set $npm_package_version"
+    "test": "vp test",
+    "version:jsr": "pnpm -w run version:set"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -47,13 +47,13 @@
     "@opentelemetry/semantic-conventions": "^1.28.0"
   },
   "devDependencies": {
-    "@opentelemetry/core": "^2.11.0",
-    "@opentelemetry/sdk-metrics": "^2.11.0",
-    "@opentelemetry/sdk-trace-base": "^2.11.0",
-    "@opentelemetry/sdk-trace-node": "^2.11.0",
+    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/sdk-metrics": "^3.1.2",
+    "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@opentelemetry/sdk-trace-node": "^2.12.0",
     "hono": "^4.11.5",
-    "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.7"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   }
 }

@@ -1,5 +1,11 @@
 # @hono/prometheus
 
+## 1.0.4
+
+### Patch Changes
+
+- [#2307](https://github.com/honojs/middleware/pull/2307) [`7e47695`](https://github.com/honojs/middleware/commit/7e476959850f4bfcb5782180e988e06f08047bba) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Serve metrics with the registry's Content-Type and accept OpenMetrics registries, so OpenMetrics output is scraped correctly.
+
 ## 1.0.3
 
 ### Patch Changes

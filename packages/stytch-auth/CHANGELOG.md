@@ -1,5 +1,11 @@
 # @hono/stytch-auth
 
+## 0.1.2
+
+### Patch Changes
+
+- [#2357](https://github.com/honojs/middleware/pull/2357) [`3e645f9`](https://github.com/honojs/middleware/commit/3e645f9a249f968a3ee4ef88ada810a9af0140c6) Thanks [@wfatih](https://github.com/wfatih)! - Respect the `getCredential` option in `Consumer.authenticateOAuthToken` and `B2B.authenticateOAuthToken`
+
 ## 0.1.1
 
 ### Patch Changes

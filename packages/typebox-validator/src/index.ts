@@ -8,7 +8,7 @@ import type { TLocalizedValidationError } from 'typebox/error'
 export type Hook<T, E extends Env, P extends string> = (
   result: { success: true; data: T } | { success: false; errors: TLocalizedValidationError[] },
   c: Context<E, P>
-) => Response | Promise<Response> | void
+) => Response | void | Promise<Response | void>
 
 /**
  * Hono middleware that validates incoming data via a [TypeBox](https://github.com/sinclairzx81/typebox) schema.
@@ -87,13 +87,13 @@ export function tbValidator<
   // the `unsafe-eval` Content-Security-Policy, TypeBox will fall back to dynamic
   // validation using Value.*. Ref: Cloudflare.
   const compiled = Compile(schema)
-  return validator(target, (unprocessedData, c) => {
+  return validator(target, async (unprocessedData, c) => {
     const data = useClean ? compiled.Clean(unprocessedData) : unprocessedData
 
     if (compiled.Check(data)) {
       if (hook) {
-        const hookResult = hook({ success: true, data }, c)
-        if (hookResult instanceof Response || hookResult instanceof Promise) {
+        const hookResult = await hook({ success: true, data }, c)
+        if (hookResult instanceof Response) {
           return hookResult
         }
       }
@@ -102,8 +102,8 @@ export function tbValidator<
 
     const errors = compiled.Errors(data)
     if (hook) {
-      const hookResult = hook({ success: false, errors }, c)
-      if (hookResult instanceof Response || hookResult instanceof Promise) {
+      const hookResult = await hook({ success: false, errors }, c)
+      if (hookResult instanceof Response) {
         return hookResult
       }
     }

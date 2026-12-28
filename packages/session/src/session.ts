@@ -69,7 +69,9 @@ interface UpdateSession<Data> {
 }
 
 export type SessionResult<Data> =
-  InitialisedSession<Data> | UpdateSession<Data> | DeleteSession<Data>
+  | InitialisedSession<Data>
+  | UpdateSession<Data>
+  | DeleteSession<Data>
 
 interface SessionStore<Data> extends Session<Data> {
   /**
@@ -145,6 +147,15 @@ export function getSession<Data extends SessionData>({
       }
     },
     async get(refresh) {
+      // The request cookie does not have the changes made during this request
+      if (session?.action === 'destroy') {
+        return null
+      }
+
+      if (session?.action === 'update' && session.data) {
+        return session.data
+      }
+
       const cookieResult = await getSessionCookie()
 
       session = await getSession(cookieResult, async (expired) => {
@@ -153,6 +164,12 @@ export function getSession<Data extends SessionData>({
         try {
           if (refresh) {
             refreshed = await refresh(expired)
+
+            // Remove the session data from storage when refresh returns null
+            const sid = cookieResult?.expired?.payload.sid
+            if (!refreshed && typeof sid === 'string') {
+              storage?.delete(sid)
+            }
           }
         } finally {
           if (!refreshed) {
@@ -172,15 +189,25 @@ export function getSession<Data extends SessionData>({
       return persistSession()
     },
     async update(data) {
-      const cookieResult = await getSessionCookie()
       const updateFn = typeof data === 'function' ? data : () => data
 
-      if (cookieResult && !cookieResult.expired) {
+      // Update the data already changed during this request
+      if (session?.action === 'update' && session.data) {
+        session = updateSession(updateFn(session.data), session.payload)
+        onUpdate?.(session.data)
+        return
+      }
+
+      const destroyed = session?.action === 'destroy' ? session : null
+      const cookieResult = await getSessionCookie()
+
+      if (cookieResult && !cookieResult.expired && !destroyed) {
         session = await getSession(cookieResult)
         session = updateSession(updateFn(session.data), session.payload)
         onUpdate?.(session.data)
       } else {
-        const oldPayload = cookieResult?.expired?.payload ?? cookieResult?.payload
+        const oldPayload =
+          destroyed?.payload ?? cookieResult?.expired?.payload ?? cookieResult?.payload
         session = createSession(updateFn(null), oldPayload)
         onCreate?.(session.data)
       }
@@ -235,7 +262,7 @@ export function getSession<Data extends SessionData>({
       payload = createCookie()
     }
 
-    // Merge session data with the stateless session cookie
+    // Store the new session data in the stateless session cookie, replacing the previous data
     if (!storage) {
       const cookie = getStatelessCookie(payload, data)
       payload = { ...cookie.payload, ...cookie.data }
@@ -271,7 +298,7 @@ export function getSession<Data extends SessionData>({
   /**
    * Update the session with new session data.
    *
-   * Optionally merges session data with a stateless session cookie.
+   * In stateless mode, replaces the data stored in the session cookie with the new session data.
    */
   function updateSession(data: Data, payload?: cookies.CookiePayload): UpdateSession<Data> {
     payload ??= createCookie(data)
@@ -287,7 +314,7 @@ export function getSession<Data extends SessionData>({
   /**
    * Create a session cookie with a new session id.
    *
-   * Optionally merges session data with a stateless session cookie.
+   * In stateless mode, replaces the data stored in the session cookie with the new session data.
    */
   function createCookie(init?: SessionData): SessionCookie {
     // Always generate a new session id to avoid session fixation attacks
@@ -333,10 +360,12 @@ export function getSession<Data extends SessionData>({
 }
 
 /**
- * Shallow merge session data with the session cookie,
- * ensuring that the original `exp`, `iat`, and `sid` claims are preserved.
+ * Split a stateless session cookie into its `exp`, `iat`, and `sid` claims and its session data.
+ *
+ * When `data` is provided, it is returned in place of the data stored in the cookie.
+ * The original claims are always preserved.
  */
 function getStatelessCookie(payload: SessionCookie, data?: SessionData | null) {
   const { exp, iat, sid, ...rest } = payload
-  return { payload: { exp, iat, sid }, data: { ...rest, ...data } }
+  return { payload: { exp, iat, sid }, data: { ...(data ?? rest) } }
 }

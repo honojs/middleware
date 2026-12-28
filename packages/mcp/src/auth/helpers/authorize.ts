@@ -8,6 +8,7 @@ import {
 import type { OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/provider.js'
 import type { MiddlewareHandler } from 'hono'
 import * as z from 'zod/v4'
+import { readBody } from './utils'
 
 // Parameters that must be validated in order to issue redirects.
 const ClientAuthorizationParamsSchema = z.object({
@@ -76,7 +77,7 @@ export function authorizeHandler(provider: OAuthServerProvider): MiddlewareHandl
     let redirect_uri, client
     try {
       const result = ClientAuthorizationParamsSchema.safeParse(
-        c.req.method === 'POST' ? await c.req.json() : c.req.query()
+        c.req.method === 'POST' ? await readBody(c) : c.req.query()
       )
 
       if (!result.success) {
@@ -122,12 +123,20 @@ export function authorizeHandler(provider: OAuthServerProvider): MiddlewareHandl
     }
 
     // Phase 2: Validate other parameters. Any errors here should go into redirect responses.
-    let state
+    let state: string | undefined
     try {
       // Parse and validate authorization parameters
-      const parseResult = RequestAuthorizationParamsSchema.safeParse(
-        c.req.method === 'POST' ? await c.req.json() : c.req.query()
-      )
+      const rawParams: unknown = c.req.method === 'POST' ? await readBody(c) : c.req.query()
+      if (
+        typeof rawParams === 'object' &&
+        rawParams !== null &&
+        'state' in rawParams &&
+        typeof rawParams.state === 'string'
+      ) {
+        state = rawParams.state
+      }
+
+      const parseResult = RequestAuthorizationParamsSchema.safeParse(rawParams)
 
       if (!parseResult.success) {
         throw new InvalidRequestError(parseResult.error.message)

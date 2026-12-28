@@ -359,6 +359,84 @@ describe('With Hook', () => {
   })
 })
 // ------------------------------------------------------------------
+// Async Hooks
+// ------------------------------------------------------------------
+describe('With Async Hook', () => {
+  const app = new Hono()
+  const handler = vi.fn()
+
+  const schema = Type.Object({
+    id: Type.Number(),
+    title: Type.String(),
+  })
+
+  app
+    .post(
+      '/void',
+      tbValidator('json', schema, async () => {
+        await Promise.resolve()
+      }),
+      (c) => {
+        handler()
+        return c.json(c.req.valid('json'))
+      }
+    )
+    .post(
+      '/response',
+      tbValidator('json', schema, async (result, c) => {
+        await Promise.resolve()
+        if (!result.success) {
+          return c.text('Invalid!', 422)
+        }
+        return undefined
+      }),
+      (c) => {
+        handler()
+        return c.json(c.req.valid('json'))
+      }
+    )
+
+  const post = (path: string, body: unknown) =>
+    app.request(path, {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+  beforeEach(() => {
+    handler.mockClear()
+  })
+
+  it('Should return 400 response when the hook resolves to nothing and the validation fails', async () => {
+    const res = await post('/void', { id: '123', title: 'Hello' })
+    expect(res.status).toBe(400)
+    expect(handler).not.toHaveBeenCalled()
+    const data = (await res.json()) as { success: boolean }
+    expect(data.success).toBe(false)
+  })
+
+  it('Should pass the validated data when the hook resolves to nothing and the validation succeeds', async () => {
+    const res = await post('/void', { id: 123, title: 'Hello' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ id: 123, title: 'Hello' })
+  })
+
+  it('Should return the response that the hook resolves to', async () => {
+    const res = await post('/response', { id: '123', title: 'Hello' })
+    expect(res.status).toBe(422)
+    expect(await res.text()).toBe('Invalid!')
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('Should pass the validated data when the hook only returns a response on failure', async () => {
+    const res = await post('/response', { id: 123, title: 'Hello' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ id: 123, title: 'Hello' })
+  })
+})
+// ------------------------------------------------------------------
 // Clean
 // ------------------------------------------------------------------
 describe('With Clean', () => {

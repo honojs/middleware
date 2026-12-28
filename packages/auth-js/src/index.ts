@@ -40,12 +40,14 @@ export function reqWithEnvUrl(req: Request, authUrl?: string): Request {
   if (authUrl) {
     const reqUrlObj = new URL(req.url)
     const authUrlObj = new URL(authUrl)
-    const props = ['hostname', 'protocol', 'port', 'password', 'username'] as const
+    const props = ['hostname', 'protocol', 'password', 'username'] as const
     for (const prop of props) {
       if (authUrlObj[prop]) {
         reqUrlObj[prop] = authUrlObj[prop]
       }
     }
+    // An empty port is the default one of the protocol, not the one the server listens on
+    reqUrlObj.port = authUrlObj.port
     return new Request(reqUrlObj.href, req)
   }
   const url = new URL(req.url)
@@ -74,7 +76,10 @@ export async function getAuthUser(c: Context): Promise<AuthUser | null> {
   const config = c.get('authConfig')
   const ctxEnv = env(c) as AuthEnv
   setEnvDefaults(ctxEnv, config)
-  const authReq = reqWithEnvUrl(c.req.raw, ctxEnv.AUTH_URL)
+  const authReq = reqWithEnvUrl(
+    new Request(c.req.raw.url, { headers: c.req.raw.headers }),
+    ctxEnv.AUTH_URL
+  )
   const origin = new URL(authReq.url).origin
   const request = new Request(`${origin}${config.basePath}/session`, {
     headers: { cookie: c.req.header('cookie') ?? '' },
@@ -94,6 +99,11 @@ export async function getAuthUser(c: Context): Promise<AuthUser | null> {
       },
     },
   })) as Response
+
+  // Forward cookies set by Auth.js (e.g. a session token refreshed in the jwt callback)
+  for (const cookie of response.headers.getSetCookie()) {
+    c.header('Set-Cookie', cookie, { append: true })
+  }
 
   const session = (await response.json()) as Session | null
 
@@ -156,6 +166,6 @@ export function authHandler(): MiddlewareHandler {
       ),
       config
     )
-    return new Response(res.body, res)
+    return c.newResponse(res.body, res)
   }
 }

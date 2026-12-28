@@ -1,6 +1,7 @@
 import type { Context, Env, Handler, Input, TypedResponse, ValidationTargets } from 'hono'
 import { validator } from 'hono/validator'
 import type {
+  BaseIssue,
   GenericSchema,
   GenericSchemaAsync,
   InferInput,
@@ -27,8 +28,14 @@ export type Hook<
   P extends string,
   Target extends keyof ValidationTargets = keyof ValidationTargets,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> =
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void>,
 > = (
   result: SafeParseResult<T> & {
     target: Target
@@ -37,6 +44,44 @@ export type Hook<
 ) => R
 
 type HasUndefined<T> = undefined extends T ? true : false
+
+const RESTRICTED_DATA_FIELDS: Partial<Record<keyof ValidationTargets, string[]>> = {
+  header: ['cookie'],
+}
+
+const omitFields = (value: unknown, fields: string[]): unknown => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return value
+  }
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
+}
+
+const sanitizeIssue = (issue: BaseIssue<unknown>, fields: string[]): unknown => ({
+  ...issue,
+  input: omitFields(issue.input, fields),
+  path: issue.path?.map((item) => ({ ...item, input: omitFields(item.input, fields) })),
+  issues: issue.issues?.map((nested) => sanitizeIssue(nested, fields)),
+})
+
+/**
+ * Removes sensitive fields (like cookies) from the output, from the `input` of each issue
+ * and of each path item, and from nested issues, so that the default 400 response does not
+ * echo them back to the client.
+ */
+const sanitizeResult = <T extends GenericSchema | GenericSchemaAsync>(
+  result: SafeParseResult<T>,
+  target: keyof ValidationTargets
+): SafeParseResult<T> => {
+  const fields = RESTRICTED_DATA_FIELDS[target]
+  if (!fields || result.success) {
+    return result
+  }
+  return {
+    ...result,
+    output: omitFields(result.output, fields),
+    issues: result.issues.map((issue) => sanitizeIssue(issue, fields)),
+  } as SafeParseResult<T>
+}
 
 export const vValidator = <
   T extends GenericSchema | GenericSchemaAsync,
@@ -61,8 +106,10 @@ export const vValidator = <
   },
   V extends I = I,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    FailedResponse<T>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> = FailedResponse<T>,
 >(
   target: Target,
   schema: T,
@@ -86,7 +133,7 @@ export const vValidator = <
     }
 
     if (!result.success) {
-      return c.json(result, 400)
+      return c.json(sanitizeResult(result, target), 400)
     }
 
     return result.output

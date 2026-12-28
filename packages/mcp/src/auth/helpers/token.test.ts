@@ -357,6 +357,24 @@ describe('Token Handler', () => {
       )
     })
 
+    it('returns tokens for a JSON code exchange with a charset parameter', async () => {
+      const response = await app.request('/token', {
+        method: 'POST',
+        body: JSON.stringify({
+          client_id: 'valid-client',
+          client_secret: 'valid-secret',
+          grant_type: 'authorization_code',
+          code: 'valid_code',
+          code_verifier: 'valid_verifier',
+        }),
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+        },
+      })
+
+      expect(response.status).toBe(200)
+    })
+
     it('returns id token in code exchange if provided', async () => {
       mockProvider.exchangeAuthorizationCode = async (
         _client: OAuthClientInformationFull,

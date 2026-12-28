@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import {
   discordCodeError,
@@ -736,6 +737,16 @@ describe('OAuth Middleware', () => {
         )
       })
 
+      it('Should URL-encode the request URL used as redirect_uri', async () => {
+        const res = await app.request('http://localhost/github/app?next=/a&b=1')
+        expect(res?.status).toBe(302)
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.get('b')).toBeNull()
+        expect(redirectUrl.searchParams.get('redirect_uri')).toBe(
+          'http://localhost/github/app?next=/a&b=1'
+        )
+      })
+
       it('Should throw error for invalide code', async () => {
         const res = await app.request('/github/app?code=9348ffdsd-sdsdbad-code&state=valid-state', {
           headers: { cookie: 'state=valid-state' },
@@ -888,16 +899,51 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(401)
       })
 
+      it('Prevent login CSRF when state is omitted', async () => {
+        const res = await app.request(`/x?code=${dummyCode}`)
+
+        expect(res).not.toBeNull()
+        expect(res.status).toBe(401)
+      })
+
       it('Should throw error for invalid code', async () => {
-        const res = await app.request('/x?code=9348ffdsd-sdsdbad-code')
+        const res = await app.request('/x?code=9348ffdsd-sdsdbad-code&state=valid-state', {
+          headers: { cookie: 'state=valid-state' },
+        })
 
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(xCodeError.error_description)
       })
 
+      it.each([
+        [
+          { title: 'Too Many Requests', detail: 'Too Many Requests', type: 'about:blank' },
+          'Too Many Requests',
+        ],
+        [{ errors: [{ code: 88, message: 'Rate limit exceeded' }] }, 'Rate limit exceeded'],
+        [{ errors: [{ detail: 'User has been suspended' }] }, 'User has been suspended'],
+        [{ title: 'Unauthorized' }, 'Unauthorized'],
+        [{}, 'Failed to get the user data'],
+      ])('Should throw error when the user data cannot be read: %j', async (body, message) => {
+        server.use(
+          http.get('https://api.twitter.com/2/users/me', () =>
+            HttpResponse.json(body, { status: 429 })
+          )
+        )
+
+        const res = await app.request(`/x?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(message)
+      })
+
       it('Should work with received code', async () => {
-        const res = await app.request(`/x?code=${dummyCode}`)
+        const res = await app.request(`/x?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
         const response = (await res.json()) as {
           token: Token
           refreshToken: Token

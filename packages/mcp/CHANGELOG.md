@@ -1,5 +1,64 @@
 # @hono/mcp
 
+## 0.4.3
+
+### Patch Changes
+
+- [#2305](https://github.com/honojs/middleware/pull/2305) [`3822cda`](https://github.com/honojs/middleware/commit/3822cda53064855474a2b5b7174e40a329909b74) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - Accept JSON Content-Type headers with parameters in the OAuth token and client authentication handlers.
+
+- [#2412](https://github.com/honojs/middleware/pull/2412) [`20baba9`](https://github.com/honojs/middleware/commit/20baba9b6e8b658707000939775fe8b81e470f69) Thanks [@deepunyk](https://github.com/deepunyk)! - Keep sending messages on a resumed SSE stream when the server notices late that the old connection dropped
+
+- [#2403](https://github.com/honojs/middleware/pull/2403) [`b285039`](https://github.com/honojs/middleware/commit/b285039893caf44e86dc01fc408c384a8023ab81) Thanks [@AakashMutum](https://github.com/AakashMutum)! - Store notifications sent while the standalone SSE stream is disconnected in the `eventStore`, so they are replayed on reconnect
+
+## 0.4.2
+
+### Patch Changes
+
+- [#2356](https://github.com/honojs/middleware/pull/2356) [`742df67`](https://github.com/honojs/middleware/commit/742df679b926f35cf2e5a8cc458563fb140c013c) Thanks [@asleugim](https://github.com/asleugim)! - fix(mcp): preserve `state` parameter on OAuth authorization error redirects per RFC 6749
+
+- [#2374](https://github.com/honojs/middleware/pull/2374) [`c1c5a1d`](https://github.com/honojs/middleware/commit/c1c5a1de2800947c2d369df9953c6a5beb2f14a3) Thanks [@davidbolton1](https://github.com/davidbolton1)! - Read form-encoded bodies in the revocation and authorization handlers
+
+## 0.4.1
+
+### Patch Changes
+
+- [#2317](https://github.com/honojs/middleware/pull/2317) [`d7c4910`](https://github.com/honojs/middleware/commit/d7c49102ea5c06c3b181ffbf7398689f38f8b5f8) Thanks [@aktrips36](https://github.com/aktrips36)! - Release a request once its response is sent with `enableJsonResponse`, so a session no longer retains every request it has handled
+
+## 0.4.0
+
+### Minor Changes
+
+- [#2291](https://github.com/honojs/middleware/pull/2291) [`c36fff8`](https://github.com/honojs/middleware/commit/c36fff88f4dd725a9706db0027f20437aad59330) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - `StreamableHTTPTransport` without `sessionIdGenerator` now handles only one request and throws an error on the second one. A shared transport without sessions could send a response to another client. Create a transport for each request, or set `sessionIdGenerator`.
+
+## 0.3.6
+
+### Patch Changes
+
+- [#2230](https://github.com/honojs/middleware/pull/2230) [`1eb71f6`](https://github.com/honojs/middleware/commit/1eb71f62c7b84a24037467ca47baf4dbd25bd793) Thanks [@Ethan-OwO](https://github.com/Ethan-OwO)! - Return 202 Accepted with no body for notification and response-only requests, as required by the Streamable HTTP spec
+
+## 0.3.5
+
+### Patch Changes
+
+- [#2221](https://github.com/honojs/middleware/pull/2221) [`b4986d9`](https://github.com/honojs/middleware/commit/b4986d91a20298ff6348b0797e9ff4954dda0053) Thanks [@yusukebe](https://github.com/yusukebe)! - Enforce the rate limits of `mcpAuthRouter` per client address, and generate `client_secret` from the CSPRNG
+
+## 0.3.4
+
+### Patch Changes
+
+- [#2165](https://github.com/honojs/middleware/pull/2165) [`c827a78`](https://github.com/honojs/middleware/commit/c827a7824c9ba6317ab10625e65066861c354310) Thanks [@spideydotjs](https://github.com/spideydotjs)! - fix(mcp): align unsupported protocol version status with spec (400) and handle multi-value headers
+
+  - Respond with HTTP 400 Bad Request instead of 404 Not Found when receiving an unsupported `MCP-Protocol-Version` header, conforming to the Streamable HTTP specification.
+  - Handle repeated headers combined into comma-separated strings by WHATWG `Headers.get()`:
+    - Reject duplicate `Mcp-Session-Id` headers with HTTP 400 Bad Request.
+    - Resolve multiple `MCP-Protocol-Version` values to the last specified version.
+
+## 0.3.3
+
+### Patch Changes
+
+- [#2197](https://github.com/honojs/middleware/pull/2197) [`595368b`](https://github.com/honojs/middleware/commit/595368bff74cf1f3dcae2d5d49fa6b0f0eee1242) Thanks [@itsdouges](https://github.com/itsdouges)! - Discard responses for requests whose client disconnected instead of retaining them until the transport closes
+
 ## 0.3.2
 
 ### Patch Changes

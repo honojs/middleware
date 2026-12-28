@@ -1,6 +1,6 @@
 {
   "name": "@hono/arktype-validator",
-  "version": "2.0.1",
+  "version": "2.0.4",
   "description": "ArkType validator middleware",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -10,11 +10,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
-    "lint": "eslint",
+    "build": "vp pack",
+    "lint": "vp lint",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest",
-    "version:jsr": "pnpm -w run version:set $npm_package_version"
+    "test": "vp test",
+    "version:jsr": "pnpm -w run version:set"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -44,10 +44,10 @@
     "hono": ">=3.0.0"
   },
   "devDependencies": {
-    "arktype": "^2.2.0",
+    "arktype": "^2.2.9",
     "hono": "^4.11.5",
-    "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.7"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   }
 }

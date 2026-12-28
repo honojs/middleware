@@ -1,5 +1,5 @@
 export async function parseBody(req: Request): Promise<Record<string, unknown>> {
-  const contentType = req.headers.get('content-type')
+  const contentType = req.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
 
   switch (contentType) {
     case 'application/graphql':

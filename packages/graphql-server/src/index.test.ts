@@ -7,6 +7,7 @@ import {
 } from 'graphql'
 import { Hono } from 'hono'
 import type { Context, Next } from 'hono'
+import { validator } from 'hono/validator'
 import { errorMessages, graphqlServer } from '.'
 import type { RootResolver } from '.'
 
@@ -194,6 +195,35 @@ describe('GraphQL Middleware - GET functionality', () => {
     expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
   })
 
+  it('Allows GET with a JSON Content-Type header and no body', async () => {
+    // Apollo Client sends `content-type: application/json` on GET requests too
+    const query = {
+      query: 'query helloWho($who: String){ test(who: $who) }',
+      variables: JSON.stringify({ who: 'Dolly' }),
+    }
+
+    const res = await app.request(urlString(query), {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Allows GET with a literal question mark in the query string', async () => {
+    // `?` may appear unencoded in a URL's query, and fetch() leaves it as is
+    const res = await app.request(
+      'http://localhost/graphql?query=query helloWho($who: String){ test(who: $who) }&variables={"who":"Dolly?"}',
+      {
+        method: 'GET',
+      }
+    )
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly?"}}')
+  })
+
   it('Allows GET with operation name', async () => {
     const query = {
       query: `
@@ -297,6 +327,20 @@ describe('GraphQL Middleware - GET functionality', () => {
     expect(res.status).toBe(200)
     expect(await res.text()).toContain('<div id="graphiql">')
   })
+
+  it('Escapes the request path in the GraphiQL script', async () => {
+    const app = new Hono()
+    app.use('/graphql/*', graphqlServer({ schema: TestSchema, graphiql: true }))
+
+    const res = await app.request('http://localhost/graphql/a%27b%3C/script%3Ec', {
+      method: 'GET',
+    })
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('url: "/graphql/a\'b\\u003c/script\\u003ec",')
+    expect(html).not.toContain('</script>c')
+    expect(html.match(/<\/script>/g)?.length).toBe(2)
+  })
 })
 
 describe('GraphQL Middleware - POST functionality', () => {
@@ -315,6 +359,20 @@ describe('GraphQL Middleware - POST functionality', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(query),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello World"}}')
+  })
+
+  it('Allows POST with JSON encoding and a charset parameter', async () => {
+    const query = { query: '{test}' }
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
       },
       body: JSON.stringify(query),
     })
@@ -422,6 +480,63 @@ describe('GraphQL Middleware - POST functionality', () => {
         'Content-Type': 'application/graphql',
       },
       body: 'query helloWho($who: String){ test(who: $who) }',
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST JSON query after a validator has read the body', async () => {
+    const app = new Hono()
+    app.use(
+      '/graphql',
+      validator('json', (value: unknown) => value),
+      graphqlServer({ schema: TestSchema })
+    )
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query: '{ test(who: "Dolly") }' }),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST url encoded query after c.req.parseBody() has read the body', async () => {
+    const app = new Hono()
+    app.use('/graphql', async (c, next) => {
+      await c.req.parseBody()
+      await next()
+    })
+    app.use('/graphql', graphqlServer({ schema: TestSchema }))
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ query: '{ test(who: "Dolly") }' }).toString(),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
+  })
+
+  it('Supports POST raw text query after c.req.text() has read the body', async () => {
+    const app = new Hono()
+    app.use('/graphql', async (c, next) => {
+      await c.req.text()
+      await next()
+    })
+    app.use('/graphql', graphqlServer({ schema: TestSchema }))
+
+    const res = await app.request(urlString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/graphql',
+      },
+      body: '{ test(who: "Dolly") }',
     })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"data":{"test":"Hello Dolly"}}')
@@ -589,6 +704,9 @@ describe('Error handling functionality', () => {
       body: '{"query":',
     })
     expect(res.status).toBe(400)
+    const body = (await res.json()) as { errors: { message: string }[] }
+    expect(body.errors).toHaveLength(1)
+    expect(body.errors[0]?.message).toMatch(/^POST body sent invalid JSON/)
   })
 
   it('Handles plain POST text', async () => {
@@ -618,6 +736,7 @@ describe('Error handling functionality', () => {
       }
     )
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ errors: [{ message: 'Variables are invalid JSON.' }] })
   })
 
   it('Handles invalid variables', async () => {

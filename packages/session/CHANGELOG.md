@@ -1,5 +1,29 @@
 # @hono/session
 
+## 0.2.5
+
+### Patch Changes
+
+- [#2367](https://github.com/honojs/middleware/pull/2367) [`3f5f2d6`](https://github.com/honojs/middleware/commit/3f5f2d605628e4454a7420c6e4794d1616ef79e4) Thanks [@fazal-bhinder](https://github.com/fazal-bhinder)! - Delete the old session data from storage when `refresh` returns `null`
+
+## 0.2.4
+
+### Patch Changes
+
+- [#2358](https://github.com/honojs/middleware/pull/2358) [`6171695`](https://github.com/honojs/middleware/commit/61716950d565e150b1c17cc23966792c82972f23) Thanks [@Hussnain-Butt](https://github.com/Hussnain-Butt)! - fix(session): `get()` and `update()` now keep the changes made earlier in the same request
+
+## 0.2.3
+
+### Patch Changes
+
+- [#2315](https://github.com/honojs/middleware/pull/2315) [`287fd38`](https://github.com/honojs/middleware/commit/287fd38dfbbd3b4895c4b010571a0dd866ebdc77) Thanks [@yusukebe](https://github.com/yusukebe)! - fix(session): `update()` after `delete()` in the same request now creates a session with a new id
+
+## 0.2.2
+
+### Patch Changes
+
+- [#2195](https://github.com/honojs/middleware/pull/2195) [`6e7baa2`](https://github.com/honojs/middleware/commit/6e7baa261deac5c00cb8a60683d68dece7b9effa) Thanks [@sebxt](https://github.com/sebxt)! - Replace the data stored in a stateless session cookie on `update()` and refresh, so keys removed from the session data are no longer kept in the cookie. In stateless mode, `update()` now replaces the session data instead of merging it with the data already in the cookie, matching the behaviour with `useSessionStorage()`.
+
 ## 0.2.1
 
 ### Patch Changes

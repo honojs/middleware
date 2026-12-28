@@ -11,25 +11,44 @@ import { Hono } from 'hono'
 
 const app = new Hono()
 
-// Your MCP server implementation
-const mcpServer = new McpServer({
-  name: 'my-mcp-server',
-  version: '1.0.0',
-})
-
-// Initialize the transport
-const transport = new StreamableHTTPTransport()
-
 app.all('/mcp', async (c) => {
-  if (!mcpServer.isConnected()) {
-    // Connect the mcp with the transport
-    await mcpServer.connect(transport)
-  }
+  // Your MCP server implementation
+  const mcpServer = new McpServer({
+    name: 'my-mcp-server',
+    version: '1.0.0',
+  })
+
+  // Without sessions, create a transport for each request
+  const transport = new StreamableHTTPTransport()
+
+  // Connect the mcp with the transport
+  await mcpServer.connect(transport)
 
   return transport.handleRequest(c)
 })
 
 export default app
+```
+
+A transport without `sessionIdGenerator` handles only one request. It throws an error on the second one, because it can't tell which client a response belongs to. To share one transport between requests, set `sessionIdGenerator`.
+
+```ts
+const mcpServer = new McpServer({
+  name: 'my-mcp-server',
+  version: '1.0.0',
+})
+
+const transport = new StreamableHTTPTransport({
+  sessionIdGenerator: () => crypto.randomUUID(),
+})
+
+app.all('/mcp', async (c) => {
+  if (!mcpServer.isConnected()) {
+    await mcpServer.connect(transport)
+  }
+
+  return transport.handleRequest(c)
+})
 ```
 
 ### Options

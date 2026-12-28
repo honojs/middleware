@@ -59,6 +59,10 @@ export type DistSwaggerUIOptions = {
   requestSnippetsEnabled?: boolean
   requestSnippets?: object
   oauth2RedirectUrl?: string
+  showMutatedRequest?: boolean
+  /**
+   * @deprecated Misspelled. Use `showMutatedRequest`, which this option is rendered as.
+   */
   showMutabledRequest?: boolean
   request?: {
     curlOptions?: string[]
@@ -99,7 +103,7 @@ const RENDER_TYPE_MAP = {
   defaultModelExpandDepth: RENDER_TYPE.RAW,
   defaultModelRendering: RENDER_TYPE.STRING,
   displayRequestDuration: RENDER_TYPE.RAW,
-  filter: RENDER_TYPE.RAW,
+  filter: RENDER_TYPE.JSON_STRING,
   showExtensions: RENDER_TYPE.RAW,
   showCommonExtensions: RENDER_TYPE.RAW,
   queryConfigEnabled: RENDER_TYPE.RAW,
@@ -111,6 +115,7 @@ const RENDER_TYPE_MAP = {
   requestSnippetsEnabled: RENDER_TYPE.RAW,
   requestSnippets: RENDER_TYPE.JSON_STRING,
   oauth2RedirectUrl: RENDER_TYPE.STRING,
+  showMutatedRequest: RENDER_TYPE.RAW,
   showMutabledRequest: RENDER_TYPE.RAW,
   request: RENDER_TYPE.JSON_STRING,
   supportedSubmitMethods: RENDER_TYPE.JSON_STRING,
@@ -123,6 +128,14 @@ const RENDER_TYPE_MAP = {
   (typeof RENDER_TYPE)[keyof typeof RENDER_TYPE]
 >
 
+// the output is embedded in an inline <script>, so also escape what could close it or break the literal
+const toScriptLiteral = (value: unknown): string =>
+  JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+
 export const renderSwaggerUIOptions = (options: DistSwaggerUIOptions): string => {
   const optionsStrings = Object.entries(options)
     .map(([k, v]) => {
@@ -132,16 +145,22 @@ export const renderSwaggerUIOptions = (options: DistSwaggerUIOptions): string =>
         return ''
       }
 
+      if (key === 'showMutabledRequest') {
+        return options.showMutatedRequest === undefined
+          ? `showMutatedRequest: ${JSON.stringify(v)}`
+          : ''
+      }
+
       switch (RENDER_TYPE_MAP[key]) {
         case RENDER_TYPE.STRING:
-          return `${key}: '${v}'`
+          return `${key}: ${toScriptLiteral(String(v))}`
         case RENDER_TYPE.STRING_ARRAY:
           if (!Array.isArray(v)) {
             return ''
           }
           return `${key}: [${v.map((ve) => `${ve}`).join(',')}]`
         case RENDER_TYPE.JSON_STRING:
-          return `${key}: ${JSON.stringify(v)}`
+          return `${key}: ${toScriptLiteral(v)}`
         case RENDER_TYPE.RAW:
           return `${key}: ${v}`
         default:

@@ -4,7 +4,13 @@ import type { ExtractSchema } from 'hono/types'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Equal, Expect } from 'hono/utils/types'
 import { OpenAPIHono, createRoute, defineOpenAPIRoute, z, $ } from './index'
-import type { HonoToOpenAPIHono, MiddlewareToHandlerType, OfHandlerType } from './index'
+import type {
+  HonoToOpenAPIHono,
+  MiddlewareToHandlerType,
+  OfHandlerType,
+  RouteHandler,
+  RouteHook,
+} from './index'
 
 describe('Types', () => {
   const RequestSchema = z.object({
@@ -510,5 +516,274 @@ describe('$', () => {
     expectTypeOf(app.openapi).toBeFunction()
     expectTypeOf(app.doc).toBeFunction()
     expectTypeOf(app.getOpenAPIDocument).toBeFunction()
+  })
+})
+
+describe('Hook return types', () => {
+  const BookSchema = z.object({ title: z.string() })
+  const ErrorSchema = z.object({ ok: z.boolean() })
+
+  const route = createRoute({
+    method: 'post',
+    path: '/books',
+    request: {
+      body: { content: { 'application/json': { schema: BookSchema } } },
+    },
+    responses: {
+      200: { content: { 'application/json': { schema: BookSchema } }, description: 'A book' },
+      400: { content: { 'application/json': { schema: ErrorSchema } }, description: 'Error' },
+    },
+  })
+
+  const handler: RouteHandler<typeof route> = (c) => c.json(c.req.valid('json'), 200)
+  const audit = (_result: unknown) => Promise.resolve()
+
+  it('Should accept a sync hook that returns a response only on failure', () => {
+    new OpenAPIHono().openapi(route, handler, (result, c) => {
+      if (!result.success) {
+        return c.json({ ok: false }, 400)
+      }
+    })
+  })
+
+  it('Should accept an async hook that returns a response only on failure', () => {
+    new OpenAPIHono().openapi(route, handler, async (result, c) => {
+      await audit(result)
+      if (!result.success) {
+        return c.json({ ok: false }, 400)
+      }
+    })
+  })
+
+  it('Should accept a hook that never returns', () => {
+    new OpenAPIHono().openapi(route, handler, (result) => {
+      void audit(result)
+    })
+    new OpenAPIHono().openapi(route, handler, async (result) => {
+      await audit(result)
+    })
+  })
+
+  it('Should accept an async hook in defineOpenAPIRoute', () => {
+    defineOpenAPIRoute({
+      route,
+      handler,
+      hook: async (result, c) => {
+        await audit(result)
+        if (!result.success) {
+          return c.json({ ok: false }, 400)
+        }
+      },
+    })
+  })
+
+  it('Should accept an async RouteHook that returns a response only on failure', () => {
+    const _hook: RouteHook<typeof route> = async (result, c) => {
+      await audit(result)
+      if (!result.success) {
+        return c.json({ ok: false }, 400)
+      }
+    }
+  })
+
+  it('Should reject a hook that returns a response not defined in the route', () => {
+    new OpenAPIHono().openapi(
+      route,
+      handler,
+      // @ts-expect-error 422 is not a response of the route
+      async (result, c) => {
+        await audit(result)
+        if (!result.success) {
+          return c.json({ message: 'invalid' }, 422)
+        }
+      }
+    )
+  })
+
+  it('Should accept an async hook that returns a Response for a route without content', () => {
+    const noContentRoute = createRoute({
+      method: 'post',
+      path: '/books',
+      request: {
+        body: { content: { 'application/json': { schema: BookSchema } } },
+      },
+      responses: {
+        204: { description: 'Created' },
+      },
+    })
+    new OpenAPIHono().openapi(
+      noContentRoute,
+      (c) => c.body(null, 204),
+      async (result) => {
+        await audit(result)
+        if (!result.success) {
+          return new Response('Bad Request', { status: 400 })
+        }
+      }
+    )
+  })
+})
+
+describe('Numeric enum response status keys', () => {
+  enum StatusCodes {
+    OK = 200,
+    BAD_REQUEST = 400,
+    INTERNAL_SERVER_ERROR = 500,
+  }
+
+  const HealthSchema = z.object({ server: z.string(), db: z.string() })
+  const ErrorSchema = z.object({ error: z.string() })
+
+  it('Should infer route schema when responses use numeric enum members as keys', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/health',
+      responses: {
+        [StatusCodes.OK]: {
+          description: 'Success',
+          content: { 'application/json': { schema: HealthSchema } },
+        },
+        [StatusCodes.INTERNAL_SERVER_ERROR]: {
+          description: 'Server failure',
+        },
+      },
+    })
+
+    const app = new OpenAPIHono().openapi(route, (c) =>
+      c.json({ server: 'healthy', db: 'healthy' }, StatusCodes.OK)
+    )
+
+    type Actual = ExtractSchema<typeof app>
+    type Expected = {
+      '/health': {
+        $get:
+          | {
+              input: {}
+              output: { server: string; db: string }
+              outputFormat: 'json'
+              status: 200
+            }
+          | {
+              input: {}
+              output: {}
+              outputFormat: string
+              status: 500
+            }
+      }
+    }
+    type verify = Expect<Equal<Actual, Expected>>
+  })
+
+  it('Should exclude numeric enum status codes from default response status union', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/health-default',
+      responses: {
+        [StatusCodes.OK]: {
+          description: 'Success',
+          content: { 'application/json': { schema: HealthSchema } },
+        },
+        default: {
+          description: 'Fallback',
+          content: { 'application/json': { schema: ErrorSchema } },
+        },
+      },
+    })
+
+    const app = new OpenAPIHono().openapi(route, (c) =>
+      c.json({ server: 'healthy', db: 'healthy' }, 200)
+    )
+
+    type Actual = ExtractSchema<typeof app>['/health-default']['$get']
+    type DefaultStatus = Extract<Actual, { output: { error: string } }>['status']
+    type OkStatus = Extract<Actual, { output: { server: string; db: string } }>['status']
+    type verifyOk = Expect<Equal<OkStatus, 200>>
+    type verifyExcluded = Expect<Equal<Extract<DefaultStatus, 200>, never>>
+  })
+
+  it('Should infer mixed numeric enum, literal, and range status code keys', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/mixed',
+      responses: {
+        [StatusCodes.OK]: {
+          description: 'Success',
+          content: { 'application/json': { schema: HealthSchema } },
+        },
+        404: {
+          description: 'Not found',
+        },
+        '5XX': {
+          description: 'Server error',
+          content: { 'application/json': { schema: ErrorSchema } },
+        },
+      },
+    })
+
+    const app = new OpenAPIHono().openapi(route, (c) =>
+      c.json({ server: 'healthy', db: 'healthy' }, 200)
+    )
+
+    type Actual = ExtractSchema<typeof app>['/mixed']['$get']
+    type Statuses = Actual['status']
+    type verify200 = Expect<Equal<Extract<Statuses, 200>, 200>>
+    type verify404 = Expect<Equal<Extract<Statuses, 404>, 404>>
+    type verify500 = Expect<Equal<Extract<Statuses, 500>, 500>>
+  })
+
+  it('Should reject invalid numeric enum keys outside StatusCode', () => {
+    enum CustomCodes {
+      CUSTOM = 999,
+    }
+    const route = createRoute({
+      method: 'get',
+      path: '/custom',
+      responses: {
+        [CustomCodes.CUSTOM]: {
+          description: 'Custom',
+          content: { 'application/json': { schema: HealthSchema } },
+        },
+      },
+    })
+
+    const app = new OpenAPIHono().openapi(route, (c) =>
+      // @ts-expect-error 999 is not a valid StatusCode so no typed response is inferred
+      c.json({ server: 'healthy', db: 'healthy' }, 200)
+    )
+    type Actual = ExtractSchema<typeof app>
+    type verify = Expect<Equal<Actual, {}>>
+  })
+
+  it('Should accept returning literal or enum status when all responses define content', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/strict',
+      responses: {
+        [StatusCodes.OK]: {
+          description: 'Success',
+          content: { 'application/json': { schema: HealthSchema } },
+        },
+        [StatusCodes.BAD_REQUEST]: {
+          description: 'Bad request',
+          content: { 'application/json': { schema: ErrorSchema } },
+        },
+      },
+    })
+
+    const app = new OpenAPIHono().openapi(route, (c) =>
+      c.json({ server: 'healthy', db: 'healthy' }, 200)
+    )
+    const appWithEnum = new OpenAPIHono().openapi(route, (c) =>
+      c.json({ server: 'healthy', db: 'healthy' }, StatusCodes.OK)
+    )
+    type Actual = ExtractSchema<typeof app>['/strict']['$get']['status']
+    type ActualEnum = ExtractSchema<typeof appWithEnum>['/strict']['$get']['status']
+    type verify = Expect<Equal<Actual, 200 | 400>>
+    type verifyEnum = Expect<Equal<ActualEnum, 200 | 400>>
+
+    new OpenAPIHono().openapi(route, (c) =>
+      // @ts-expect-error 404 is not declared in responses
+      c.json({ error: 'not found' }, 404)
+    )
   })
 })

@@ -1,16 +1,16 @@
 {
   "name": "@hono/ssg-plugins-essential",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "description": "Essential plugins for Hono SSG",
   "type": "module",
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
-    "lint": "eslint",
+    "build": "vp pack",
+    "lint": "vp lint",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest"
+    "test": "vp test"
   },
   "exports": {
     "./robots-txt": "./src/plugins/robots-txt.ts",
@@ -49,9 +49,9 @@
     "hono": ">=4.8.0"
   },
   "devDependencies": {
-    "@types/node": "^25.2.3",
-    "tsdown": "^0.22.3",
+    "@types/node": "^26.6.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.7"
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   }
 }

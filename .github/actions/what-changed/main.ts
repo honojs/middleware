@@ -3,7 +3,6 @@
 import * as core from '@actions/core'
 import * as exec from '@actions/exec'
 
-const exclude = new Set(['@hono/bun-compress', '@hono/bun-transpiler', '@hono/node-ws'])
 const since = core.getInput('since') || 'origin/main'
 
 const { stdout } = await exec.getExecOutput('pnpm', [
@@ -18,13 +17,11 @@ const { stdout } = await exec.getExecOutput('pnpm', [
 
 const changed = []
 
-for (const workspace of JSON.parse(stdout || '[]')) {
+for (const workspace of JSON.parse(stdout || '[]') as { name: string; private?: boolean }[]) {
   if (workspace.private) {
     continue
   }
-  if (!exclude.has(workspace.name)) {
-    changed.push(workspace.name.replace(/^@hono\//, ''))
-  }
+  changed.push(workspace.name.replace(/^@hono\//, ''))
 }
 
 core.setOutput('packages', changed)

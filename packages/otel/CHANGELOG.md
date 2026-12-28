@@ -1,5 +1,25 @@
 # @hono/otel
 
+## 1.4.1
+
+### Patch Changes
+
+- [#2266](https://github.com/honojs/middleware/pull/2266) [`db007d2`](https://github.com/honojs/middleware/commit/db007d21d506147a1019830a885839204a3417f2) Thanks [@chdsbd](https://github.com/chdsbd)! - Report the instrumentation version on the meter and give `http.server.active_requests` the `{request}` unit.
+
+## 1.4.0
+
+### Minor Changes
+
+- [#2267](https://github.com/honojs/middleware/pull/2267) [`2616c1a`](https://github.com/honojs/middleware/commit/2616c1a0921d52e607323fd1bc98876c7e37b980) Thanks [@chdsbd](https://github.com/chdsbd)! - Don't mark server spans as errors for 4xx responses. Now only 5xx responses and errors that escape the middleware mark a server span as an error. Also, failed requests now set `error.type` on the span and the `http.server.request.duration` metric.
+
+## 1.3.0
+
+### Minor Changes
+
+- [#2164](https://github.com/honojs/middleware/pull/2164) [`7366a56`](https://github.com/honojs/middleware/commit/7366a56d1775d5d86b2987c4392cdc75f6456b45) Thanks [@martinfrancois](https://github.com/martinfrancois)! - feat(otel): add `getUrlFull` config callback to redact the `url.full` span attribute
+
+  The middleware records the complete request URL as `url.full`, including the query string. The OpenTelemetry semantic conventions note that `url.full` may carry credentials, and query strings or path segments can also carry one-time tokens such as password-reset or invitation links. `getUrlFull(c)` is an optional config callback: when it returns a non-empty string, that value is recorded instead. Returning `undefined`, an empty string, or throwing falls back to the raw request URL, so existing behavior is unchanged when the hook is not provided.
+
 ## 1.2.0
 
 ### Minor Changes

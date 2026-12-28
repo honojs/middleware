@@ -10,6 +10,7 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import * as z from 'zod/v4'
+import { MemoryEventStore } from './stores'
 import { StreamableHTTPTransport } from './streamable-http'
 
 /**
@@ -225,6 +226,22 @@ async function readNSSEEvents(response: Response, count: number): Promise<string
 }
 
 /**
+ * Read all SSE events in the background, returning what was received so far
+ */
+function collectSSEEvents(response: Response): () => string {
+  const decoder = new TextDecoder()
+  let received = ''
+  void response.body!.pipeTo(
+    new WritableStream({
+      write(chunk) {
+        received += decoder.decode(chunk, { stream: true })
+      },
+    })
+  )
+  return () => received
+}
+
+/**
  * Helper to send JSON-RPC request
  */
 async function sendPostRequest(
@@ -407,6 +424,38 @@ describe('MCP helper', () => {
     })
   })
 
+  it('should discard the response when the client disconnects before it is ready', async () => {
+    sessionId = await initializeServer()
+
+    let releaseTool!: () => void
+    const toolReleased = new Promise<void>((resolve) => {
+      releaseTool = resolve
+    })
+    mcpServer.registerTool(
+      'slow',
+      { description: 'A tool that waits until released' },
+      async (): Promise<CallToolResult> => {
+        await toolReleased
+        return { content: [{ type: 'text', text: 'done' }] }
+      }
+    )
+    const onerror = vi.fn()
+    mcpServer.server.onerror = onerror
+
+    const toolCallMessage: JSONRPCMessage = {
+      jsonrpc: '2.0',
+      method: 'tools/call',
+      params: { name: 'slow', arguments: {} },
+      id: 'call-1',
+    }
+    const response = await sendPostRequest(server, toolCallMessage, sessionId)
+    await response.body?.cancel()
+    releaseTool()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(onerror).not.toHaveBeenCalled()
+  })
+
   /***
    * Test: Tool With Request Info
    */
@@ -489,6 +538,53 @@ describe('MCP helper', () => {
     expect(response.status).toBe(404)
     const errorData = await response.json()
     expectErrorResponse(errorData, -32001, /Session not found/)
+  })
+
+  it('should reject requests with duplicate mcp-session-id header', async () => {
+    sessionId = await initializeServer()
+
+    const headers = new Headers()
+    headers.set('Content-Type', 'application/json')
+    headers.set('Accept', 'application/json, text/event-stream')
+    headers.append('mcp-session-id', sessionId)
+    headers.append('mcp-session-id', 'another-session-id')
+
+    const response = await server.request('/', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(TEST_MESSAGES.toolsList),
+    })
+
+    expect(response.status).toBe(400)
+    expectErrorResponse(
+      await response.json(),
+      -32000,
+      /Bad Request: Mcp-Session-Id header must be a single value/
+    )
+  })
+
+  it('should accept session IDs containing commas from custom generators', async () => {
+    const customResult = await createTestServer({
+      sessionIdGenerator: () => 'session,token',
+    })
+    const customServer = customResult.server
+
+    const initResponse = await sendPostRequest(customServer, TEST_MESSAGES.initialize)
+    const customSessionId = initResponse.headers.get('mcp-session-id')
+    expect(customSessionId).toBe('session,token')
+
+    const response = await customServer.request('/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'mcp-session-id': customSessionId ?? '',
+        'mcp-protocol-version': '2025-03-26',
+      },
+      body: JSON.stringify(TEST_MESSAGES.toolsList),
+    })
+
+    expect(response.status).toBe(200)
   })
 
   it('should establish standalone SSE stream and receive server-initiated messages', async () => {
@@ -748,6 +844,20 @@ describe('MCP helper', () => {
     const response = await sendPostRequest(server, batchNotifications, sessionId)
 
     expect(response.status).toBe(202)
+    expect(response.body).toBeNull()
+  })
+
+  it('should return 202 with no body for JSON-RPC responses', async () => {
+    sessionId = await initializeServer()
+
+    const response = await sendPostRequest(
+      server,
+      { jsonrpc: '2.0', id: 'client-response', result: {} },
+      sessionId
+    )
+
+    expect(response.status).toBe(202)
+    expect(response.body).toBeNull()
   })
 
   it('should return JSON content-type for notification-only requests', async () => {
@@ -765,6 +875,7 @@ describe('MCP helper', () => {
 
     expect(response.status).toBe(202)
     expect(response.headers.get('content-type')).toBe('application/json')
+    expect(response.body).toBeNull()
   })
 
   it('should handle batch request messages with SSE stream for responses', async () => {
@@ -1014,7 +1125,7 @@ describe('MCP helper', () => {
         body: JSON.stringify(TEST_MESSAGES.toolsList),
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
@@ -1060,7 +1171,7 @@ describe('MCP helper', () => {
         },
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
@@ -1081,10 +1192,53 @@ describe('MCP helper', () => {
         },
       })
 
-      expect(response.status).toBe(404)
+      expect(response.status).toBe(400)
       const errorData = await response.json()
       expectErrorResponse(
         errorData,
+        -32000,
+        /Bad Request: Unsupported protocol version \(supported versions: .+\)/
+      )
+    })
+
+    it('should use the last value when multiple protocol version headers are provided', async () => {
+      sessionId = await initializeServer()
+
+      const headers = new Headers()
+      headers.set('Content-Type', 'application/json')
+      headers.set('Accept', 'application/json, text/event-stream')
+      headers.set('mcp-session-id', sessionId)
+      headers.append('mcp-protocol-version', '1999-01-01')
+      headers.append('mcp-protocol-version', '2025-03-26')
+
+      const response = await server.request('/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(TEST_MESSAGES.toolsList),
+      })
+
+      expect(response.status).toBe(200)
+    })
+
+    it('should reject when multiple protocol versions end with an unsupported version', async () => {
+      sessionId = await initializeServer()
+
+      const headers = new Headers()
+      headers.set('Content-Type', 'application/json')
+      headers.set('Accept', 'application/json, text/event-stream')
+      headers.set('mcp-session-id', sessionId)
+      headers.append('mcp-protocol-version', '2025-03-26')
+      headers.append('mcp-protocol-version', '1999-01-01')
+
+      const response = await server.request('/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(TEST_MESSAGES.toolsList),
+      })
+
+      expect(response.status).toBe(400)
+      expectErrorResponse(
+        await response.json(),
         -32000,
         /Bad Request: Unsupported protocol version \(supported versions: .+\)/
       )
@@ -1283,6 +1437,31 @@ describe('StreamableHTTPServerTransport with JSON Response Mode', () => {
         }),
       })
     )
+  })
+
+  it('should release the request once its JSON response is sent', async () => {
+    const toolsListMessage: JSONRPCMessage = {
+      jsonrpc: '2.0',
+      method: 'tools/list',
+      params: {},
+      id: 'json-req-1',
+    }
+
+    const response = await sendPostRequest(server, toolsListMessage, sessionId)
+    expect(response.status).toBe(200)
+    await response.json()
+
+    // The request is complete, so nothing should still be held for it
+    await expect(
+      transport.send(
+        {
+          jsonrpc: '2.0',
+          method: 'notifications/message',
+          params: { level: 'info', data: 'late' },
+        },
+        { relatedRequestId: 'json-req-1' }
+      )
+    ).rejects.toThrow('No connection established for request ID: json-req-1')
   })
 })
 
@@ -1604,6 +1783,113 @@ describe('StreamableHTTPServerTransport with resumability', () => {
     expect(reconnectText).toContain('id: ')
   })
 
+  it('should store and replay notifications sent while the client is disconnected', async () => {
+    const sseResponse = await server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': sessionId,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    expect(sseResponse.status).toBe(200)
+
+    await mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Received notification' })
+
+    const reader = sseResponse.body?.getReader()
+    const { value } = await reader!.read()
+    const firstEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)?.[1]
+    expect(firstEventId).toBeDefined()
+
+    // Drop the stream and wait until the server has seen the disconnect
+    await reader!.cancel()
+    await vitest.waitFor(() => {
+      expect(onSessionDisconnected).toHaveBeenCalledWith(sessionId)
+    })
+
+    await mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Missed notification' })
+    expect([...storedEvents.values()].map(({ message }) => message)).toContainEqual(
+      expect.objectContaining({ params: { level: 'info', data: 'Missed notification' } })
+    )
+
+    const reconnectResponse = await server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': sessionId,
+        'last-event-id': firstEventId!,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    expect(reconnectResponse.status).toBe(200)
+
+    // This event store replays every stream, including the initialize response
+    const reconnectText = await readNSSEEvents(reconnectResponse, 2)
+    expect(reconnectText).toContain('Missed notification')
+  })
+
+  it('should not send an event twice when the client reconnects while it is being stored', async () => {
+    const events: { eventId: string; message: JSONRPCMessage }[] = []
+    let finishStoring: (() => void) | undefined
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: {
+        async storeEvent(streamId, message) {
+          const eventId = `${streamId}:${events.length}`
+          events.push({ eventId, message })
+          if (JSON.stringify(message).includes('Slow notification')) {
+            await new Promise<void>((resolve) => {
+              finishStoring = resolve
+            })
+          }
+          return eventId
+        },
+        async replayEventsAfter(lastEventId, { send }) {
+          const streamId = lastEventId.split(':')[0]
+          for (const { eventId, message } of events) {
+            if (eventId.startsWith(`${streamId}:`)) {
+              await send(eventId, message)
+            }
+          }
+          return streamId
+        },
+      },
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const newSessionId = initResponse.headers.get('mcp-session-id')!
+
+    const sending = result.mcpServer.server.sendLoggingMessage({
+      level: 'info',
+      data: 'Slow notification',
+    })
+    await vitest.waitFor(() => {
+      expect(finishStoring).toBeDefined()
+    })
+
+    const sseResponse = await result.server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': newSessionId,
+        'last-event-id': '_GET_stream:none',
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    const replayed = await readNSSEEvents(sseResponse, 1)
+    expect(replayed).toContain('Slow notification')
+
+    // Read everything sent after the replay until the transport is closed
+    const reading = readNSSEEvents(sseResponse, Infinity)
+    finishStoring!()
+    await sending
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Next notification' })
+    await result.transport.close()
+
+    const live = await reading
+    expect(live).toContain('Next notification')
+    expect(live).not.toContain('Slow notification')
+  })
+
   it('should report errors from the session disconnect callback', async () => {
     const onerror = vitest.fn()
     const result = await createTestServer({
@@ -1635,21 +1921,118 @@ describe('StreamableHTTPServerTransport with resumability', () => {
 
     await stopTestServer({ transport: result.transport })
   })
+
+  it('should keep a resumed standalone stream when the old connection closes late', async () => {
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: new MemoryEventStore(),
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const headers = {
+      Accept: 'text/event-stream',
+      'mcp-session-id': initResponse.headers.get('mcp-session-id')!,
+      'mcp-protocol-version': '2025-03-26',
+    }
+
+    const oldResponse = await result.server.request('/', { headers })
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'First' })
+    const oldReader = oldResponse.body!.getReader()
+    const { value } = await oldReader.read()
+    const lastEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1]
+
+    // The client reconnects while the server still considers the old connection open
+    const resumedResponse = await result.server.request('/', {
+      headers: { ...headers, 'last-event-id': lastEventId },
+    })
+    const received = collectSSEEvents(resumedResponse)
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Second' })
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Second')
+    })
+
+    await oldReader.cancel()
+    await result.mcpServer.server.sendLoggingMessage({ level: 'info', data: 'Third' })
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Third')
+    })
+
+    await stopTestServer({ transport: result.transport })
+  })
+
+  it('should send the result on a resumed request stream when the old connection closes late', async () => {
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore: new MemoryEventStore(),
+    })
+    let finishTool: (() => void) | undefined
+    result.mcpServer.registerTool('slow', {}, async (extra) => {
+      await extra.sendNotification({
+        method: 'notifications/message',
+        params: { level: 'info', data: 'Started' },
+      })
+      await extra.sendNotification({
+        method: 'notifications/message',
+        params: { level: 'info', data: 'Halfway' },
+      })
+      await new Promise<void>((resolve) => {
+        finishTool = resolve
+      })
+      return { content: [{ type: 'text', text: 'Slow result' }] }
+    })
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const newSessionId = initResponse.headers.get('mcp-session-id')!
+
+    const oldResponse = await sendPostRequest(
+      result.server,
+      { jsonrpc: '2.0', method: 'tools/call', params: { name: 'slow' }, id: 'slow-1' },
+      newSessionId
+    )
+    const oldReader = oldResponse.body!.getReader()
+    const { value } = await oldReader.read()
+    const lastEventId = new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1]
+
+    const resumedResponse = await result.server.request('/', {
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': newSessionId,
+        'last-event-id': lastEventId,
+        'mcp-protocol-version': '2025-03-26',
+      },
+    })
+    const received = collectSSEEvents(resumedResponse)
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Halfway')
+    })
+
+    await oldReader.cancel()
+    finishTool!()
+    await vitest.waitFor(() => {
+      expect(received()).toContain('Slow result')
+    })
+
+    await stopTestServer({ transport: result.transport })
+  })
 })
 
 // Test stateless mode
 describe('StreamableHTTPServerTransport in stateless mode', () => {
   let server: Hono
-  let transport: StreamableHTTPTransport
+  let transports: StreamableHTTPTransport[]
 
-  beforeEach(async () => {
-    const result = await createTestServer({ sessionIdGenerator: undefined })
-    server = result.server
-    transport = result.transport
+  beforeEach(() => {
+    transports = []
+    // Without sessions, each request needs its own server and transport
+    server = new Hono().all(async (c) => {
+      const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+      const transport = new StreamableHTTPTransport()
+      transports.push(transport)
+      await mcpServer.connect(transport)
+      return transport.handleRequest(c)
+    })
   })
 
   afterEach(async () => {
-    await stopTestServer({ transport })
+    await Promise.all(transports.map((transport) => stopTestServer({ transport })))
   })
 
   it('should operate without session ID validation', async () => {
@@ -1706,32 +2089,38 @@ describe('StreamableHTTPServerTransport in stateless mode', () => {
     expect(response2.status).toBe(200)
   })
 
-  it('should reject second SSE stream even in stateless mode', async () => {
-    // Despite no session ID requirement, the transport still only allows
-    // one standalone SSE stream at a time
-
-    // Initialize the server first
-    await sendPostRequest(server, TEST_MESSAGES.initialize)
-
-    // Open first SSE stream
-    const stream1 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
+  it('should not handle a second request with the same transport', async () => {
+    const mcpServer = new McpServer({ name: 'test-server', version: '1.0.0' })
+    const transport = new StreamableHTTPTransport()
+    transports.push(transport)
+    await mcpServer.connect(transport)
+    const shared = new Hono().all((c) => transport.handleRequest(c))
+    const onError = vitest.fn()
+    shared.onError((error, c) => {
+      onError(error.message)
+      return c.text('Internal Server Error', 500)
     })
-    expect(stream1.status).toBe(200)
 
-    // Open second SSE stream - should still be rejected, stateless mode still only allows one
-    const stream2 = await server.request('/', {
-      method: 'GET',
-      headers: {
-        Accept: 'text/event-stream',
-        'mcp-protocol-version': '2025-03-26',
-      },
-    })
-    expect(stream2.status).toBe(409) // Conflict - only one stream allowed
+    const response1 = await sendPostRequest(shared, TEST_MESSAGES.initialize)
+    expect(response1.status).toBe(200)
+
+    const response2 = await sendPostRequest(shared, TEST_MESSAGES.toolsList)
+    expect(response2.status).toBe(500)
+    expect(onError).toHaveBeenCalledWith(
+      'Stateless transport cannot be reused across requests. Create a new transport per request.'
+    )
+  })
+
+  it('should handle many requests with the same transport when it has sessions', async () => {
+    const result = await createTestServer()
+    transports.push(result.transport)
+    const initResponse = await sendPostRequest(result.server, TEST_MESSAGES.initialize)
+    const sessionId = initResponse.headers.get('mcp-session-id') ?? ''
+
+    const response1 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    const response2 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    expect(response1.status).toBe(200)
+    expect(response2.status).toBe(200)
   })
 })
 
@@ -2273,6 +2662,17 @@ describe('StreamableHTTPServerTransport DNS rebinding protection', () => {
       expect(response1.status).toBe(403)
       const body1 = await response1.json()
       expect(body1.error.message).toBe('Invalid Origin header: http://evil.com')
+
+      // A transport without sessions handles one request, so use a new one
+      await stopTestServer({ transport })
+      const result2 = await createTestServerWithDnsProtection({
+        sessionIdGenerator: undefined,
+        allowedHosts: ['localhost'],
+        allowedOrigins: ['http://localhost:3001'],
+        enableDnsRebindingProtection: true,
+      })
+      server = result2.server
+      transport = result2.transport
 
       // Test with valid origin
       const response2 = await server.request('/', {

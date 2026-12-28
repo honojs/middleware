@@ -78,6 +78,7 @@ export type OidcAuthEnv = {
   OIDC_COOKIE_PATH?: string
   OIDC_COOKIE_NAME?: string
   OIDC_COOKIE_DOMAIN?: string
+  OIDC_COOKIE_SECURE?: 'true' | 'false'
   OIDC_AUDIENCE?: string
   OIDC_AUTH_EXTERNAL_URL?: string
   OIDC_JWT_ALG?: SignatureAlgorithm
@@ -117,6 +118,7 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
     OIDC_COOKIE_PATH: config?.OIDC_COOKIE_PATH ?? ev.OIDC_COOKIE_PATH,
     OIDC_COOKIE_NAME: config?.OIDC_COOKIE_NAME ?? ev.OIDC_COOKIE_NAME,
     OIDC_COOKIE_DOMAIN: config?.OIDC_COOKIE_DOMAIN ?? ev.OIDC_COOKIE_DOMAIN,
+    OIDC_COOKIE_SECURE: config?.OIDC_COOKIE_SECURE ?? ev.OIDC_COOKIE_SECURE,
     OIDC_AUDIENCE: config?.OIDC_AUDIENCE ?? ev.OIDC_AUDIENCE,
     OIDC_AUTH_EXTERNAL_URL: config?.OIDC_AUTH_EXTERNAL_URL ?? ev.OIDC_AUTH_EXTERNAL_URL,
     OIDC_JWT_ALG: config?.OIDC_JWT_ALG ?? ev.OIDC_JWT_ALG,
@@ -160,6 +162,10 @@ const setOidcAuthEnv = (c: Context, config?: Partial<OidcAuthEnv>) => {
   }
   oidcAuthEnv.OIDC_COOKIE_PATH = oidcAuthEnv.OIDC_COOKIE_PATH ?? defaultOidcAuthCookiePath
   oidcAuthEnv.OIDC_COOKIE_NAME = oidcAuthEnv.OIDC_COOKIE_NAME ?? defaultOidcAuthCookieName
+  oidcAuthEnv.OIDC_COOKIE_SECURE = oidcAuthEnv.OIDC_COOKIE_SECURE ?? 'true'
+  if (oidcAuthEnv.OIDC_COOKIE_SECURE !== 'true' && oidcAuthEnv.OIDC_COOKIE_SECURE !== 'false') {
+    throw new HTTPException(500, { message: 'OIDC_COOKIE_SECURE must be "true" or "false"' })
+  }
   oidcAuthEnv.OIDC_AUTH_REFRESH_INTERVAL =
     oidcAuthEnv.OIDC_AUTH_REFRESH_INTERVAL ?? `${defaultRefreshInterval}`
   oidcAuthEnv.OIDC_AUTH_EXPIRES = oidcAuthEnv.OIDC_AUTH_EXPIRES ?? `${defaultExpirationInterval}`
@@ -195,6 +201,24 @@ const discoveryCache = new Map<
 const discover = async (issuer: URL): Promise<oauth2.AuthorizationServer> => {
   const response = await oauth2.discoveryRequest(issuer)
   return oauth2.processDiscoveryResponse(issuer, response)
+}
+
+/**
+ * Deletes the session cookie. A cookie's identity is its (name, domain, path)
+ * triple, so when OIDC_COOKIE_DOMAIN is configured the deletion must also cover
+ * the domain-scoped cookie — deleting only the host-only cookie would leave the
+ * domain cookie (and its still-valid session JWT) intact.
+ */
+const deleteSessionCookie = (c: Context, env: Required<OidcAuthEnv>): void => {
+  // Always delete host-only cookie
+  deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
+  // If domain is set, also delete domain-scoped cookie
+  if (env.OIDC_COOKIE_DOMAIN) {
+    deleteCookie(c, env.OIDC_COOKIE_NAME, {
+      path: env.OIDC_COOKIE_PATH,
+      domain: env.OIDC_COOKIE_DOMAIN,
+    })
+  }
 }
 
 /**
@@ -263,6 +287,9 @@ export const setClientAuth = (c: Context, clientAuth: oauth2.ClientAuth): void =
   c.set('oidcClientAuth', clientAuth)
 }
 
+// Errors thrown by the oidcAuthRefreshErrorHook, which the middleware must not replace
+const refreshHookErrors = new WeakMap<Context, unknown>()
+
 /**
  * Validates and parses session JWT and returns the OIDC user metadata.
  * If the session is invalid or expired, revokes the session and returns null.
@@ -278,7 +305,7 @@ export const getAuth = async (c: Context): Promise<OidcAuth | null> => {
     try {
       auth = (await verify(session_jwt, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)) as OidcAuth
     } catch {
-      deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
+      deleteSessionCookie(c, env)
       return null
     }
     if (auth === null || auth.rtkexp === undefined || auth.ssnexp === undefined) {
@@ -299,7 +326,7 @@ export const getAuth = async (c: Context): Promise<OidcAuth | null> => {
     if (auth.rtkexp < now) {
       // Refresh the token if it has expired
       if (auth.rtk === undefined || auth.rtk === '') {
-        deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
+        deleteSessionCookie(c, env)
         return null
       }
       const as = await getAuthorizationServer(c)
@@ -323,9 +350,14 @@ export const getAuth = async (c: Context): Promise<OidcAuth | null> => {
           // redirecting to re-authenticate.
           const refreshErrorHook = c.get('oidcAuthRefreshErrorHook')
           if (refreshErrorHook !== undefined) {
-            await refreshErrorHook(error, c)
+            try {
+              await refreshErrorHook(error, c)
+            } catch (hookError) {
+              refreshHookErrors.set(c, hookError)
+              throw hookError
+            }
           }
-          deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
+          deleteSessionCookie(c, env)
           return null
         }
         throw error
@@ -371,10 +403,12 @@ const updateAuth = async (
     ssnexp: orig?.ssnexp || Math.floor(Date.now() / 1000) + authExpires,
   }
   const session_jwt = await sign(updated, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)
-  const cookieOptions =
-    env.OIDC_COOKIE_DOMAIN == null
-      ? { path: env.OIDC_COOKIE_PATH, httpOnly: true, secure: true }
-      : { path: env.OIDC_COOKIE_PATH, domain: env.OIDC_COOKIE_DOMAIN, httpOnly: true, secure: true }
+  const cookieOptions = {
+    path: env.OIDC_COOKIE_PATH,
+    httpOnly: true,
+    secure: env.OIDC_COOKIE_SECURE !== 'false',
+    ...(env.OIDC_COOKIE_DOMAIN == null ? {} : { domain: env.OIDC_COOKIE_DOMAIN }),
+  }
   setCookie(c, env.OIDC_COOKIE_NAME, session_jwt, cookieOptions)
   c.set('oidcAuthJwt', session_jwt)
   return updated
@@ -385,18 +419,19 @@ const updateAuth = async (
  */
 export const revokeSession = async (c: Context): Promise<void> => {
   const env = getOidcAuthEnv(c)
-  const session_jwt = getCookie(c, env.OIDC_COOKIE_NAME)
+  // Prefer the session renewed during this request, as its refresh token may have been rotated
+  const session_jwt = c.get('oidcAuthJwt') ?? getCookie(c, env.OIDC_COOKIE_NAME)
+  c.set('oidcAuth', null)
   if (session_jwt !== undefined) {
     // Always delete host-only cookie
-    deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
-    // If domain is set, also delete domain-scoped cookie
-    if (env.OIDC_COOKIE_DOMAIN) {
-      deleteCookie(c, env.OIDC_COOKIE_NAME, {
-        path: env.OIDC_COOKIE_PATH,
-        domain: env.OIDC_COOKIE_DOMAIN,
-      })
+    deleteSessionCookie(c, env)
+    let auth: OidcAuth
+    try {
+      auth = (await verify(session_jwt, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)) as OidcAuth
+    } catch {
+      // Not a session of this app, e.g. signed before the secret was rotated: nothing to revoke
+      return
     }
-    const auth = (await verify(session_jwt, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)) as OidcAuth
     if (auth.rtk !== undefined && auth.rtk !== '') {
       // revoke refresh token
       const as = await getAuthorizationServer(c)
@@ -421,7 +456,6 @@ export const revokeSession = async (c: Context): Promise<void> => {
       }
     }
   }
-  c.set('oidcAuth', null)
 }
 
 /**
@@ -491,7 +525,12 @@ export const processOAuthCallback = async (
   // Parses the authorization response and validates the state parameter
   const state = getCookie(c, 'state')
   const path = new URL(env.OIDC_REDIRECT_URI, c.req.url).pathname
-  deleteCookie(c, 'state', { path })
+  // The state, nonce, code_verifier and continue cookies are set with the
+  // configured domain (when any), so the deletion must carry it as well —
+  // cookie identity is the (name, domain, path) triple.
+  const flowCookieOptions =
+    env.OIDC_COOKIE_DOMAIN == null ? { path } : { path, domain: env.OIDC_COOKIE_DOMAIN }
+  deleteCookie(c, 'state', flowCookieOptions)
   const currentUrl: URL = new URL(c.req.url)
   let params: URLSearchParams
   try {
@@ -508,11 +547,11 @@ export const processOAuthCallback = async (
   // Exchanges the authorization code for a refresh token
   const code = c.req.query('code')
   const nonce = getCookie(c, 'nonce')
-  deleteCookie(c, 'nonce', { path })
+  deleteCookie(c, 'nonce', flowCookieOptions)
   const code_verifier = getCookie(c, 'code_verifier')
-  deleteCookie(c, 'code_verifier', { path })
+  deleteCookie(c, 'code_verifier', flowCookieOptions)
   const continue_url = getCookie(c, 'continue')
-  deleteCookie(c, 'continue', { path })
+  deleteCookie(c, 'continue', flowCookieOptions)
   if (code === undefined || nonce === undefined || code_verifier === undefined) {
     throw new HTTPException(500, { message: 'Missing required parameters / cookies' })
   }
@@ -592,10 +631,12 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
         const code_verifier = oauth2.generateRandomCodeVerifier()
         const code_challenge = await oauth2.calculatePKCECodeChallenge(code_verifier)
         const url = await generateAuthorizationRequestUrl(c, state, nonce, code_challenge)
-        const cookieOptions =
-          cookieDomain == null
-            ? { path, httpOnly: true, secure: true }
-            : { path, domain: cookieDomain, httpOnly: true, secure: true }
+        const cookieOptions = {
+          path,
+          httpOnly: true,
+          secure: env.OIDC_COOKIE_SECURE !== 'false',
+          ...(cookieDomain == null ? {} : { domain: cookieDomain }),
+        }
         setCookie(c, 'state', state, cookieOptions)
         setCookie(c, 'nonce', nonce, cookieOptions)
         setCookie(c, 'code_verifier', code_verifier, cookieOptions)
@@ -614,19 +655,24 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
         setCookie(c, 'continue', continueUrl, cookieOptions)
         return c.redirect(url)
       }
-    } catch {
-      deleteCookie(c, env.OIDC_COOKIE_NAME, { path: env.OIDC_COOKIE_PATH })
+    } catch (error) {
+      if (refreshHookErrors.get(c) === error) {
+        throw error
+      }
+      deleteSessionCookie(c, env)
       throw new HTTPException(500, { message: 'Invalid session' })
     }
     await next()
     c.res.headers.set('Cache-Control', 'private, no-cache')
-    // Workaround to set the session cookie when the response is returned by the origin server
+    // Workaround to set the session cookie when the response is returned by the origin server,
+    // unless the handler has revoked the session
     const session_jwt = c.get('oidcAuthJwt')
-    if (session_jwt !== undefined) {
+    if (session_jwt !== undefined && c.get('oidcAuth') !== null) {
       setCookie(c, env.OIDC_COOKIE_NAME, session_jwt, {
         path: env.OIDC_COOKIE_PATH,
         httpOnly: true,
-        secure: true,
+        secure: env.OIDC_COOKIE_SECURE !== 'false',
+        ...(env.OIDC_COOKIE_DOMAIN == null ? {} : { domain: env.OIDC_COOKIE_DOMAIN }),
       })
     }
   })

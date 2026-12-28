@@ -200,3 +200,66 @@ describe('With Hook', () => {
     ])
   })
 })
+
+describe('Async hook', () => {
+  const schema: JSONSchemaType<{ id: number; title: string }> = {
+    type: 'object',
+    properties: {
+      id: { type: 'number' },
+      title: { type: 'string' },
+    },
+    required: ['id', 'title'],
+    additionalProperties: false,
+  }
+  const request = (body: unknown) =>
+    new Request('http://localhost/post', {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+  it('Should reject invalid input when an async hook returns nothing', async () => {
+    const app = new Hono()
+    app.post(
+      '/post',
+      ajvValidator('json', schema, async () => {
+        await Promise.resolve() // audit only, relies on the default 400 response
+      }),
+      (c) => c.json({ data: c.req.valid('json') })
+    )
+    const res = await app.request(request({ id: '123', title: 'Hello' }))
+    expect(res.status).toBe(400)
+  })
+
+  it('Should pass validated data when an async hook returns nothing', async () => {
+    const app = new Hono()
+    app.post(
+      '/post',
+      ajvValidator('json', schema, async () => {
+        await Promise.resolve() // audit only
+      }),
+      (c) => c.json({ data: c.req.valid('json') })
+    )
+    const res = await app.request(request({ id: 123, title: 'Hello' }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { id: 123, title: 'Hello' } })
+  })
+
+  it('Should return the response from an async hook', async () => {
+    const app = new Hono()
+    app.post(
+      '/post',
+      ajvValidator('json', schema, async (result, c) => {
+        await Promise.resolve()
+        if (!result.success) {
+          return c.text('Invalid!', 400)
+        }
+        return undefined
+      }),
+      (c) => c.json({ data: c.req.valid('json') })
+    )
+    const res = await app.request(request({ id: '123', title: 'Hello' }))
+    expect(res.status).toBe(400)
+    expect(await res.text()).toBe('Invalid!')
+  })
+})

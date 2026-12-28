@@ -1,5 +1,17 @@
 # @hono/trpc-server
 
+## 0.4.4
+
+### Patch Changes
+
+- [#2428](https://github.com/honojs/middleware/pull/2428) [`a726f39`](https://github.com/honojs/middleware/commit/a726f39349e422bf2d56e237337fb40f573f1e1c) Thanks [@Asdfyash1](https://github.com/Asdfyash1)! - Fix the 404 response when the auto-detected endpoint contains percent-encoded characters, such as a space or non-ASCII characters
+
+## 0.4.3
+
+### Patch Changes
+
+- [#2393](https://github.com/honojs/middleware/pull/2393) [`b90b3be`](https://github.com/honojs/middleware/commit/b90b3bebbd22cb5a699bf0ef120793d3a4a79686) Thanks [@2ve2](https://github.com/2ve2)! - Resolve path parameters when auto-detecting the endpoint, so routes like `/:tenant/trpc/*` work
+
 ## 0.4.2
 
 ### Patch Changes

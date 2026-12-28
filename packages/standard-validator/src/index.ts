@@ -3,7 +3,7 @@ import type { Context, Env, Input, TypedResponse, ValidationTargets } from 'hono
 import type { Handler } from 'hono/types'
 import { validator } from 'hono/validator'
 import type { InferInput } from 'hono/validator'
-import { sanitizeIssues } from './sanitize-issues'
+import { sanitizeData, sanitizeIssues } from './sanitize-issues'
 
 type HasUndefined<T> = undefined extends T ? true : false
 
@@ -30,8 +30,14 @@ type Hook<
   P extends string,
   Target extends keyof ValidationTargets = keyof ValidationTargets,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> =
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void>,
 > = (
   result: (
     | { success: true; data: T }
@@ -122,8 +128,10 @@ const sValidator = <
   },
   V extends I = I,
   R extends
-    void | Response | TypedResponse<unknown> | Promise<Response | TypedResponse<unknown> | void> =
-    FailedResponse<ValidationTargets[Target]>,
+    | void
+    | Response
+    | TypedResponse<unknown>
+    | Promise<Response | TypedResponse<unknown> | void> = FailedResponse<ValidationTargets[Target]>,
 >(
   target: Target,
   schema: Schema,
@@ -154,7 +162,10 @@ const sValidator = <
     if (result.issues) {
       const processedIssues = sanitizeIssues(result.issues, schema['~standard'].vendor, target)
 
-      return c.json({ data: value, error: processedIssues, success: false }, 400)
+      return c.json(
+        { data: sanitizeData(value, target), error: processedIssues, success: false },
+        400
+      )
     }
 
     return (result as { value: StandardSchemaV1.InferOutput<Schema> }).value
@@ -181,8 +192,13 @@ export const flattenErrors = (issues: readonly StandardSchemaV1.Issue[]): Flatte
     const [issuePath] = path
     const key = typeof issuePath === 'object' ? issuePath.key : issuePath
 
-    if (typeof key !== 'undefined' && !fieldErrors[key]) {
-      fieldErrors[key] = []
+    if (typeof key !== 'undefined' && !Object.prototype.hasOwnProperty.call(fieldErrors, key)) {
+      Object.defineProperty(fieldErrors, key, {
+        value: [],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
     }
 
     const errors = typeof key !== 'undefined' ? fieldErrors[key] : formErrors

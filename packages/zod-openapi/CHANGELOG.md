@@ -1,5 +1,37 @@
 # @hono/zod-openapi
 
+## 1.7.1
+
+### Patch Changes
+
+- [#2410](https://github.com/honojs/middleware/pull/2410) [`fda9d2f`](https://github.com/honojs/middleware/commit/fda9d2f546227f5e59eb998a9ac59b9368ebf9de) Thanks [@Shahryartariq](https://github.com/Shahryartariq)! - fix: drop the regex of a path parameter, such as `/:id{[0-9]+}`, from the paths of the OpenAPI document when it is used in `route()` or `basePath()`
+
+- [#2425](https://github.com/honojs/middleware/pull/2425) [`822755e`](https://github.com/honojs/middleware/commit/822755e463cf9ee96236d26e1e73fb86eac272a2) Thanks [@BlazeGlitchz2](https://github.com/BlazeGlitchz2)! - fix(zod-openapi): infer response types when response keys use numeric enum status codes
+- Updated dependencies [[`dc9a3f4`](https://github.com/honojs/middleware/commit/dc9a3f4789b9581500097a76a71ea9172f4fccca)]:
+  - @hono/zod-validator@0.9.3
+
+## 1.7.0
+
+### Minor Changes
+
+- [#2390](https://github.com/honojs/middleware/pull/2390) [`ad0bc6f`](https://github.com/honojs/middleware/commit/ad0bc6fe4b9455b87195de981829c3fc81586620) Thanks [@victor-studios](https://github.com/victor-studios)! - fix: compare only the media type of `Content-Type`, as `hono/validator` does since Hono 4.13.18. The minimum version of Hono is now 4.13.18.
+
+## 1.6.5
+
+### Patch Changes
+
+- [#2297](https://github.com/honojs/middleware/pull/2297) [`7804f35`](https://github.com/honojs/middleware/commit/7804f3515d3b61c261984cad760fe1d89257d927) Thanks [@atokim4](https://github.com/atokim4)! - Accept `HonoBase` sub-apps in `OpenAPIHono#route`, so apps built with chained `.get()`/`.post()` pass type-aware lint rules
+
+- [#2324](https://github.com/honojs/middleware/pull/2324) [`56f4dc8`](https://github.com/honojs/middleware/commit/56f4dc82c44b82338496f1fed05f04da6e2b7eea) Thanks [@onlineopti](https://github.com/onlineopti)! - Pass only `ZodType` to `extendZodWithOpenApi` so bundlers can tree-shake unused Zod namespace exports such as locales.
+- Updated dependencies [[`90436d1`](https://github.com/honojs/middleware/commit/90436d1fdef0e3f3ff59b9613d021f7beec9a3e8)]:
+  - @hono/zod-validator@0.9.2
+
+## 1.6.4
+
+### Patch Changes
+
+- [#2276](https://github.com/honojs/middleware/pull/2276) [`32f50fa`](https://github.com/honojs/middleware/commit/32f50fa99d4dc42eaa8a5ef2fd87e6f1995f0cce) Thanks [@shivamlaur022](https://github.com/shivamlaur022)! - Allow an async validation hook to return nothing on success. The `hook` of `app.openapi()` and `defineOpenAPIRoute()` and the `RouteHook` type now accept a `Promise` that resolves to a response or `undefined`
+
 ## 1.6.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@hono/inertia",
-  "version": "0.8.0",
+  "version": "0.8.2",
   "description": "Inertia.js adapter middleware for Hono",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -10,11 +10,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm -w run build:pkg",
-    "lint": "eslint",
+    "build": "vp pack",
+    "lint": "vp lint",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest",
-    "version:jsr": "pnpm -w run version:set $npm_package_version"
+    "test": "vp test",
+    "version:jsr": "pnpm -w run version:set"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -55,10 +55,10 @@
   },
   "devDependencies": {
     "hono": "^4.11.5",
-    "tsdown": "^0.22.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.1.1",
-    "vitest": "^4.1.7"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=18.0.0"

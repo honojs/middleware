@@ -56,11 +56,17 @@ export const graphqlServer = <E extends Env = any, P extends string = any, I ext
 
     let params: GraphQLParams
     try {
-      params = await getGraphQLParams(c.req.raw)
+      // Read the body through c.req, which caches it, as an earlier middleware may have already read it
+      const request = new Proxy(c.req.raw, {
+        get: (target, prop): unknown =>
+          prop === 'json' || prop === 'text' ? () => c.req[prop]() : Reflect.get(target, prop),
+      })
+      params = await getGraphQLParams(request)
     } catch (e) {
       if (e instanceof Error) {
         console.error(`${e.stack || e.message}`)
-        return c.json(errorMessages([e.message], [e]), 400)
+        // A plain Error has no enumerable properties and would be sent as `{}`
+        return c.json(errorMessages([e.message]), 400)
       }
       throw e
     }
@@ -171,8 +177,11 @@ export interface GraphQLParams {
 }
 
 export const getGraphQLParams = async (request: Request): Promise<GraphQLParams> => {
-  const urlData = new URLSearchParams(request.url.split('?')[1])
-  const bodyData = await parseBody(request)
+  const urlData = new URL(request.url).searchParams
+  // A GET request has no body: its parameters are all in the query string.
+  // Some clients still send a Content-Type on GET (Apollo Client sends
+  // `application/json` by default), so the body is only read for POST.
+  const bodyData = request.method === 'GET' ? {} : await parseBody(request)
 
   // GraphQL Query string.
   let query = urlData.get('query') ?? (bodyData.query as string | null)
@@ -233,6 +242,14 @@ export const errorMessages = (
     }),
   }
 }
+
+// JSON.stringify() handles quotes and backslashes; also escape what could close the script element or break the literal
+const toScriptLiteral = (value: string): string =>
+  JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
 
 export const respondWithGraphiQL = (c: Context): Response => {
   // https://github.com/graphql/graphiql/blob/fd3f9e6a91be728a69a136ad8680f6e3c7241198/examples/graphiql-cdn/index.html
@@ -300,7 +317,7 @@ export const respondWithGraphiQL = (c: Context): Response => {
       import 'graphiql/setup-workers/esm.sh';
 
       const fetcher = createGraphiQLFetcher({
-        url: '${c.req.path}',
+        url: ${toScriptLiteral(c.req.path)},
       });
       const plugins = [HISTORY_PLUGIN, explorerPlugin()];
 

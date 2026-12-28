@@ -6,7 +6,7 @@ import { validator } from 'hono/validator'
 type Hook<T, E extends Env, P extends string> = (
   result: { success: true; data: T } | { success: false; errors: ErrorObject[] },
   c: Context<E, P>
-) => Response | Promise<Response> | void
+) => Response | Promise<Response> | void | Promise<Response | void>
 
 /**
  * Hono middleware that validates incoming data via an Ajv JSON schema.
@@ -83,12 +83,12 @@ export function ajvValidator<
   const ajv = new Ajv()
   const validate = ajv.compile(schema)
   // @ts-expect-error not typed well
-  return validator(target, (data, c) => {
+  return validator(target, async (data, c) => {
     const valid = validate(data)
     if (valid) {
       if (hook) {
-        const hookResult = hook({ success: true, data: data as T }, c)
-        if (hookResult) {
+        const hookResult = await hook({ success: true, data: data as T }, c)
+        if (hookResult instanceof Response) {
           return hookResult
         }
       }
@@ -97,8 +97,8 @@ export function ajvValidator<
 
     const errors = validate.errors || []
     if (hook) {
-      const hookResult = hook({ success: false, errors }, c)
-      if (hookResult) {
+      const hookResult = await hook({ success: false, errors }, c)
+      if (hookResult instanceof Response) {
         return hookResult
       }
     }
