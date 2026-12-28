@@ -54,7 +54,7 @@ export type DistSwaggerUIOptions = {
    * @example () => { console.log('Swagger UI Loaded'); }
    */
   onComplete?: string
-  syntaxHighlight?: boolean | { activated: boolean; theme: string[] }
+  syntaxHighlight?: boolean | { activated: boolean; theme: string | string[] }
   tryItOutEnabled?: boolean
   requestSnippetsEnabled?: boolean
   requestSnippets?: object
