@@ -2014,6 +2014,93 @@ describe('StreamableHTTPServerTransport with resumability', () => {
   })
 })
 
+describe('StreamableHTTPServerTransport with an unknown Last-Event-ID', () => {
+  let server: Hono
+  let transport: StreamableHTTPTransport
+  let sessionId: string
+  let eventStore: MemoryEventStore
+
+  const openStream = (lastEventId?: string) =>
+    server.request('/', {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        'mcp-session-id': sessionId,
+        'mcp-protocol-version': '2025-03-26',
+        ...(lastEventId !== undefined && { 'last-event-id': lastEventId }),
+      },
+    })
+
+  const notify = (data: string) =>
+    transport.send({
+      jsonrpc: '2.0',
+      method: 'notifications/message',
+      params: { level: 'info', data },
+    })
+
+  beforeEach(async () => {
+    eventStore = new MemoryEventStore({ eventsPerStreamBufferSize: 2 })
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      eventStore,
+    })
+    server = result.server
+    transport = result.transport
+
+    const initResponse = await sendPostRequest(server, TEST_MESSAGES.initialize)
+    sessionId = initResponse.headers.get('mcp-session-id') as string
+  })
+
+  afterEach(async () => {
+    await stopTestServer({ transport })
+  })
+
+  it('should reject an unknown event id and still accept a new stream', async () => {
+    const rejected = await openStream('unknown-id')
+
+    expect(rejected.status).toBe(400)
+    expectErrorResponse(await rejected.json(), -32000, /Invalid event ID/)
+
+    const response = await openStream()
+    expect(response.status).toBe(200)
+    await notify('after the rejection')
+    expect(await readSSEEvent(response)).toContain('after the rejection')
+  })
+
+  it('should respond with 500 when the event id lookup fails', async () => {
+    const onerror = vitest.fn()
+    transport.onerror = onerror
+    const error = new Error('lookup failed')
+    vitest.spyOn(eventStore, 'getStreamIdForEventId').mockRejectedValueOnce(error)
+
+    const response = await openStream('some-id')
+
+    expect(response.status).toBe(500)
+    const body = await response.json()
+    expectErrorResponse(body, -32000, /Error replaying events/)
+    expect(JSON.stringify(body)).not.toContain('lookup failed')
+    expect(onerror).toHaveBeenCalledWith(error)
+  })
+
+  it('should reject an evicted event id and resume from a stored one', async () => {
+    const first = await openStream()
+    const reader = first.body!.getReader()
+    const ids: string[] = []
+    for (const data of ['one', 'two', 'three']) {
+      await notify(data)
+      const { value } = await reader.read()
+      ids.push(new TextDecoder().decode(value).match(/id: ([^\n]+)/)![1])
+    }
+    await reader.cancel()
+
+    expect((await openStream(ids[0])).status).toBe(400)
+
+    const resumed = await openStream(ids[1])
+    expect(resumed.status).toBe(200)
+    expect(await readSSEEvent(resumed)).toContain('three')
+  })
+})
+
 // Test stateless mode
 describe('StreamableHTTPServerTransport in stateless mode', () => {
   let server: Hono
