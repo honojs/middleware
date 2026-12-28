@@ -237,6 +237,11 @@ export const getAuthorizationServer = async (c: Context): Promise<oauth2.Authori
       let entry = discoveryCache.get(issuer.href)
       if (entry === undefined || entry.expires <= now) {
         const promise = discover(issuer)
+        for (const [key, { expires }] of discoveryCache) {
+          if (expires <= now) {
+            discoveryCache.delete(key)
+          }
+        }
         entry = { promise, expires: now + ttl * 1000 }
         discoveryCache.set(issuer.href, entry)
         // A failed fetch is not cached, so the next request tries again.

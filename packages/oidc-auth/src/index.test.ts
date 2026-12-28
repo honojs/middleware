@@ -1025,6 +1025,22 @@ describe('Discovery document cache', () => {
     expect(discoveryCallsFor(issuerA)).toBe(1)
     expect(discoveryCallsFor(issuerB)).toBe(1)
   })
+  test('Should drop expired entries when a new issuer is cached', async () => {
+    const deleteEntry = vi.spyOn(Map.prototype, 'delete')
+    const issuerA = nextIssuer()
+    const issuerB = nextIssuer()
+    const now = Date.now()
+    const dateNow = vi.spyOn(Date, 'now').mockReturnValue(now)
+    await appFor({ OIDC_ISSUER: issuerA, OIDC_DISCOVERY_CACHE_TTL: '60' }).request(
+      'http://localhost/'
+    )
+    await appFor({ OIDC_ISSUER: issuerB }).request('http://localhost/')
+    expect(deleteEntry).not.toHaveBeenCalledWith(issuerA)
+    dateNow.mockReturnValue(now + 61 * 1000)
+    await appFor({ OIDC_ISSUER: nextIssuer() }).request('http://localhost/')
+    expect(deleteEntry).toHaveBeenCalledWith(issuerA)
+    expect(deleteEntry).not.toHaveBeenCalledWith(issuerB)
+  })
   test('Should not cache a failed discovery request', async () => {
     const OIDC_ISSUER = nextIssuer()
     const app = appFor({ OIDC_ISSUER })
