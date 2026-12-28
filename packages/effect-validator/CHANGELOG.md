@@ -1,5 +1,11 @@
 # @hono/effect-validator
 
+## 1.2.1
+
+### Patch Changes
+
+- [#2444](https://github.com/honojs/middleware/pull/2444) [`ce8936b`](https://github.com/honojs/middleware/commit/ce8936b4f53d106207395332ac5d058313c474b4) Thanks [@nzanco](https://github.com/nzanco)! - fix(effect-validator): decode asynchronously so that schemas with an async step no longer reject every request
+
 ## 1.2.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @hono/mcp
 
+## 0.4.4
+
+### Patch Changes
+
+- [#2440](https://github.com/honojs/middleware/pull/2440) [`d39620c`](https://github.com/honojs/middleware/commit/d39620ca09e40e0cffaad2ff732b7cc9910a5bcb) Thanks [@AakashMutum](https://github.com/AakashMutum)! - Reject an unknown `Last-Event-ID` with a 400 instead of opening a stream that never receives messages. This applies to `MemoryEventStore` and to any event store that implements `getStreamIdForEventId`. Subclasses of `MemoryEventStore` that generate their own event IDs should override `getStreamIdForEventId` as well
+
+- [#2442](https://github.com/honojs/middleware/pull/2442) [`f62cb3e`](https://github.com/honojs/middleware/commit/f62cb3e5ecffef36d343f2d01c929e1133364c46) Thanks [@Gourav224](https://github.com/Gourav224)! - Evict the least recently used stream from `MemoryEventStore` instead of the first created one, so that the events of a long-lived stream can still be replayed after many requests
+
+- [#2443](https://github.com/honojs/middleware/pull/2443) [`5036764`](https://github.com/honojs/middleware/commit/5036764be226ed6b72ddc40b23371ed2f169bb2a) Thanks [@Gourav224](https://github.com/Gourav224)! - Send the messages that arrive while a client is resuming an SSE stream, instead of dropping them until the next reconnect
+
 ## 0.4.3
 
 ### Patch Changes
