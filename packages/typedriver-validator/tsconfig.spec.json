@@ -1,8 +1,0 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "../../dist/packages/typedriver-validator",
-    "types": ["vitest/globals"]
-  },
-  "references": [{ "path": "../../tsconfig.repo-config-files.json" }]
-}
