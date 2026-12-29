@@ -241,7 +241,7 @@ describe('MCP Auth Router', () => {
       expect(body.response_types_supported).toEqual(['code'])
       expect(body.grant_types_supported).toEqual(['authorization_code', 'refresh_token'])
       expect(body.code_challenge_methods_supported).toEqual(['S256'])
-      expect(body.token_endpoint_auth_methods_supported).toEqual(['client_secret_post'])
+      expect(body.token_endpoint_auth_methods_supported).toEqual(['client_secret_post', 'none'])
       expect(body.revocation_endpoint_auth_methods_supported).toEqual(['client_secret_post'])
 
       // Verify optional fields
