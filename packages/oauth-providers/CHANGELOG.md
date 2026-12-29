@@ -1,5 +1,11 @@
 # @hono/oauth-providers
 
+## 0.9.4
+
+### Patch Changes
+
+- [#2455](https://github.com/honojs/middleware/pull/2455) [`ed92681`](https://github.com/honojs/middleware/commit/ed926816222e7d6fbbb56a08a4b53876d2e867a6) Thanks [@jomylak](https://github.com/jomylak)! - Leave the query string out of the `redirect_uri` that `githubAuth` sends for a GitHub App, which GitHub does not accept
+
 ## 0.9.3
 
 ### Patch Changes

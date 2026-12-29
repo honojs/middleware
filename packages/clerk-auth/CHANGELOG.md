@@ -1,5 +1,11 @@
 # @hono/clerk-auth
 
+## 3.1.3
+
+### Patch Changes
+
+- [#2452](https://github.com/honojs/middleware/pull/2452) [`f27aae3`](https://github.com/honojs/middleware/commit/f27aae3deaf6654e71601efb7be23adc956cbb59) Thanks [@Saurabh-1785](https://github.com/Saurabh-1785)! - Read `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_API_URL` and `CLERK_API_VERSION` from the environment when `clerkMiddleware()` is given options that do not set them
+
 ## 3.1.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hono/auth-js
 
+## 1.1.6
+
+### Patch Changes
+
+- [#2450](https://github.com/honojs/middleware/pull/2450) [`425cd1b`](https://github.com/honojs/middleware/commit/425cd1b32efe4bdf5d0819d56294000457bbecee) Thanks [@nzanco](https://github.com/nzanco)! - Use `/api/auth` as the base path in `authHandler()` when a request below `/api/auth/` arrives and the base path is `/auth` (the default of Auth.js) or `/` (from an `AUTH_URL` without a path). These requests always failed with 400 `UnknownAction`. Other base paths do not change.
+
 ## 1.1.5
 
 ### Patch Changes
