@@ -702,3 +702,88 @@ describe('Session callback', () => {
     expect(authUser.session).toMatchObject({ user: { id: authUser.token.sub }, role: 'admin' })
   })
 })
+
+describe('Default base path', () => {
+  const credentials = Credentials({
+    credentials: {
+      password: {},
+    },
+    authorize: () => ({ email: 'hono@hono.hono', name: 'Hono' }),
+  })
+
+  function getAuthConfig(): AuthConfig {
+    return {
+      secret: 'secret',
+      providers: [credentials],
+      skipCSRFCheck,
+      session: {
+        strategy: 'jwt',
+      },
+    }
+  }
+
+  it.each([undefined, 'http://localhost', 'http://localhost/'])(
+    'Should use /api/auth when AUTH_URL is %s',
+    async (authUrl) => {
+      globalThis.process.env = { AUTH_SECRET: 'secret', AUTH_URL: authUrl }
+
+      const app = new Hono()
+      app.use('*', initAuthConfig(getAuthConfig))
+      app.use('/api/auth/*', authHandler())
+      app.use('/api/*', verifyAuth())
+      app.get('/api/protected', (c) => c.text('protected'))
+
+      const signInRes = await app.request('http://localhost/api/auth/callback/credentials', {
+        method: 'POST',
+        body: new URLSearchParams({ password: 'password' }),
+      })
+      expect(signInRes.status).toBe(302)
+      const cookie = signInRes.headers
+        .getSetCookie()
+        .find((c) => c.startsWith('authjs.session-token='))
+        ?.split(';')[0]
+
+      const res = await app.request('http://localhost/api/protected', {
+        headers: { cookie: cookie ?? '' },
+      })
+      expect(res.status).toBe(200)
+
+      const providersRes = await app.request('http://localhost/api/auth/providers')
+      expect(providersRes.status).toBe(200)
+      expect(await providersRes.json()).toMatchObject({
+        credentials: { callbackUrl: 'http://localhost/api/auth/callback/credentials' },
+      })
+    }
+  )
+
+  it('Should keep /auth working when AUTH_URL is not set', async () => {
+    globalThis.process.env = { AUTH_SECRET: 'secret' }
+
+    const app = new Hono()
+    app.use('*', initAuthConfig(getAuthConfig))
+    app.use('/auth/*', authHandler())
+
+    const res = await app.request('http://localhost/auth/providers')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      credentials: { callbackUrl: 'http://localhost/auth/callback/credentials' },
+    })
+  })
+
+  it('Should keep an explicit basePath below /api/auth/', async () => {
+    globalThis.process.env = { AUTH_SECRET: 'secret' }
+
+    const app = new Hono()
+    app.use(
+      '*',
+      initAuthConfig(() => ({ ...getAuthConfig(), basePath: '/api/auth/v2' }))
+    )
+    app.use('/api/auth/v2/*', authHandler())
+
+    const res = await app.request('http://localhost/api/auth/v2/providers')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      credentials: { callbackUrl: 'http://localhost/api/auth/v2/callback/credentials' },
+    })
+  })
+})

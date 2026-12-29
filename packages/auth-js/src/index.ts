@@ -146,6 +146,12 @@ export function authHandler(): MiddlewareHandler {
       throw new HTTPException(500, { message: 'Missing AUTH_SECRET' })
     }
 
+    // `/auth` is the default of Auth.js, and `/` comes from an AUTH_URL without a path.
+    // Neither can match a request below `/api/auth/`, the default path of this middleware.
+    const useDefaultBasePath =
+      (config.basePath === '/' || config.basePath === '/auth') &&
+      c.req.path.startsWith('/api/auth/')
+
     const body = c.req.raw.body ? await c.req.blob() : undefined
     const res = await Auth(
       reqWithEnvUrl(
@@ -165,7 +171,7 @@ export function authHandler(): MiddlewareHandler {
         }),
         ctxEnv.AUTH_URL
       ),
-      config
+      useDefaultBasePath ? { ...config, basePath: '/api/auth' } : config
     )
     return c.newResponse(res.body, res)
   }
