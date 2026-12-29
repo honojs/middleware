@@ -786,13 +786,27 @@ describe('OAuth Middleware', () => {
         )
       })
 
-      it('Should URL-encode the request URL used as redirect_uri', async () => {
+      it('Should leave the query string of the request URL out of redirect_uri', async () => {
         const res = await app.request('http://localhost/github/app?next=/a&b=1')
         expect(res?.status).toBe(302)
         const redirectUrl = new URL(res.headers.get('location') ?? '')
         expect(redirectUrl.searchParams.get('b')).toBeNull()
+        expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost/github/app')
+      })
+
+      it('Should URL-encode a custom redirect_uri', async () => {
+        const customApp = new Hono().use(
+          githubAuth({
+            client_id: '1',
+            client_secret: '1',
+            redirect_uri: 'http://localhost/callback?next=/a&b=1',
+          })
+        )
+        const res = await customApp.request('/')
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.get('b')).toBeNull()
         expect(redirectUrl.searchParams.get('redirect_uri')).toBe(
-          'http://localhost/github/app?next=/a&b=1'
+          'http://localhost/callback?next=/a&b=1'
         )
       })
 
