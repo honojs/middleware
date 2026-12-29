@@ -4,6 +4,7 @@ import type {
 } from '@modelcontextprotocol/sdk/shared/auth.js'
 import type { Env, Schema } from 'hono'
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 import { checkIssuerUrl } from './utils'
 
 export type WellKnownRouterOptions = {
@@ -41,6 +42,9 @@ export function wellKnownRouter<E extends Env, S extends Schema, P extends strin
 
   const router = new Hono<E, S, P>().basePath('/.well-known')
 
+  // Browser-based clients read these documents from another origin
+  router.use(cors())
+
   const protectedResourceMetadata: OAuthProtectedResourceMetadata = {
     resource: options.resourceServerUrl.href,
 
@@ -56,6 +60,11 @@ export function wellKnownRouter<E extends Env, S extends Schema, P extends strin
   router.get(`/oauth-protected-resource${rsPath === '/' ? '' : rsPath}`, (c) =>
     c.json(protectedResourceMetadata)
   )
+
+  // `bearerAuth` points clients at the root URL, so serve the metadata there as well
+  if (rsPath !== '/') {
+    router.get('/oauth-protected-resource', (c) => c.json(protectedResourceMetadata))
+  }
 
   // Always add this for backwards compatibility
   router.get('/oauth-authorization-server', (c) => c.json(options.oauthMetadata))
