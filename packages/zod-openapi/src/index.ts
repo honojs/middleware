@@ -955,7 +955,7 @@ async function hasRequestBody(c: Context): Promise<boolean> {
   }
 }
 
-function getBodyTarget(mediaType: string) {
+function getBodyTarget(mediaType: string): 'json' | 'form' | undefined {
   if (isJSONContentType(mediaType)) {
     return 'json'
   }
