@@ -41,12 +41,13 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
   )
   return async (c, next) => {
     const clerkEnv = env<ClerkEnv>(c)
-    const { secretKey, publishableKey, apiUrl, apiVersion, ...rest } = options || {
-      secretKey: clerkEnv.CLERK_SECRET_KEY || '',
-      publishableKey: clerkEnv.CLERK_PUBLISHABLE_KEY || '',
-      apiUrl: clerkEnv.CLERK_API_URL,
-      apiVersion: clerkEnv.CLERK_API_VERSION,
-    }
+    const {
+      secretKey = clerkEnv.CLERK_SECRET_KEY || '',
+      publishableKey = clerkEnv.CLERK_PUBLISHABLE_KEY || '',
+      apiUrl = clerkEnv.CLERK_API_URL,
+      apiVersion = clerkEnv.CLERK_API_VERSION,
+      ...rest
+    } = options || {}
     if (!secretKey) {
       throw new Error('Missing Clerk Secret key')
     }
