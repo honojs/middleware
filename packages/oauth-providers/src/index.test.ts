@@ -794,6 +794,22 @@ describe('OAuth Middleware', () => {
         expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost/github/app')
       })
 
+      it('Should URL-encode a custom redirect_uri', async () => {
+        const customApp = new Hono().use(
+          githubAuth({
+            client_id: '1',
+            client_secret: '1',
+            redirect_uri: 'http://localhost/callback?next=/a&b=1',
+          })
+        )
+        const res = await customApp.request('/')
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.get('b')).toBeNull()
+        expect(redirectUrl.searchParams.get('redirect_uri')).toBe(
+          'http://localhost/callback?next=/a&b=1'
+        )
+      })
+
       it('Should throw error for invalide code', async () => {
         const res = await app.request('/github/app?code=9348ffdsd-sdsdbad-code&state=valid-state', {
           headers: { cookie: 'state=valid-state' },
