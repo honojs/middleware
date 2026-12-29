@@ -1,5 +1,15 @@
 # @hono/zod-openapi
 
+## 1.7.3
+
+### Patch Changes
+
+- [#2459](https://github.com/honojs/middleware/pull/2459) [`b19ed37`](https://github.com/honojs/middleware/commit/b19ed37f30d894442f152c452191a63a15975180) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - fix(zod-openapi): validate a body only with the schema of its own media type when a route declares several JSON or form types
+
+- [#2414](https://github.com/honojs/middleware/pull/2414) [`92a6233`](https://github.com/honojs/middleware/commit/92a623338c6797d85fb95ce75550ba82605f7c8a) Thanks [@Harshil-Mittal](https://github.com/Harshil-Mittal)! - fix: validate JSON bodies whose media type contains a digit or an underscore, such as `application/vnd.example.v2+json`
+
+- [#2417](https://github.com/honojs/middleware/pull/2417) [`0dfc6ea`](https://github.com/honojs/middleware/commit/0dfc6ea0a67f49714bb21cf4c05cf1f1580aad6c) Thanks [@rajultandi](https://github.com/rajultandi)! - Validate a required body only with the schema of its content type when a route declares several content types
+
 ## 1.7.2
 
 ### Patch Changes

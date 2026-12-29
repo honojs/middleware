@@ -1,5 +1,11 @@
 # @hono/mcp
 
+## 0.4.5
+
+### Patch Changes
+
+- [#2373](https://github.com/honojs/middleware/pull/2373) [`46d88e5`](https://github.com/honojs/middleware/commit/46d88e58ab567ef7e6efb12b3fb2a501d9206957) Thanks [@davidbolton1](https://github.com/davidbolton1)! - Serve the protected resource metadata at the URL that `bearerAuth` advertises and allow cross-origin requests to the `simpleMcpAuthRouter` metadata
+
 ## 0.4.4
 
 ### Patch Changes
