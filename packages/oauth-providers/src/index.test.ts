@@ -1384,7 +1384,7 @@ describe('OAuth Middleware', () => {
 
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
-        expect(text).toBe(msentraCodeError.error)
+        expect(text).toBe(msentraCodeError.error_description)
       })
 
       it('Should work with received code', async () => {
@@ -1422,7 +1422,7 @@ describe('OAuth Middleware', () => {
 
         expect(res).not.toBeNull()
         expect(res.status).toBe(400)
-        expect(await res.text()).toBe(msentraCodeError.error)
+        expect(await res.text()).toBe(msentraCodeError.error_description)
       })
     })
   })

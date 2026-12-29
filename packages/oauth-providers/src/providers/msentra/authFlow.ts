@@ -90,7 +90,7 @@ export class AuthFlow {
     ).then((res) => res.json())) as MSEntraTokenResponse | MSEntraErrorResponse
 
     if ('error' in response) {
-      throw new HTTPException(400, { message: response.error })
+      throw new HTTPException(400, { message: response.error_description })
     }
 
     if ('access_token' in response) {
