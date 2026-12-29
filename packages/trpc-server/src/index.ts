@@ -47,11 +47,11 @@ export const trpcServer = ({
 
     const res = await fetchRequestHandler({
       ...rest,
-      createContext: async (opts) => ({
-        ...(createContext ? await createContext(opts, c) : {}),
+      createContext: async (opts) => {
+        const ctx = await createContext?.(opts, c)
         // propagate env by default
-        env: c.env,
-      }),
+        return { ...ctx, env: ctx?.['env'] ?? c.env }
+      },
       endpoint: resolvedEndpoint!,
       req: canWithBody
         ? c.req.raw
