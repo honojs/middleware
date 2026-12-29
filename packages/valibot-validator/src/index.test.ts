@@ -257,6 +257,110 @@ describe('Sensitive Data Removal', () => {
   })
 })
 
+describe('Case-Insensitive Headers', () => {
+  it('Should match header names spelled in any case in the schema', async () => {
+    const app = new Hono()
+    const schema = v.object({
+      'Content-Type': v.string(),
+      'X-Api-Key': v.string(),
+      onlylowercase: v.string(),
+      ONLYUPPERCASE: v.string(),
+    })
+    app.get('/', vValidator('header', schema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', {
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': 'secret-key',
+        onlylowercase: 'a',
+        onlyuppercase: 'b',
+      },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      'Content-Type': 'application/json',
+      'X-Api-Key': 'secret-key',
+      onlylowercase: 'a',
+      ONLYUPPERCASE: 'b',
+    })
+  })
+
+  it('Should keep a lowercase name when the schema also spells it in another case', async () => {
+    const app = new Hono()
+    const schema = v.object({
+      'x-api-key': v.string(),
+      'X-Api-Key': v.optional(v.string()),
+    })
+    app.get('/', vValidator('header', schema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'X-Api-Key': 'secret-key' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'x-api-key': 'secret-key' })
+  })
+
+  it.each([
+    ['optional', v.optional(v.object({ 'X-Api-Key': v.string() }))],
+    [
+      'union',
+      v.union([v.object({ 'X-Api-Key': v.string() }), v.object({ Authorization: v.string() })]),
+    ],
+    [
+      'intersect',
+      v.intersect([
+        v.object({ 'X-Api-Key': v.string() }),
+        v.looseObject({ Accept: v.optional(v.string()) }),
+      ]),
+    ],
+    [
+      'pipe',
+      v.pipe(
+        v.object({ 'X-Api-Key': v.string() }),
+        v.check((headers) => headers['X-Api-Key'].length > 0)
+      ),
+    ],
+    ['objectAsync', v.objectAsync({ 'X-Api-Key': v.string() })],
+  ])('Should match header names case-insensitively in a %s schema', async (_, schema) => {
+    const app = new Hono()
+    app.get('/', vValidator('header', schema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'X-Api-Key': 'secret-key' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ 'X-Api-Key': 'secret-key' })
+  })
+
+  it('Should still return 400 when a header is missing', async () => {
+    const app = new Hono()
+    const schema = v.object({ 'X-Api-Key': v.string() })
+    app.get('/', vValidator('header', schema), (c) => c.text('ok'))
+
+    const res = await app.request('/')
+    expect(res.status).toBe(400)
+  })
+
+  it("doesn't return cookies when the schema spells Cookie with a capital letter", async () => {
+    const app = new Hono()
+    const schema = v.looseObject({ Cookie: v.string(), 'X-Api-Key': v.string() })
+    app.get('/', vValidator('header', schema), (c) => c.text('ok'))
+
+    const res = await app.request('/', { headers: { Cookie: 'SECRET=123' } })
+    expect(res.status).toBe(400)
+    expect(await res.text()).not.toContain('SECRET=123')
+  })
+
+  it('Should not rename headers for other targets', async () => {
+    const app = new Hono()
+    const schema = v.object({ 'X-Api-Key': v.string() })
+    app.post('/', vValidator('json', schema), (c) => c.json(c.req.valid('json')))
+
+    const res = await app.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 'x-api-key': 'secret-key' }),
+    })
+    expect(res.status).toBe(400)
+  })
+})
+
 describe('With Hook', () => {
   const app = new Hono()
 
