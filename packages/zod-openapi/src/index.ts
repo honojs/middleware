@@ -582,15 +582,22 @@ export class OpenAPIHono<
 
     if (bodyContent) {
       const declaredMediaTypes = Object.keys(bodyContent)
-      const hasBodyValidator = declaredMediaTypes.some((mediaType) => {
-        const schema = (bodyContent[mediaType] as ZodMediaTypeObject | undefined)?.schema
-        return isZod(schema) && (isJSONContentType(mediaType) || isFormContentType(mediaType))
-      })
-      if (hasBodyValidator) {
+      const bodyTargets = new Set(
+        declaredMediaTypes.flatMap((mediaType) => {
+          const schema = (bodyContent[mediaType] as ZodMediaTypeObject | undefined)?.schema
+          const target = getBodyTarget(mediaType)
+          return target && isZod(schema) ? [target] : []
+        })
+      )
+      if (bodyTargets.size > 0) {
         const mediaTypeGate: MiddlewareHandler = async (c, next) => {
+          // The validators below replace these when they run
+          for (const target of bodyTargets) {
+            c.req.addValidatedData(target, {})
+          }
           const contentType = c.req.header('content-type')
           if (contentType) {
-            if (!declaredMediaTypes.some((mediaType) => matchesMediaType(contentType, mediaType))) {
+            if (selectMediaTypes(contentType, declaredMediaTypes).length === 0) {
               throw new HTTPException(415, { message: 'Unsupported Media Type' })
             }
           } else if (await hasRequestBody(c)) {
@@ -608,38 +615,25 @@ export class OpenAPIHono<
         if (!isZod(schema)) {
           continue
         }
-        if (isJSONContentType(mediaType)) {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore we can ignore the type error since Zod Validator's types are not used
-          const validator = zValidator('json', schema, effectiveHook as any) as MiddlewareHandler
-          const mw: MiddlewareHandler = async (c, next) => {
-            const contentType = c.req.header('content-type')
-            if (
-              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
-            ) {
-              return await validator(c, next)
-            }
-            c.req.addValidatedData('json', {})
-            await next()
-          }
-          validators.push(mw)
+        const target = getBodyTarget(mediaType)
+        if (!target) {
+          continue
         }
-        if (isFormContentType(mediaType)) {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore we can ignore the type error since Zod Validator's types are not used
-          const validator = zValidator('form', schema, effectiveHook as any) as MiddlewareHandler
-          const mw: MiddlewareHandler = async (c, next) => {
-            const contentType = c.req.header('content-type')
-            if (
-              contentType ? matchesMediaType(contentType, mediaType) : route.request?.body?.required
-            ) {
-              return await validator(c, next)
-            }
-            c.req.addValidatedData('form', {})
-            await next()
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore we can ignore the type error since Zod Validator's types are not used
+        const validator = zValidator(target, schema, effectiveHook as any) as MiddlewareHandler
+        const mw: MiddlewareHandler = async (c, next) => {
+          const contentType = c.req.header('content-type')
+          if (
+            contentType
+              ? selectMediaTypes(contentType, declaredMediaTypes).includes(mediaType)
+              : route.request?.body?.required
+          ) {
+            return await validator(c, next)
           }
-          validators.push(mw)
+          await next()
         }
+        validators.push(mw)
       }
     }
 
@@ -905,6 +899,16 @@ function isJSONContentType(contentType: string) {
 // Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
 const jsonMediaTypeRegex = /^application\/([\w.-]+\+)?json$/
 
+// A declared type that is exactly the one of the request wins over the ones that only match loosely,
+// such as `application/vnd.api.v1+json` for `application/vnd.api.v2+json`.
+function selectMediaTypes(contentType: string, declared: string[]) {
+  const essence = contentType.split(';')[0].trim().toLowerCase()
+  const exact = declared.filter((mediaType) => mediaType.toLowerCase() === essence)
+  return exact.length > 0
+    ? exact
+    : declared.filter((mediaType) => matchesMediaType(contentType, mediaType))
+}
+
 function matchesMediaType(contentType: string, mediaType: string) {
   if (mediaType === '*/*') {
     return true
@@ -949,6 +953,13 @@ async function hasRequestBody(c: Context): Promise<boolean> {
   } finally {
     reader.cancel().catch(() => {})
   }
+}
+
+function getBodyTarget(mediaType: string) {
+  if (isJSONContentType(mediaType)) {
+    return 'json'
+  }
+  return isFormContentType(mediaType) ? 'form' : undefined
 }
 
 function isFormContentType(contentType: string) {

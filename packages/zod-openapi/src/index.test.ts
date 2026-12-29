@@ -863,6 +863,63 @@ describe('JSON and Form', () => {
     functionInJSON.mockReset()
   })
 
+  describe.each([true, false])('several types of the same kind, required: %s', (required) => {
+    const app = new OpenAPIHono()
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/posts',
+        request: {
+          body: {
+            content: {
+              'application/vnd.api.v1+json': { schema: z.object({ title: z.string() }) },
+              'application/vnd.api.v2+json': { schema: z.object({ name: z.string() }) },
+              'multipart/form-data': { schema: z.object({ file: z.string() }) },
+              'application/x-www-form-urlencoded': { schema: z.object({ url: z.string() }) },
+            },
+            required,
+          },
+        },
+        responses: {
+          200: {
+            description: 'Post a post',
+          },
+        },
+      }),
+      (c) => c.json({ json: c.req.valid('json'), form: c.req.valid('form') })
+    )
+    const post = (type: string, body: string) =>
+      app.request('/posts', { method: 'POST', body, headers: { 'content-type': type } })
+
+    it.each([
+      ['application/vnd.api.v1+json', '{"title":"foo"}', { json: { title: 'foo' }, form: {} }],
+      ['application/vnd.api.v2+json', '{"name":"foo"}', { json: { name: 'foo' }, form: {} }],
+      [
+        'Application/vnd.api.V2+json; charset=utf-8',
+        '{"name":"foo"}',
+        { json: { name: 'foo' }, form: {} },
+      ],
+      ['application/x-www-form-urlencoded', 'url=foo', { json: {}, form: { url: 'foo' } }],
+    ])('Should validate %s with its own schema only', async (type, body, expected) => {
+      const res = await post(type, body)
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual(expected)
+    })
+
+    it.each([
+      ['application/vnd.api.v1+json', '{"name":"foo"}'],
+      ['application/vnd.api.v2+json', '{"title":"foo"}'],
+      ['application/x-www-form-urlencoded', 'file=foo'],
+    ])('Should return 400 for %s with the body of another type', async (type, body) => {
+      expect((await post(type, body)).status).toBe(400)
+    })
+
+    it('Should validate a JSON type that is not declared itself with every JSON schema', async () => {
+      expect((await post('application/json', '{"title":"foo"}')).status).toBe(400)
+      expect((await post('application/json', '{"title":"foo","name":"foo"}')).status).toBe(200)
+    })
+  })
+
   describe('required', () => {
     const app = new OpenAPIHono()
     app.openapi(
