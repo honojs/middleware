@@ -57,7 +57,7 @@ export function githubAuth(options: {
           .concat(
             options.oauthApp
               ? ''
-              : `&redirect_uri=${encodeURIComponent(options.redirect_uri || c.req.url)}`
+              : `&redirect_uri=${encodeURIComponent(options.redirect_uri || c.req.url.split('?')[0])}`
           )
       )
     }
