@@ -98,6 +98,7 @@ app.use(
   '*',
   jwt({
     secret: 'it-is-very-secret',
+    alg: 'HS256',
   }),
   casbin({
     newEnforcer: newEnforcer('examples/model.conf', 'examples/policy.csv'),
