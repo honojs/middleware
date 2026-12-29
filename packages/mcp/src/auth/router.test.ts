@@ -681,6 +681,27 @@ describe('MCP Auth Metadata Router', () => {
       }
     })
 
+    it.each([
+      ['no token', undefined, 401, undefined],
+      ['a malformed header', 'Bearer a b', 400, 'invalid_request'],
+      ['a rejected token', 'Bearer expired', 401, 'invalid_token'],
+    ])('points clients at the metadata for %s', async (_, authorization, status, error) => {
+      const app = new Hono()
+      app.use('/mcp', bearerAuth({ verifyToken: () => false }))
+
+      const response = await app.request('https://api.example.com/mcp', {
+        method: 'POST',
+        headers: authorization ? { Authorization: authorization } : {},
+      })
+      const header = response.headers.get('WWW-Authenticate') ?? ''
+
+      expect(response.status).toBe(status)
+      expect(/[ ,]error="([^"]+)"/.exec(header)?.[1]).toBe(error)
+      expect(/resource_metadata="([^"]+)"/.exec(header)?.[1]).toBe(
+        'https://api.example.com/.well-known/oauth-protected-resource'
+      )
+    })
+
     it('works with minimal configuration', async () => {
       const minimalApp = new Hono()
       const options: AuthMetadataOptions = {
