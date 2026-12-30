@@ -99,6 +99,6 @@ export type GitHubUser = {
 export type GitHubEmailResponse = {
   email: string
   primary: boolean
-  vrified: boolean
+  verified: boolean
   visibility: string
 }

@@ -115,9 +115,12 @@ export class AuthFlow {
       throw new HTTPException(400, { message: emails.message })
     }
 
-    let email = emails.find((emails) => emails.primary === true)?.email
+    const verifiedEmails = emails.filter((email) => email.verified === true)
+    let email = verifiedEmails.find((email) => email.primary === true)?.email
     if (email === undefined) {
-      email = emails.find((emails) => !emails.email.includes('@users.noreply.github.com'))?.email
+      email = verifiedEmails.find(
+        (email) => !email.email.includes('@users.noreply.github.com')
+      )?.email
     }
 
     return email
