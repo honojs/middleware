@@ -620,6 +620,17 @@ describe('Case-Insensitive Headers', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ authorization: 'Bearer token' })
   })
+
+  it('Should keep a header name that matches an Object.prototype property', async () => {
+    const app = new Hono()
+    const headerSchema = z.object({ 'X-Api-Key': z.string(), constructor: z.string() })
+
+    app.get('/', zValidator('header', headerSchema), (c) => c.json(c.req.valid('header')))
+
+    const res = await app.request('/', { headers: { 'x-api-key': 'key', constructor: 'abc' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ 'X-Api-Key': 'key', constructor: 'abc' })
+  })
 })
 
 describe('With options + validationFunction', () => {
