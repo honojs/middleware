@@ -178,6 +178,25 @@ describe('RSS Plugin', () => {
     expect(rssContent).toContain('<link>https://example.com/a&amp;b/q&amp;a</link>')
   })
 
+  it('should use the page title when the title tag has attributes', async () => {
+    const app = new Hono()
+    app.get('/news', (c) =>
+      c.html(
+        '<html><head><title lang="fr" data-section="Docs > News">Actualités</title></head></html>'
+      )
+    )
+    const plugin = rssPlugin({
+      baseUrl: 'https://example.com',
+      feedTitle: 'Test Feed',
+      feedDescription: 'Test feed description',
+    })
+
+    await toSSG(app, mockFsModule, { plugins: [plugin] })
+
+    const rssContent = writtenFiles[path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')]
+    expect(rssContent).toContain('<title>Actualités</title>')
+  })
+
   it('should keep the other kind of quote in a description', async () => {
     const app = new Hono()
     app.get('/apostrophe', (c) =>

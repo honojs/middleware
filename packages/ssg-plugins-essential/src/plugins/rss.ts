@@ -8,7 +8,8 @@ import { canonicalizeFilePath } from '../utils/canonicalizeFilePath'
 const collapseWhitespace = (text: string): string => text.replace(/[\t\n\f\r ]+/g, ' ').trim()
 
 const extractTitleFromHtml = (html: string): string => {
-  const match = html.match(/<title>(.*?)<\/title>/is)
+  // A quoted attribute can contain ">" without ending the opening tag.
+  const match = html.match(/<title(?:\s(?:[^"'>]|"[^"]*"|'[^']*')*)?>(.*?)<\/title>/is)
   return match ? collapseWhitespace(match[1]) : ''
 }
 
