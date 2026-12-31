@@ -1235,6 +1235,21 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(discordRefreshTokenError.error)
       })
+
+      it('Should return error for refresh when Discord sends no error field', async () => {
+        server.use(
+          http.post('https://discord.com/api/oauth2/token', () =>
+            HttpResponse.json(
+              { message: 'You are being rate limited.', retry_after: 64.57, global: false },
+              { status: 429 }
+            )
+          )
+        )
+        const res = await app.request('/discord/refresh')
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe('You are being rate limited.')
+      })
     })
   })
 
