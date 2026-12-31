@@ -878,6 +878,67 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(400)
         expect(await res.text()).toBe('Server Error')
       })
+
+      it('Should skip unverified primary emails and fall back to a verified email', async () => {
+        server.use(
+          http.get('https://api.github.com/user/emails', () =>
+            HttpResponse.json([
+              {
+                email: 'unverified@example.com',
+                primary: true,
+                verified: false,
+                visibility: 'private',
+              },
+              {
+                email: 'verified@example.com',
+                primary: false,
+                verified: true,
+                visibility: 'public',
+              },
+            ])
+          )
+        )
+
+        const res = await app.request(`/github/app?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(200)
+        const { user } = (await res.json()) as { user: GitHubUser }
+        expect(user.email).toBe('verified@example.com')
+      })
+
+      it('Should ignore unverified fallback emails when no verified non-noreply email exists', async () => {
+        server.use(
+          http.get('https://api.github.com/user', () =>
+            HttpResponse.json({ ...githubUser, email: null })
+          ),
+          http.get('https://api.github.com/user/emails', () =>
+            HttpResponse.json([
+              {
+                email: 'unverified@example.com',
+                primary: false,
+                verified: false,
+                visibility: 'public',
+              },
+              {
+                email: '671450+test@users.noreply.github.com',
+                primary: false,
+                verified: true,
+                visibility: null,
+              },
+            ])
+          )
+        )
+
+        const res = await app.request(`/github/app?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: 'state=valid-state' },
+        })
+
+        expect(res.status).toBe(200)
+        const { user } = (await res.json()) as { user: GitHubUser }
+        expect(user.email).toBeNull()
+      })
     })
 
     describe('Github with OAuth App', () => {
