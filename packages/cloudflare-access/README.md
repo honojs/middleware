@@ -37,6 +37,25 @@ app.use('*', cloudflareAccess('my-team', ['aud-tag-1', 'aud-tag-2']))
 
 The `aud` parameter is optional for backwards compatibility, but omitting it is discouraged in production.
 
+## Post-quantum JWT signing
+
+Access can sign application tokens with [ML-DSA-44](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/#post-quantum-jwt-signing) (beta). The middleware accepts only `RS256` by default. Set `algorithms` before you switch an application:
+
+```ts
+// While switching: accept both
+app.use(
+  '*',
+  cloudflareAccess('my-team', 'aud-tag', {
+    algorithms: ['RS256', 'ML-DSA-44'],
+  })
+)
+
+// After switching: no longer accept RS256
+app.use('*', cloudflareAccess('my-team', 'aud-tag', { algorithms: ['ML-DSA-44'] }))
+```
+
+The runtime needs ML-DSA in Web Crypto. On Cloudflare Workers, set the `webcrypto_modern_algorithms` [compatibility flag](https://developers.cloudflare.com/workers/configuration/compatibility-flags/). Node.js has it from version 24.7.
+
 ## Access JWT payload
 
 ```ts
@@ -74,8 +93,10 @@ export default app
 | Authentication error: Invalid team name                                        | 401       |
 | Authentication error: Invalid token audience                                   | 401       |
 | Invalid accessTeamName: must contain only alphanumeric characters and hyphens  | (throws)  |
+| Invalid algorithms: must contain 'RS256', 'ML-DSA-44' or both                  | (throws)  |
 | Authentication error: The Access Organization 'my-team-name' does not exist    | 500       |
 | Authentication error: Received unexpected HTTP code 500 from Cloudflare Access | 500       |
+| Authentication error: This runtime does not support ML-DSA-44                  | 500       |
 
 ## Author
 
