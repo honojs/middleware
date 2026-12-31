@@ -494,6 +494,22 @@ app.openapiRoutes([...userRoutes, ...postRoutes] as const)
 
 ## Tips
 
+### Defining a handler in a separate file
+
+Use the `RouteHandler` type. The handler gets the types of the validated input and of the responses from the route.
+
+```ts
+import type { RouteHandler } from '@hono/zod-openapi'
+import type { route } from './route'
+
+export const getUser: RouteHandler<typeof route> = (c) => {
+  const { id } = c.req.valid('param')
+  return c.json({ id, age: 20, name: 'Ultra-man' }, 200)
+}
+```
+
+Then pass it to `app.openapi(route, getUser)`. If your app has an `Env`, give it as the second type argument: `RouteHandler<typeof route, Env>`.
+
 ### Type utilities
 
 Methods like `get()`, `post()`, `use()`, etc. return `Hono` type instead of `OpenAPIHono`. This can cause issues when you need the `OpenAPIHono` type. Use the `$()` function to convert the instance back to `OpenAPIHono` type:
