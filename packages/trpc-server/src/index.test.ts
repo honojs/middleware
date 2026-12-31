@@ -125,6 +125,19 @@ describe('tRPC Adapter Middleware', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual([{ result: { data: 'Hello Explicit' } }])
   })
+
+  it('Should respect explicit empty-string endpoint parameter', async () => {
+    const app = new Hono()
+    app.use('/*', trpcServer({ router: appRouter, endpoint: '' }))
+
+    const searchParams = new URLSearchParams({
+      input: JSON.stringify({ '0': 'Root' }),
+      batch: '1',
+    })
+    const res = await app.request(`/hello?${searchParams.toString()}`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual([{ result: { data: 'Hello Root' } }])
+  })
 })
 
 describe('tRPC Subscription (SSE)', () => {

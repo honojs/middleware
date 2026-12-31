@@ -32,7 +32,7 @@ export const trpcServer = <E extends Env = any, P extends string = any>({
 
     // Auto-detect endpoint from route path if not explicitly provided
     let resolvedEndpoint = endpoint
-    if (!endpoint) {
+    if (endpoint === undefined) {
       const path = routePath(c)
       if (path) {
         // Remove wildcard suffix (e.g., "/v1/*" -> "/v1")
