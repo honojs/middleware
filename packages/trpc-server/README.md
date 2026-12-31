@@ -115,6 +115,29 @@ app.use(
 )
 ```
 
+To type `c.env` (and `c.get()`/`c.set()` variables) in `createContext`, pass your Hono `Env` type as a generic argument:
+
+```ts
+type Env = {
+  Bindings: {
+    DB: D1Database
+  }
+}
+
+const app = new Hono<Env>()
+
+app.use(
+  '/trpc/*',
+  trpcServer<Env>({
+    router: appRouter,
+    createContext: (_opts, c) => ({
+      // c.env.DB is typed as D1Database
+      db: c.env.DB,
+    }),
+  })
+)
+```
+
 ## Custom Endpoints
 
 To set up custom endpoints ensure the endpoint parameter matches the middleware's path. This alignment allows `@trpc/server` to accurately extract your procedure paths.
