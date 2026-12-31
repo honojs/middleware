@@ -92,7 +92,8 @@ export const httpInstrumentationMiddleware = (
   const config = normalizeConfig(userConfig)
   const tracer = config.disableTracing ? undefined : resolveTracer(config)
 
-  const spanName = (c: Context) => config.spanNameFactory?.(c) ?? `${c.req.method} ${routePath(c)}`
+  const spanName = (c: Context, route = routePath(c)) =>
+    config.spanNameFactory?.(c) ?? `${c.req.method} ${route}`
   // Let the user reduce `url.full` before the span starts, since the attribute is
   // set at span creation and the raw URL may carry query strings or identifiers
   // that must not reach the tracing backend.
@@ -202,7 +203,7 @@ export const httpInstrumentationMiddleware = (
         }
         span?.setAttribute(ATTR_HTTP_ROUTE, finalRoute)
 
-        span?.updateName(spanName(c))
+        span?.updateName(spanName(c, finalRoute))
         // Convert duration to seconds as the time unit from performance.now() is in milliseconds
         const duration = (performance.now() - monotonicStartTime) / 1000
 

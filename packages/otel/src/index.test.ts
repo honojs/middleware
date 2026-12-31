@@ -392,6 +392,24 @@ describe('OpenTelemetry middleware - Spans (combined)', () => {
     assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/rpc/user/getProfile')
   })
 
+  it('Should update span name with getRoute return value', async () => {
+    const app2 = new Hono()
+    app2.use(
+      httpInstrumentationMiddleware({
+        tracerProvider,
+        getRoute: (c: Context) => c.get('rpc.route' as never) as string | undefined,
+      })
+    )
+    app2.get('/rpc/*', (c) => {
+      c.set('rpc.route' as never, '/rpc/user/getProfile' as never)
+      return c.text('ok')
+    })
+    await app2.request('http://localhost/rpc/user/getProfile')
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /rpc/user/getProfile')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/rpc/user/getProfile')
+  })
+
   it('Should fall back to routePath(c) when getRoute returns undefined', async () => {
     const app2 = new Hono()
     app2.use(
