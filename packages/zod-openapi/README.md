@@ -118,7 +118,7 @@ export default app
 ```
 
 > [!IMPORTANT]
-> Request bodies are validated only for JSON and form media types with a Zod schema. Other declared media types, such as `application/xml`, reach the handler without validation.
+> Request bodies are validated only for JSON and form media types with a Zod schema. Other declared media types, such as `application/xml`, reach the handler without validation. When the `Content-Type` is exactly one of the declared types, only the schema of that type is used. So a declared JSON type whose schema is not a Zod schema is not validated either, even when another JSON type on the route has one.
 >
 > On a route with such a validator, a request that sends a body must declare a matching `Content-Type`. A body with a missing or unsupported `Content-Type` is rejected with `415 Unsupported Media Type`.
 >
