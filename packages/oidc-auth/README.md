@@ -173,6 +173,26 @@ app.use('*', async (c, next) => {
 app.use('*', oidcAuthMiddleware())
 ```
 
+## Signing session JWTs with an external key (KMS/HSM)
+
+By default, session JWTs are signed locally with `OIDC_AUTH_SECRET` and `OIDC_JWT_ALG`. To sign with an external key (such as AWS KMS, Google Cloud KMS, or an HSM) without keeping the private key in memory, set `oidcAuthSignHook` on the context and configure `OIDC_AUTH_SECRET` with the public key and `OIDC_JWT_ALG` with the asymmetric algorithm (e.g. `'ES256'` or `'RS256'`).
+
+`oidcAuthSignHook` is only called on login and token refresh; regular requests verify the session JWT locally using `OIDC_AUTH_SECRET`.
+
+```typescript
+import type { OidcAuthSignHook } from '@hono/oidc-auth'
+
+const oidcAuthSignHook: OidcAuthSignHook = async (payload, c) => {
+  return signWithKms(payload) // return compact JWS
+}
+
+app.use('*', async (c, next) => {
+  c.set('oidcAuthSignHook', oidcAuthSignHook) // set before getAuth() or processOAuthCallback()
+  await next()
+})
+app.use('*', oidcAuthMiddleware())
+```
+
 ## Programmatically configure auth variables
 
 ```typescript

@@ -35,6 +35,13 @@ export type OidcAuthRefreshErrorHook = (
   c: Context
 ) => void | Promise<void>
 
+/**
+ * Optional hook invoked to sign the session JWT payload (e.g. with an external KMS or HSM key)
+ * when minting or refreshing a session. Must return a compact JWS string verifiable with
+ * `OIDC_AUTH_SECRET` and `OIDC_JWT_ALG`.
+ */
+export type OidcAuthSignHook = (payload: OidcAuth, c: Context) => string | Promise<string>
+
 declare module 'hono' {
   export interface OidcAuthClaims {
     email?: string
@@ -49,6 +56,7 @@ declare module 'hono' {
     oidcAuthJwt: string
     oidcClaimsHook?: OidcClaimsHook
     oidcAuthRefreshErrorHook?: OidcAuthRefreshErrorHook
+    oidcAuthSignHook?: OidcAuthSignHook
     oidcClientAuth?: oauth2.ClientAuth
   }
 }
@@ -249,8 +257,8 @@ export const setClientAuth = (c: Context, clientAuth: oauth2.ClientAuth): void =
   c.set('oidcClientAuth', clientAuth)
 }
 
-// Errors thrown by the oidcAuthRefreshErrorHook, which the middleware must not replace
-const refreshHookErrors = new WeakMap<Context, unknown>()
+// Errors thrown by user-supplied hooks, which the middleware must not replace
+const hookErrors = new WeakMap<Context, unknown>()
 
 /**
  * Validates and parses session JWT and returns the OIDC user metadata.
@@ -315,7 +323,7 @@ export const getAuth = async (c: Context): Promise<OidcAuth | null> => {
             try {
               await refreshErrorHook(error, c)
             } catch (hookError) {
-              refreshHookErrors.set(c, hookError)
+              hookErrors.set(c, hookError)
               throw hookError
             }
           }
@@ -364,7 +372,18 @@ const updateAuth = async (
     rtkexp: Math.floor(Date.now() / 1000) + authRefreshInterval,
     ssnexp: orig?.ssnexp || Math.floor(Date.now() / 1000) + authExpires,
   }
-  const session_jwt = await sign(updated, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)
+  const signHook = c.get('oidcAuthSignHook')
+  let session_jwt: string
+  if (signHook !== undefined) {
+    try {
+      session_jwt = await signHook(updated, c)
+    } catch (hookError) {
+      hookErrors.set(c, hookError)
+      throw hookError
+    }
+  } else {
+    session_jwt = await sign(updated, env.OIDC_AUTH_SECRET, env.OIDC_JWT_ALG)
+  }
   const cookieOptions = {
     path: env.OIDC_COOKIE_PATH,
     httpOnly: true,
@@ -618,7 +637,7 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
         return c.redirect(url)
       }
     } catch (error) {
-      if (refreshHookErrors.get(c) === error) {
+      if (hookErrors.get(c) === error) {
         throw error
       }
       deleteSessionCookie(c, env)
