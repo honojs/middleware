@@ -624,6 +624,10 @@ app.route('/books/{bookId}', bookActionsApp)
 app.route('/books/:bookId', bookActionsApp)
 ```
 
+### `HEAD` routes
+
+Do not create a route with `method: 'head'`: it is in the document, but it never matches a request. A `GET` route already answers `HEAD` requests, with the same status and headers and without the body. See [Best Practices](https://hono.dev/docs/guides/best-practices) of Hono.
+
 ### Header keys
 
 Header keys that you define in your schema must be in lowercase.
