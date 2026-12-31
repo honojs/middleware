@@ -129,3 +129,22 @@ describe('tRPC Adapter Middleware passing asynchronous Context', () => {
     ])
   })
 })
+
+describe('tRPC Adapter Middleware passing env', () => {
+  const t = initTRPC.context<{ env: { NAME: string } }>().create()
+
+  const appRouter = t.router({
+    hello: t.procedure.query(({ ctx }) => `Hello ${ctx.env.NAME}`),
+  })
+
+  it.each([
+    ['c.env by default', {}, 'Hello c.env'],
+    ['c.env when createContext returns no value for env', { env: undefined }, 'Hello c.env'],
+    ['the env returned by createContext', { env: { NAME: 'custom' } }, 'Hello custom'],
+  ])('Should pass %s', async (_, context, expected) => {
+    const app = new Hono()
+    app.use('/trpc/*', trpcServer({ router: appRouter, createContext: () => context }))
+    const res = await app.request('/trpc/hello', undefined, { NAME: 'c.env' })
+    expect(await res.json()).toEqual({ result: { data: expected } })
+  })
+})
