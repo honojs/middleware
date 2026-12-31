@@ -201,6 +201,27 @@ describe('Standard Schema Validation', () => {
             page: 123,
           })
         })
+
+        it('Should pass coerced output to hook on success', async () => {
+          const hookApp = new Hono()
+          hookApp.get(
+            '/page',
+            sValidator('query', schema, (result, c) => {
+              if (result.success) {
+                type verify = Expect<Equal<number, typeof result.data.page>>
+                return c.json(result.data, 200)
+              }
+            }),
+            (c) => {
+              const { page } = c.req.valid('query')
+              return c.json({ page }, 200)
+            }
+          )
+
+          const res = await hookApp.request('/page?page=123')
+          expect(res.status).toBe(200)
+          expect(await res.json()).toEqual({ page: 123 })
+        })
       })
 
       describe('With Hook', () => {
@@ -501,6 +522,34 @@ describe('Standard Schema Validation', () => {
         })
       })
     })
+  })
+
+  it('Should pass transformed output to hook on success', async () => {
+    const app = new Hono()
+    const schema = z.object({
+      name: z.string().trim(),
+      role: z.string().default('member'),
+    })
+
+    app.post(
+      '/author',
+      sValidator('json', schema, (result, c) => {
+        if (result.success) {
+          type verifyOutput = Expect<Equal<{ name: string; role: string }, typeof result.data>>
+          return c.json(result.data)
+        }
+        type verifyInputRole = Expect<Equal<string | undefined, typeof result.data.role>>
+      }),
+      (c) => c.json(c.req.valid('json'))
+    )
+
+    const res = await app.request('/author', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: '  Alice  ', extra: 'ignored' }),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ name: 'Alice', role: 'member' })
   })
 })
 

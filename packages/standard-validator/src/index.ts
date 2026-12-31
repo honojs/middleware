@@ -38,9 +38,10 @@ type Hook<
     | Response
     | TypedResponse<unknown>
     | Promise<Response | TypedResponse<unknown> | void>,
+  Out = T,
 > = (
   result: (
-    | { success: true; data: T }
+    | { success: true; data: Out }
     | { success: false; error: readonly StandardSchemaV1.Issue[]; data: T }
   ) & {
     target: Target
@@ -135,7 +136,14 @@ const sValidator = <
 >(
   target: Target,
   schema: Schema,
-  hook?: Hook<StandardSchemaV1.InferInput<Schema>, E, P, Target, R>
+  hook?: Hook<
+    StandardSchemaV1.InferInput<Schema>,
+    E,
+    P,
+    Target,
+    R,
+    StandardSchemaV1.InferOutput<Schema>
+  >
 ): Handler<E, P, V, MustBeResponse<R>> =>
   // @ts-expect-error not typed well
   validator(target, async (value, c) => {
@@ -145,7 +153,11 @@ const sValidator = <
       const hookResult = await hook(
         result.issues
           ? { data: value, error: result.issues, success: false, target }
-          : { data: value, success: true, target },
+          : {
+              data: (result as { value: StandardSchemaV1.InferOutput<Schema> }).value,
+              success: true,
+              target,
+            },
         c
       )
       if (hookResult) {
