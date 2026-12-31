@@ -52,12 +52,14 @@ export function reqWithEnvUrl(req: Request, authUrl?: string): Request {
   }
   const url = new URL(req.url)
   const newReq = new Request(url.href, req)
-  const proto = newReq.headers.get('x-forwarded-proto')
-  const host = newReq.headers.get('x-forwarded-host') ?? newReq.headers.get('host')
-  if (proto != null) {
+  // Each proxy may append its own value; the first is the one the client used
+  const first = (value: string | null) => value?.split(',')[0].trim()
+  const proto = first(newReq.headers.get('x-forwarded-proto'))
+  const host = first(newReq.headers.get('x-forwarded-host')) ?? newReq.headers.get('host')
+  if (proto) {
     url.protocol = proto.endsWith(':') ? proto : `${proto}:`
   }
-  if (host != null) {
+  if (host) {
     url.host = host
     const portMatch = host.match(/:(\d+)$/)
     if (portMatch) {

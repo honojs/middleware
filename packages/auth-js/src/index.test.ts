@@ -120,6 +120,16 @@ describe('reqWithEnvUrl()', async () => {
     expect(reqWithEnvUrl(req, authUrl).url).toBe(expected)
   })
 
+  it('Should use the first value of comma-separated forwarded headers', () => {
+    const req = new Request('http://localhost:3000/request-path', {
+      headers: {
+        'x-forwarded-proto': 'https, http',
+        'x-forwarded-host': 'app.example.com, internal:8080',
+      },
+    })
+    expect(reqWithEnvUrl(req).url).toBe('https://app.example.com/request-path')
+  })
+
   const mockAdapter: Adapter = {
     createVerificationToken: vi.fn(),
     useVerificationToken: vi.fn(),
