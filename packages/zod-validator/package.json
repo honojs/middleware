@@ -1,6 +1,6 @@
 {
   "name": "@hono/zod-validator",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Validator middleware using Zod",
   "type": "module",
   "module": "./dist/index.mjs",

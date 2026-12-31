@@ -1,5 +1,21 @@
 # @hono/oauth-providers
 
+## 0.10.0
+
+### Minor Changes
+
+- [#2480](https://github.com/honojs/middleware/pull/2480) [`3dd293d`](https://github.com/honojs/middleware/commit/3dd293d0a6d628520a836435e79e7a00b37f448c) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - feat(oauth-providers): use PKCE in `githubAuth`
+
+### Patch Changes
+
+- [#2475](https://github.com/honojs/middleware/pull/2475) [`bf9d22e`](https://github.com/honojs/middleware/commit/bf9d22e92ca326c6598e3554cf3fc8f5f83fb444) Thanks [@Aditya-linux](https://github.com/Aditya-linux)! - fix(oauth-providers): only return verified GitHub emails
+
+- [#2449](https://github.com/honojs/middleware/pull/2449) [`4055ca8`](https://github.com/honojs/middleware/commit/4055ca8250274110481230ccfd6eb3cd7bba24d9) Thanks [@prem22k](https://github.com/prem22k)! - Throw when Discord rejects a token refresh without an `error` field
+
+- [#2454](https://github.com/honojs/middleware/pull/2454) [`37e86b1`](https://github.com/honojs/middleware/commit/37e86b17d93b1a0841c8bd017b83dd8f59a9ea78) Thanks [@jomylak](https://github.com/jomylak)! - Report the `error_description` of Microsoft Entra ID, such as `AADSTS7000215: Invalid client secret provided`, when the code exchange or a token refresh fails, instead of only the error code
+
+- [#2462](https://github.com/honojs/middleware/pull/2462) [`2535e48`](https://github.com/honojs/middleware/commit/2535e48d02d922fd046130d97909bf240ef0a364) Thanks [@jomylak](https://github.com/jomylak)! - Throw when the X API rejects a token refresh, for example with a rate limit, instead of returning the error as the new tokens
+
 ## 0.9.4
 
 ### Patch Changes

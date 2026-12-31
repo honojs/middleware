@@ -1,5 +1,11 @@
 # @hono/zod-validator
 
+## 0.9.4
+
+### Patch Changes
+
+- [#2474](https://github.com/honojs/middleware/pull/2474) [`34056af`](https://github.com/honojs/middleware/commit/34056afc3bc1bd0444ff25b17aa7bbf817a7e129) Thanks [@hono-kun](https://github.com/apps/hono-kun)! - Keep the name of a header such as `constructor` that matches an `Object.prototype` property
+
 ## 0.9.3
 
 ### Patch Changes

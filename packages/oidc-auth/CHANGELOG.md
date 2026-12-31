@@ -1,5 +1,15 @@
 # @hono/oidc-auth
 
+## 1.12.0
+
+### Minor Changes
+
+- [#2477](https://github.com/honojs/middleware/pull/2477) [`8a089a8`](https://github.com/honojs/middleware/commit/8a089a89804ceacb3c3df4970fb001dd961118e3) Thanks [@monirhossain09544](https://github.com/monirhossain09544)! - feat(oidc-auth): add optional `oidcAuthSignHook` for signing session JWTs with an external key
+
+### Patch Changes
+
+- [#2453](https://github.com/honojs/middleware/pull/2453) [`90ae3bb`](https://github.com/honojs/middleware/commit/90ae3bb0f22dc48df7af45a9a3814aaf9a155675) Thanks [@Saurabh-1785](https://github.com/Saurabh-1785)! - Allow `OIDC_SCOPES` to be used when the IdP does not publish `scopes_supported`, instead of responding with 500
+
 ## 1.11.0
 
 ### Minor Changes
