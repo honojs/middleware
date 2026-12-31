@@ -470,6 +470,7 @@ describe('Authorization Handler', () => {
     it.each([
       ['form', undefined],
       ['JSON', 'application/json; charset=utf-8'],
+      ['case-insensitive JSON', 'Application/JSON; charset=utf-8'],
     ])('handles POST requests with a %s body the same as GET', async (_name, contentType) => {
       const params = {
         client_id: 'valid-client',
