@@ -4,6 +4,7 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
+    "./anyoauth": "./src/providers/anyoauth/index.ts",
     "./discord": "./src/providers/discord/index.ts",
     "./facebook": "./src/providers/facebook/index.ts",
     "./github": "./src/providers/github/index.ts",

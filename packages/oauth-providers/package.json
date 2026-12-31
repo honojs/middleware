@@ -23,6 +23,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./anyoauth": "./src/providers/anyoauth/index.ts",
     "./discord": "./src/providers/discord/index.ts",
     "./facebook": "./src/providers/facebook/index.ts",
     "./github": "./src/providers/github/index.ts",
@@ -43,6 +44,10 @@
       ".": {
         "import": "./dist/index.mjs",
         "require": "./dist/index.cjs"
+      },
+      "./anyoauth": {
+        "import": "./dist/anyoauth/index.mjs",
+        "require": "./dist/anyoauth/index.cjs"
       },
       "./discord": {
         "import": "./dist/discord/index.mjs",
@@ -85,6 +90,9 @@
   },
   "typesVersions": {
     "*": {
+      "anyoauth": [
+        "./dist/providers/anyoauth/index.d.ts"
+      ],
       "facebook": [
         "./dist/providers/facebook/index.d.ts"
       ],

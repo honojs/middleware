@@ -1356,6 +1356,122 @@ app.post('/openstreetmap/revoke', async (c) => {
 })
 ```
 
+### AnyOAuth
+
+[AnyOAuth](https://anyoauth.com) is an OAuth 2.0 broker for Google, GitHub and passwordless email. A single middleware covers all three upstream providers: your app receives a normalized, project-scoped profile and keeps its own session, and the upstream provider tokens never reach your app. Create a project and register the callback URI in the [AnyOAuth dashboard](https://app.anyoauth.com), then use the AnyOAuth client ID and secret.
+
+```ts
+import { Hono } from 'hono'
+import { anyoauthAuth } from '@hono/oauth-providers/anyoauth'
+
+const app = new Hono()
+
+app.use(
+  '/anyoauth',
+  anyoauthAuth({
+    client_id: process.env.ANYOAUTH_ID,
+    client_secret: process.env.ANYOAUTH_SECRET,
+    provider: 'google',
+  })
+)
+
+app.get('/anyoauth', (c) => {
+  const token = c.get('token')
+  const user = c.get('user-anyoauth')
+  const grantedScopes = c.get('granted-scopes')
+
+  return c.json({
+    token,
+    user,
+    grantedScopes,
+  })
+})
+
+export default app
+```
+
+#### Parameters
+
+- `client_id`:
+  - Type: `string`.
+  - `Required`.
+  - Your AnyOAuth project's client ID. <br />When developing **Cloudflare Workers**, there's no need to send this parameter. Just declare it in the `wrangler.toml` file as `ANYOAUTH_ID=`.
+- `client_secret`:
+  - Type: `string`.
+  - `Required`.
+  - Your AnyOAuth project's client secret. <br />When developing **Cloudflare Workers**, there's no need to send this parameter. Just declare it in the `wrangler.toml` file as `ANYOAUTH_SECRET=`.
+    > ⚠️ Do **not** share your **client secret** to ensure the security of your app.
+- `provider`:
+  - Type: `'google' | 'github' | 'email'`.
+  - `Optional`.
+  - The upstream provider AnyOAuth should use for this sign-in. Defaults to `'google'`.
+- `state`:
+  - Type: `string`.
+  - `Optional`.
+  - A value to be returned unchanged in the redirect back to your app. It must be at least 16 characters long and is checked against the `state` cookie before the code is exchanged. Defaults to a random value used as the anti-CSRF token of the flow.
+- `redirect_uri`:
+  - Type: `string`.
+  - `Optional`.
+  - The URL AnyOAuth redirects the user back to. Defaults to the route the middleware is used on, and has to match one of the callback URIs registered for your AnyOAuth project.
+
+The middleware always uses **PKCE** with the `S256` challenge method, and stores the `state` and `code-verifier` values in `HttpOnly`, `Secure`, `SameSite=Lax` cookies for the duration of the flow. Both cookies are cleared on the callback.
+
+#### Authentication Flow
+
+After the completion of the AnyOAuth flow, essential data has been prepared for use in the subsequent steps that your app needs to take.
+
+`anyoauthAuth` method provides 3 set key data:
+
+- `token`:
+  - Access token to make requests to the AnyOAuth API for retrieving the user's profile. AnyOAuth profile tokens are short-lived (15 minutes by default); keep your own session to keep the user signed in.
+  - Type:
+    ```
+    {
+      token: string
+      expires_in: number
+    }
+    ```
+- `granted-scopes`:
+  - Scopes for which the user has granted permissions.
+  - Type: `string[]`.
+- `user-anyoauth`:
+  - Normalized user profile retrieved from AnyOAuth.
+  - Type:
+    ```
+    {
+      subject: string
+      provider: 'google' | 'github' | 'email'
+      providerSubject?: string
+      name: string | null
+      username: string | null
+      email: string | null
+      emailVerified: boolean
+      avatarUrl: string | null
+    }
+    ```
+    > `subject` is the stable, project-scoped user identifier. Use it as the key for your app's user records. Identities are scoped to your project and provider, and emails never merge accounts.
+
+A `refresh-token` context value is set only when the AnyOAuth token response includes a `refresh_token`; the default authorization code flow does not return one.
+
+> [!NOTE]
+> To access this data, utilize the `c.get` method within the callback of the upcoming HTTP request handler.
+
+```ts
+app.get('/anyoauth', (c) => {
+  const token = c.get('token')
+  const refreshToken = c.get('refresh-token')
+  const grantedScopes = c.get('granted-scopes')
+  const user = c.get('user-anyoauth')
+
+  return c.json({
+    token,
+    refreshToken,
+    grantedScopes,
+    user,
+  })
+})
+```
+
 ## Advance Usage
 
 ### Customize `redirect_uri`

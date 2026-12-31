@@ -2,6 +2,11 @@ import { Hono } from 'hono'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import {
+  anyOAuthCodeError,
+  anyOAuthProfileError,
+  anyOAuthRejectedCode,
+  anyOAuthToken,
+  anyOAuthUser,
   discordCodeError,
   discordRefreshToken,
   discordRefreshTokenError,
@@ -46,6 +51,8 @@ import {
   twitchValidateSuccess,
   twitchValidateError,
 } from '../mocks'
+import type { AnyOAuthProvider, AnyOAuthUser } from './providers/anyoauth'
+import { anyoauthAuth } from './providers/anyoauth'
 import type { DiscordUser } from './providers/discord'
 import {
   discordAuth,
@@ -572,6 +579,63 @@ describe('OAuth Middleware', () => {
     return c.json(response)
   })
 
+  // AnyOAuth
+  app.use(
+    '/anyoauth',
+    anyoauthAuth({
+      client_id,
+      client_secret,
+    })
+  )
+  app.use(
+    '/anyoauth-custom-redirect',
+    anyoauthAuth({
+      client_id,
+      client_secret,
+      redirect_uri: 'http://localhost:3000/anyoauth',
+    })
+  )
+  app.use(
+    '/anyoauth-custom-state',
+    anyoauthAuth({
+      client_id,
+      client_secret,
+      state: 'test-state-for-anyoauth',
+    })
+  )
+  app.use(
+    '/anyoauth-github',
+    anyoauthAuth({
+      client_id,
+      client_secret,
+      provider: 'github',
+    })
+  )
+  app.use(
+    '/anyoauth-email',
+    anyoauthAuth({
+      client_id,
+      client_secret,
+      provider: 'email',
+    })
+  )
+  // Without the options the middleware falls back to the environment, which
+  // does not carry the AnyOAuth credentials either.
+  app.use('/anyoauth-no-credentials', anyoauthAuth({}))
+  app.get('/anyoauth', (c) => {
+    const token = c.get('token')
+    const refreshToken = c.get('refresh-token')
+    const user = c.get('user-anyoauth')
+    const grantedScopes = c.get('granted-scopes')
+
+    return c.json({
+      token,
+      refreshToken,
+      grantedScopes,
+      user,
+    })
+  })
+
   beforeAll(() => {
     server.listen()
   })
@@ -594,6 +658,7 @@ describe('OAuth Middleware', () => {
       '/twitch',
       '/msentra',
       '/openstreetmap',
+      '/anyoauth',
     ]
 
     it.each(paths)(
@@ -1694,6 +1759,292 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(openStreetMapRevokeTokenError.error_description)
       })
+    })
+  })
+
+  describe('anyoauthAuth middleware', () => {
+    const verifier = 'valid-code-verifier-from-the-cookie-1234567890'
+    const callbackCookie = `state=valid-state; code-verifier=${verifier}`
+
+    it('Should redirect to AnyOAuth', async () => {
+      const res = await app.request('/anyoauth')
+
+      expect(res.status).toBe(302)
+      const redirectUrl = new URL(res.headers.get('location') ?? '')
+      expect(redirectUrl.origin.concat(redirectUrl.pathname)).toBe(
+        'https://api.anyoauth.com/authorize'
+      )
+      expect(redirectUrl.searchParams.get('response_type')).toBe('code')
+      expect(redirectUrl.searchParams.get('client_id')).toBe(client_id)
+      expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost/anyoauth')
+      expect(redirectUrl.searchParams.get('provider')).toBe('google')
+      expect(redirectUrl.searchParams.get('state')).toMatch(/^[A-Za-z0-9\-_]{43}$/)
+      expect(redirectUrl.searchParams.get('code_challenge_method')).toBe('S256')
+      expect(redirectUrl.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9\-_]{43}$/)
+    })
+
+    it('Should send the challenge of the verifier and the state stored in the cookies', async () => {
+      const res = await app.request('/anyoauth')
+
+      const { searchParams } = new URL(res.headers.get('location') ?? '')
+      const setCookie = res.headers.get('set-cookie') ?? ''
+      const storedState = /(?:^|, )state=([^;]+)/.exec(setCookie)?.[1]
+      const storedVerifier = /code-verifier=([^;]+)/.exec(setCookie)?.[1]
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(storedVerifier))
+
+      expect(searchParams.get('state')).toBe(storedState)
+      expect(storedState?.length).toBeGreaterThanOrEqual(16)
+      expect(searchParams.get('code_challenge')).toBe(Buffer.from(digest).toString('base64url'))
+    })
+
+    it('Should set HttpOnly, Secure, SameSite=Lax cookies', async () => {
+      const res = await app.request('/anyoauth')
+      const setCookie = res.headers.get('set-cookie') ?? ''
+
+      expect(setCookie).toContain('state=')
+      expect(setCookie).toContain('code-verifier=')
+      expect(setCookie).toContain('Max-Age=600')
+      expect(setCookie).toContain('HttpOnly')
+      expect(setCookie).toContain('Secure')
+      expect(setCookie).toContain('SameSite=Lax')
+      expect(setCookie).toContain('Path=/')
+    })
+
+    it('Should redirect to custom redirect_uri', async () => {
+      const res = await app.request('/anyoauth-custom-redirect')
+
+      expect(res.status).toBe(302)
+      const redirectUrl = new URL(res.headers.get('location') ?? '')
+      expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost:3000/anyoauth')
+    })
+
+    it('Should leave the query string of the request URL out of redirect_uri', async () => {
+      const res = await app.request('http://localhost/anyoauth?next=/a&b=1')
+
+      expect(res.status).toBe(302)
+      const redirectUrl = new URL(res.headers.get('location') ?? '')
+      expect(redirectUrl.searchParams.get('b')).toBeNull()
+      expect(redirectUrl.searchParams.get('redirect_uri')).toBe('http://localhost/anyoauth')
+    })
+
+    it('Should redirect with custom state', async () => {
+      const res = await app.request('/anyoauth-custom-state')
+
+      expect(res.status).toBe(302)
+      const redirectUrl = new URL(res.headers.get('location') ?? '')
+      expect(redirectUrl.searchParams.get('state')).toBe('test-state-for-anyoauth')
+    })
+
+    it.each([
+      ['/anyoauth-github', 'github'],
+      ['/anyoauth-email', 'email'],
+    ])('Should redirect with the explicit provider at %s', async (path, provider) => {
+      const res = await app.request(path)
+
+      expect(res.status).toBe(302)
+      const redirectUrl = new URL(res.headers.get('location') ?? '')
+      expect(redirectUrl.searchParams.get('provider')).toBe(provider)
+    })
+
+    it('Should fall back to ANYOAUTH_ID and ANYOAUTH_SECRET from the environment', async () => {
+      const previousId = process.env['ANYOAUTH_ID']
+      const previousSecret = process.env['ANYOAUTH_SECRET']
+      let tokenBody: Record<string, unknown> = {}
+      server.use(
+        http.post('https://api.anyoauth.com/v1/token', async ({ request }) => {
+          tokenBody = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json(anyOAuthToken)
+        })
+      )
+      process.env['ANYOAUTH_ID'] = 'env-client-id'
+      process.env['ANYOAUTH_SECRET'] = 'env-client-secret'
+      try {
+        const res = await app.request('/anyoauth-no-credentials')
+
+        expect(res.status).toBe(302)
+        const redirectUrl = new URL(res.headers.get('location') ?? '')
+        expect(redirectUrl.searchParams.get('client_id')).toBe('env-client-id')
+
+        await app.request(`/anyoauth-no-credentials?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: callbackCookie },
+        })
+        expect(tokenBody['client_id']).toBe('env-client-id')
+        expect(tokenBody['client_secret']).toBe('env-client-secret')
+      } finally {
+        if (previousId === undefined) {
+          delete process.env['ANYOAUTH_ID']
+        } else {
+          process.env['ANYOAUTH_ID'] = previousId
+        }
+        if (previousSecret === undefined) {
+          delete process.env['ANYOAUTH_SECRET']
+        } else {
+          process.env['ANYOAUTH_SECRET'] = previousSecret
+        }
+      }
+    })
+
+    it('Should throw error when the credentials are missing', async () => {
+      const res = await app.request('/anyoauth-no-credentials')
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe(
+        'Required parameters were not found. Please provide them to proceed.'
+      )
+    })
+
+    it('Should reject an unsupported provider', async () => {
+      const invalidProviderApp = new Hono().use(
+        '/anyoauth',
+        anyoauthAuth({
+          client_id,
+          client_secret,
+          provider: 'twitter' as unknown as AnyOAuthProvider,
+        })
+      )
+      const res = await invalidProviderApp.request('/anyoauth')
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe(
+        'Invalid provider. Supported providers are google, github and email.'
+      )
+    })
+
+    it('Should reject a custom state shorter than 16 characters', async () => {
+      const shortStateApp = new Hono().use(
+        '/anyoauth',
+        anyoauthAuth({
+          client_id,
+          client_secret,
+          state: 'too-short',
+        })
+      )
+      const res = await shortStateApp.request('/anyoauth')
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe('The state parameter must be at least 16 characters long.')
+    })
+
+    it('Prevent CSRF attack', async () => {
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=malware-state`, {
+        headers: { cookie: 'state=valid-state' },
+      })
+
+      expect(res.status).toBe(401)
+    })
+
+    it('Prevent login CSRF when state is omitted', async () => {
+      const res = await app.request(`/anyoauth?code=${dummyCode}`, {
+        headers: { cookie: 'state=valid-state' },
+      })
+
+      expect(res.status).toBe(401)
+    })
+
+    it('Should throw error for invalid code', async () => {
+      const res = await app.request('/anyoauth?code=invalid-code&state=valid-state', {
+        headers: { cookie: callbackCookie },
+      })
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe(anyOAuthCodeError.message)
+    })
+
+    it('Should throw error when the profile API rejects the token', async () => {
+      const res = await app.request(`/anyoauth?code=${anyOAuthRejectedCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe(anyOAuthProfileError.message)
+    })
+
+    it('Should throw error when the profile has no subject', async () => {
+      server.use(
+        http.get('https://api.anyoauth.com/v1/profile', () =>
+          HttpResponse.json({ ...anyOAuthUser, subject: '' })
+        )
+      )
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+
+      expect(res.status).toBe(400)
+      expect(await res.text()).toBe('AnyOAuth returned a profile without a subject.')
+    })
+
+    it('Should exchange the code with the verifier stored in the cookie', async () => {
+      let body: Record<string, unknown> = {}
+      server.use(
+        http.post('https://api.anyoauth.com/v1/token', async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json(anyOAuthToken)
+        })
+      )
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+
+      expect(res.status).toBe(200)
+      expect(body).toEqual({
+        grant_type: 'authorization_code',
+        client_id,
+        client_secret,
+        code: dummyCode,
+        redirect_uri: 'http://localhost/anyoauth',
+        code_verifier: verifier,
+      })
+    })
+
+    it('Should clear the state and verifier cookies on callback', async () => {
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+
+      expect(res.status).toBe(200)
+      const setCookies = res.headers.getSetCookie()
+      expect(setCookies.some((cookie) => /^state=;.*Max-Age=0/.test(cookie))).toBe(true)
+      expect(setCookies.some((cookie) => /^code-verifier=;.*Max-Age=0/.test(cookie))).toBe(true)
+    })
+
+    it('Should work with received code', async () => {
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+      const response = (await res.json()) as {
+        token: Token
+        refreshToken: Token
+        user: AnyOAuthUser
+        grantedScopes: string[]
+      }
+
+      expect(res.status).toBe(200)
+      expect(response.user).toEqual(anyOAuthUser)
+      expect(response.grantedScopes).toEqual(['profile'])
+      expect(response.token).toEqual({
+        token: anyOAuthToken.access_token,
+        expires_in: anyOAuthToken.expires_in,
+      })
+      expect(response.refreshToken).toBeUndefined()
+    })
+
+    it('Should set refresh-token when the token response includes one', async () => {
+      const refreshToken = 'aor_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG'
+      server.use(
+        http.post('https://api.anyoauth.com/v1/token', () =>
+          HttpResponse.json({
+            ...anyOAuthToken,
+            refresh_token: refreshToken,
+          })
+        )
+      )
+      const res = await app.request(`/anyoauth?code=${dummyCode}&state=valid-state`, {
+        headers: { cookie: callbackCookie },
+      })
+      const response = (await res.json()) as { refreshToken: Token }
+
+      expect(res.status).toBe(200)
+      expect(response.refreshToken).toEqual({ token: refreshToken })
     })
   })
 })

@@ -1,6 +1,11 @@
 import type { DefaultBodyType, StrictResponse } from 'msw'
 import { HttpResponse, http } from 'msw'
 
+import type {
+  AnyOAuthErrorResponse,
+  AnyOAuthTokenResponse,
+  AnyOAuthUser,
+} from './src/providers/anyoauth'
 import type { DiscordErrorResponse, DiscordTokenResponse } from './src/providers/discord'
 import type {
   FacebookErrorResponse,
@@ -270,6 +275,26 @@ export const handlers = [
     }
     // RFC 7009 mandates an empty 200 response for a successful revocation.
     return HttpResponse.json({}, { status: 200 })
+  }),
+  // AnyOAuth
+  http.post('https://api.anyoauth.com/v1/token', async ({ request }) => {
+    const body = (await request.json()) as { code?: string; code_verifier?: string }
+    // AnyOAuth only redeems an authorization code together with its PKCE verifier.
+    if (typeof body.code_verifier === 'string' && body.code_verifier.length > 0) {
+      if (body.code === dummyCode) {
+        return HttpResponse.json(anyOAuthToken)
+      }
+      if (body.code === anyOAuthRejectedCode) {
+        return HttpResponse.json(anyOAuthRejectedToken)
+      }
+    }
+    return HttpResponse.json(anyOAuthCodeError, { status: 400 })
+  }),
+  http.get('https://api.anyoauth.com/v1/profile', ({ request }) => {
+    if (request.headers.get('authorization') !== `Bearer ${anyOAuthToken.access_token}`) {
+      return HttpResponse.json(anyOAuthProfileError, { status: 401 })
+    }
+    return HttpResponse.json(anyOAuthUser)
   }),
 ]
 
@@ -744,3 +769,39 @@ export const openStreetMapRevokeTokenError = {
   error: 'unauthorized_client',
   error_description: 'The client is not authorized to perform this request.',
 } satisfies OpenStreetMapErrorResponse
+
+// AnyOAuth profile tokens are short-lived `aop_` tokens.
+export const anyOAuthToken = {
+  access_token: 'aop_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG',
+  token_type: 'Bearer',
+  expires_in: 900,
+  scope: 'profile',
+} satisfies AnyOAuthTokenResponse
+
+// A code that exchanges fine but yields a token the profile endpoint no longer accepts.
+export const anyOAuthRejectedCode = 'anyoauth-code-for-a-rejected-token'
+export const anyOAuthRejectedToken = {
+  ...anyOAuthToken,
+  access_token: 'aop_ABCDEFG0123456789abcdefghijklmnopqrstuvwxyz',
+} satisfies AnyOAuthTokenResponse
+
+export const anyOAuthUser = {
+  subject: 'sub_anyoauthdummyuser',
+  provider: 'google',
+  providerSubject: '1234567890',
+  name: 'Carlos Aldazosa',
+  username: 'monoald',
+  email: 'example@email.com',
+  emailVerified: true,
+  avatarUrl: 'https://www.severnedgevets.co.uk/sites/default/files/guides/kitten.png',
+} satisfies AnyOAuthUser
+
+export const anyOAuthCodeError = {
+  error: 'request_failed',
+  message: 'Invalid, expired, or already redeemed grant.',
+} satisfies AnyOAuthErrorResponse
+
+export const anyOAuthProfileError = {
+  error: 'request_failed',
+  message: 'Profile token is invalid, expired, or revoked.',
+} satisfies AnyOAuthErrorResponse
