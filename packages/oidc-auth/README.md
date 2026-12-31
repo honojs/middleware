@@ -193,6 +193,11 @@ app.use('*', async (c, next) => {
 app.use('*', oidcAuthMiddleware())
 ```
 
+> [!NOTE]
+>
+> - Some services, such as AWS KMS, return ECDSA signatures in DER format. A JWS needs the raw `r || s` format, so convert the signature first.
+> - When the hook throws while a session is refreshed, the new tokens are not saved. If your IdP rotates refresh tokens, the user may have to log in again.
+
 ## Programmatically configure auth variables
 
 ```typescript
