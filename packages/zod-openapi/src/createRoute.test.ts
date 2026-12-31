@@ -78,6 +78,12 @@ describe('createRoute config keys', () => {
     })
   })
 
+  it('accepts a config that spreads another route', () => {
+    const route = createRoute({ method: 'get', path: '/v1/{id}', responses })
+    const v2 = createRoute({ ...route, path: '/v2/{id}' })
+    expect(v2.getRoutingPath()).toBe('/v2/:id')
+  })
+
   it('accepts known keys and OpenAPI `x-` extensions', () => {
     const middleware: MiddlewareHandler = async (_c, next) => {
       await next()
