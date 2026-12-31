@@ -1103,3 +1103,179 @@ describe('OIDC_COOKIE_SECURE', () => {
     })
   })
 })
+
+describe('oidcAuthSignHook', () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', {
+    namedCurve: 'prime256v1',
+  })
+  const es256PublicKeyPem = publicKey.export({ type: 'spki', format: 'pem' })
+  const es256PrivateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' })
+
+  test('Should sign session JWT via oidcAuthSignHook on login and verify locally with public key on subsequent requests and logout', async () => {
+    const signSpy = vi.fn(
+      async (payload: Record<string, unknown>, c: { req: { path: string } }) => {
+        expect(c.req.path).toBe('/callback')
+        return await Promise.resolve(jwt.sign(payload, es256PrivateKeyPem, { algorithm: 'ES256' }))
+      }
+    )
+
+    const kmsApp = new Hono()
+    kmsApp.use(
+      initOidcAuthMiddleware({
+        OIDC_AUTH_SECRET: es256PublicKeyPem,
+        OIDC_JWT_ALG: 'ES256',
+      })
+    )
+    kmsApp.use('/*', async (c, next) => {
+      c.set('oidcAuthSignHook', signSpy)
+      await next()
+    })
+    kmsApp.get('/logout', async (c) => {
+      await revokeSession(c)
+      return c.text('Logged out')
+    })
+    kmsApp.use('/*', oidcAuthMiddleware())
+    kmsApp.get('/', async (c) => {
+      const auth = await getAuth(c)
+      return c.text(`Hello ${auth?.email}! Refresh token: ${auth?.rtk}`)
+    })
+
+    const callbackRes = await kmsApp.request(`${MOCK_REDIRECT_URI}?code=1234&state=${MOCK_STATE}`, {
+      headers: {
+        cookie: `state=${MOCK_STATE}; nonce=${MOCK_NONCE}; code_verifier=1234; continue=http%3A%2F%2Flocalhost%2F`,
+      },
+    })
+    expect(callbackRes.status).toBe(302)
+    expect(signSpy).toHaveBeenCalledTimes(1)
+    expect(signSpy.mock.calls[0]?.[0]).toMatchObject({
+      sub: MOCK_SUBJECT,
+      email: MOCK_EMAIL,
+      rtk: 'DUUMMY_REFRESH_TOKEN',
+    })
+
+    const sessionCookie =
+      callbackRes.headers
+        .getSetCookie()
+        .find((cookie) => cookie.startsWith('oidc-auth='))
+        ?.split(';')[0] ?? ''
+    expect(sessionCookie).toMatch(/^oidc-auth=/)
+    const rawToken = sessionCookie.slice('oidc-auth='.length)
+    const decoded = jwt.decode(rawToken, { complete: true })
+    expect(decoded?.header.alg).toBe('ES256')
+
+    // Subsequent request verifies locally using the public key without calling the external signer
+    const activeRes = await kmsApp.request('http://localhost/', {
+      headers: { cookie: sessionCookie },
+    })
+    expect(activeRes.status).toBe(200)
+    expect(await activeRes.text()).toBe(`Hello ${MOCK_EMAIL}! Refresh token: DUUMMY_REFRESH_TOKEN`)
+    expect(signSpy).toHaveBeenCalledTimes(1)
+
+    // Logout verifies with the public key and revokes the refresh token
+    vi.mocked(oauth2.revocationRequest).mockClear()
+    const logoutRes = await kmsApp.request('http://localhost/logout', {
+      headers: { cookie: sessionCookie },
+    })
+    expect(logoutRes.status).toBe(200)
+    expect(vi.mocked(oauth2.revocationRequest).mock.lastCall?.[3]).toBe('DUUMMY_REFRESH_TOKEN')
+  })
+
+  test('Should sign renewed session JWT via oidcAuthSignHook on token refresh', async () => {
+    const expiredRefreshSession = jwt.sign(
+      {
+        sub: MOCK_SUBJECT,
+        email: MOCK_EMAIL,
+        rtk: 'DUMMY_REFRESH_TOKEN',
+        rtkexp: Math.floor(Date.now() / 1000) - 1,
+        ssnexp: Math.floor(Date.now() / 1000) + 10 * 60,
+      },
+      es256PrivateKeyPem,
+      { algorithm: 'ES256' }
+    )
+    const signSpy = vi.fn((payload: Record<string, unknown>) =>
+      jwt.sign(payload, es256PrivateKeyPem, { algorithm: 'ES256' })
+    )
+
+    const kmsApp = new Hono()
+    kmsApp.use(
+      initOidcAuthMiddleware({
+        OIDC_AUTH_SECRET: es256PublicKeyPem,
+        OIDC_JWT_ALG: 'ES256',
+      })
+    )
+    kmsApp.use('/*', async (c, next) => {
+      c.set('oidcAuthSignHook', signSpy)
+      await next()
+    })
+    kmsApp.use('/*', oidcAuthMiddleware())
+    kmsApp.get('/', async (c) => {
+      const auth = await getAuth(c)
+      return c.text(`Hello ${auth?.email}! Refresh token: ${auth?.rtk}`)
+    })
+
+    const refreshRes = await kmsApp.request('http://localhost/', {
+      headers: { cookie: `oidc-auth=${expiredRefreshSession}` },
+    })
+    expect(refreshRes.status).toBe(200)
+    expect(await refreshRes.text()).toBe(
+      `Hello ${MOCK_EMAIL}! Refresh token: DUUMMY_REFRESH_TOKEN_RENEWED`
+    )
+    expect(signSpy).toHaveBeenCalledTimes(1)
+    expect(signSpy.mock.calls[0]?.[0]).toMatchObject({
+      sub: MOCK_SUBJECT,
+      email: MOCK_EMAIL,
+      rtk: 'DUUMMY_REFRESH_TOKEN_RENEWED',
+    })
+
+    const renewedCookie =
+      refreshRes.headers
+        .getSetCookie()
+        .filter((cookie) => cookie.startsWith('oidc-auth='))
+        .at(-1)
+        ?.split(';')[0] ?? ''
+    expect(renewedCookie).toMatch(/^oidc-auth=/)
+
+    const nextRes = await kmsApp.request('http://localhost/', {
+      headers: { cookie: renewedCookie },
+    })
+    expect(nextRes.status).toBe(200)
+    expect(signSpy).toHaveBeenCalledTimes(1)
+  })
+
+  test('Should let errors thrown by oidcAuthSignHook during refresh reach the app', async () => {
+    const expiredRefreshSession = jwt.sign(
+      {
+        sub: MOCK_SUBJECT,
+        email: MOCK_EMAIL,
+        rtk: 'DUMMY_REFRESH_TOKEN',
+        rtkexp: Math.floor(Date.now() / 1000) - 1,
+        ssnexp: Math.floor(Date.now() / 1000) + 10 * 60,
+      },
+      es256PrivateKeyPem,
+      { algorithm: 'ES256' }
+    )
+
+    const kmsApp = new Hono()
+    kmsApp.use(
+      initOidcAuthMiddleware({
+        OIDC_AUTH_SECRET: es256PublicKeyPem,
+        OIDC_JWT_ALG: 'ES256',
+      })
+    )
+    kmsApp.use('/*', async (c, next) => {
+      c.set('oidcAuthSignHook', () => {
+        throw new HTTPException(503, { message: 'KMS signing unavailable' })
+      })
+      await next()
+    })
+    kmsApp.use('/*', oidcAuthMiddleware())
+    kmsApp.get('/', (c) => c.text('OK'))
+
+    const res = await kmsApp.request('http://localhost/', {
+      headers: { cookie: `oidc-auth=${expiredRefreshSession}` },
+    })
+    expect(res.status).toBe(503)
+    expect(await res.text()).toBe('KMS signing unavailable')
+    expect(res.headers.get('set-cookie')).toBeNull()
+  })
+})
