@@ -290,11 +290,12 @@ export function getSession<Data extends SessionData>({
     }
 
     if (session?.action === 'destroy') {
+      // Delete the cookie first, so the client is logged out even when the storage fails
+      cookie.delete()
+
       if (session.payload?.sid) {
         await storage?.delete(session.payload.sid)
       }
-
-      cookie.delete()
     }
   }
 

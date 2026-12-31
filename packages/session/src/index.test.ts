@@ -783,10 +783,10 @@ describe('session.delete() with storage', () => {
 describe('asynchronous storage', () => {
   // A storage such as Redis, which applies a change some time after it is called
   const asyncStorage = {
-    delete: async (sid: string) => {
+    delete: vi.fn(async (sid: string) => {
       await new Promise((resolve) => setTimeout(resolve, 10))
       storage.delete(sid)
-    },
+    }),
     get: async (sid: string) => storage.get(sid) ?? null,
     set: vi.fn(async (sid: string, value: TestData) => {
       await new Promise((resolve) => setTimeout(resolve, 10))
@@ -832,6 +832,19 @@ describe('asynchronous storage', () => {
 
     expect(res.status).toBe(500)
     expect(res.headers.get('set-cookie')).toBeNull()
+  })
+
+  it('deletes the session cookie when the session cannot be removed', async () => {
+    asyncStorage.delete.mockRejectedValueOnce(new Error('Connection lost'))
+    const cookie = await encrypt(session.payload)
+    const res = await app.request('/session', {
+      method: 'DELETE',
+      headers: { cookie: `sid=${cookie}` },
+    })
+    const sessionCookie = await getSetCookie(res, 'sid', decrypt)
+
+    expect(res.status).toBe(500)
+    expect(sessionCookie?.value).toBeNull()
   })
 })
 
