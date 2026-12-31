@@ -29,6 +29,9 @@ import { HTTPException } from 'hono/http-exception'
 import type { SSEStreamingApi } from 'hono/streaming'
 import { streamSSE } from './streaming'
 
+// Same limit as the official MCP TypeScript SDK
+const MAX_BATCH_SIZE = 100
+
 type StoredEvent = { streamId: string; eventId: string; message: JSONRPCMessage }
 
 export class StreamableHTTPTransport implements Transport {
@@ -431,6 +434,18 @@ export class StreamableHTTPTransport implements Transport {
 
       // handle batch and single messages
       if (Array.isArray(rawMessage)) {
+        if (rawMessage.length > MAX_BATCH_SIZE) {
+          throw new HTTPException(400, {
+            res: Response.json({
+              jsonrpc: '2.0',
+              error: {
+                code: ErrorCode.InvalidRequest,
+                message: `Invalid Request: Batch must not exceed ${MAX_BATCH_SIZE} messages`,
+              },
+              id: null,
+            }),
+          })
+        }
         messages = rawMessage.map((msg) => JSONRPCMessageSchema.parse(msg))
       } else {
         messages = [JSONRPCMessageSchema.parse(rawMessage)]

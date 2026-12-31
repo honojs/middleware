@@ -847,6 +847,24 @@ describe('MCP helper', () => {
     expect(response.body).toBeNull()
   })
 
+  it.each([
+    [100, 202, 100],
+    [101, 400, 0],
+  ])('should limit batch size: %i messages get %i', async (size, status, handled) => {
+    sessionId = await initializeServer()
+    const onmessage = vi.fn()
+    transport.onmessage = onmessage
+    const batch: JSONRPCMessage[] = Array.from({ length: size }, () => ({
+      jsonrpc: '2.0',
+      method: 'someNotification',
+    }))
+
+    const response = await sendPostRequest(server, batch, sessionId)
+
+    expect(response.status).toBe(status)
+    expect(onmessage).toHaveBeenCalledTimes(handled)
+  })
+
   it('should return 202 with no body for JSON-RPC responses', async () => {
     sessionId = await initializeServer()
 
