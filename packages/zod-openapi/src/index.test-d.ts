@@ -1,4 +1,6 @@
 import type { Hono } from 'hono'
+import { hc } from 'hono/client'
+import type { InferRequestType, InferResponseType } from 'hono/client'
 import { createMiddleware } from 'hono/factory'
 import type { ExtractSchema } from 'hono/types'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -320,10 +322,87 @@ describe('coerce', () => {
     type Actual = ExtractSchema<typeof routes>['/api/users/:id']['$get']['input']
     type Expected = {
       param: {
-        id: unknown
+        id: string
       }
     }
     type verify = Expect<Equal<Expected, Actual>>
+  })
+})
+
+describe('Non-string schemas for string-only targets', () => {
+  const route = createRoute({
+    method: 'get',
+    path: '/users/{id}',
+    request: {
+      params: z.object({ id: z.number().int() }),
+      query: z.object({
+        page: z.coerce.number(),
+        order: z.enum(['asc', 'desc']),
+        tag: z.string().optional(),
+      }),
+      headers: z.object({ 'x-version': z.coerce.number() }),
+      cookies: z.object({ session: z.coerce.number() }),
+    },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: z.object({ id: z.number() }) } },
+        description: 'Get a user',
+      },
+    },
+  })
+
+  const app = new OpenAPIHono().openapi(route, (c) => {
+    // Validated output keeps the schema output types
+    expectTypeOf(c.req.valid('param')).toEqualTypeOf<{ id: number }>()
+    expectTypeOf(c.req.valid('query')).toEqualTypeOf<{
+      page: number
+      order: 'asc' | 'desc'
+      tag?: string | undefined
+    }>()
+    expectTypeOf(c.req.valid('header')).toEqualTypeOf<{ 'x-version': number }>()
+    expectTypeOf(c.req.valid('cookie')).toEqualTypeOf<{ session: number }>()
+    return c.json({ id: c.req.valid('param').id }, 200)
+  })
+
+  it('Should map the input to the types the client actually sends', () => {
+    type Input = ExtractSchema<typeof app>['/users/:id']['$get']['input']
+    expectTypeOf<Input['param']>().toEqualTypeOf<{ id: string }>()
+    expectTypeOf<Input['query']>().toEqualTypeOf<{
+      page: string | string[]
+      order: 'asc' | 'desc'
+      tag?: string | undefined
+    }>()
+    expectTypeOf<Input['header']>().toEqualTypeOf<{ 'x-version': string }>()
+    expectTypeOf<Input['cookie']>().toEqualTypeOf<{ session: string }>()
+  })
+
+  it('Should type the RPC client request and response', () => {
+    const client = hc<typeof app>('http://localhost')
+    const $get = client.users[':id'].$get
+
+    expectTypeOf<InferRequestType<typeof $get>['param']>().toEqualTypeOf<{ id: string }>()
+    expectTypeOf<InferResponseType<typeof $get>>().toEqualTypeOf<{ id: number }>()
+
+    const query = { page: '1', order: 'asc' } as const
+    const header = { 'x-version': '1' }
+    const cookie = { session: '1' }
+    expectTypeOf($get).toBeCallableWith({ param: { id: '1' }, query, header, cookie })
+    // @ts-expect-error path params are sent as strings
+    void $get({ param: { id: 1 }, query, header, cookie })
+  })
+
+  it('Should keep string schemas unchanged', () => {
+    const app = new OpenAPIHono().openapi(
+      createRoute({
+        method: 'get',
+        path: '/posts/{slug}',
+        request: { params: z.object({ slug: z.string() }) },
+        responses: { 200: { description: 'Get a post' } },
+      }),
+      (c) => c.body(null, 200)
+    )
+    type Input = ExtractSchema<typeof app>['/posts/:slug']['$get']['input']
+    expectTypeOf<Input>().toEqualTypeOf<{ param: { slug: string } }>()
   })
 })
 
