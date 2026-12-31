@@ -222,6 +222,40 @@ describe('RSS Plugin', () => {
     expect(rssContent).toContain('<description>The &quot;best&quot; guide.</description>')
   })
 
+  it.each([
+    ['content before name', '<meta content="Install Hono." name="description" />'],
+    [
+      'another attribute before name',
+      '<meta data-rh="true" name="description" content="Install Hono.">',
+    ],
+    [
+      'another attribute between name and content',
+      '<meta name="description" data-note="a > b" content="Install Hono.">',
+    ],
+    ['uppercase names', '<META NAME="Description" CONTENT="Install Hono.">'],
+    [
+      'another meta tag first',
+      '<meta property="og:description" content="Shared."><meta content="Install Hono." name="description">',
+    ],
+  ])('should read a description with %s', async (_, meta) => {
+    const app = new Hono()
+    app.get('/guide', (c) => c.html(`<html><head><title>Guide</title>${meta}</head></html>`))
+
+    await toSSG(app, mockFsModule, {
+      plugins: [
+        rssPlugin({
+          baseUrl: 'https://example.com',
+          feedTitle: 'Test Feed',
+          feedDescription: 'This is a test RSS feed.',
+        }),
+      ],
+      dir: DEFAULT_OUTPUT_DIR,
+    })
+
+    const rssContent = writtenFiles[path.join(DEFAULT_OUTPUT_DIR, 'rss.xml')]
+    expect(rssContent).toContain('<description>Install Hono.</description>')
+  })
+
   it('should read a title and description that span several lines', async () => {
     const app = new Hono()
     app.get('/guide', (c) =>
