@@ -1,5 +1,15 @@
 # @hono/trpc-server
 
+## 0.5.0
+
+### Minor Changes
+
+- [#2451](https://github.com/honojs/middleware/pull/2451) [`988ed9e`](https://github.com/honojs/middleware/commit/988ed9eccd7c5f112ea343338a99c57773110a75) Thanks [@devag7](https://github.com/devag7)! - feat(trpc-server): accept an `Env` generic so the `createContext` context is typed, e.g. `trpcServer<{ Bindings: { DB: D1Database } }>(...)` makes `c.env.DB` type-safe
+
+### Patch Changes
+
+- [#2456](https://github.com/honojs/middleware/pull/2456) [`0dddadd`](https://github.com/honojs/middleware/commit/0dddaddd9731872141cff61a331bb327e70e8fe6) Thanks [@xcscxr](https://github.com/xcscxr)! - Keep the `env` returned by `createContext` instead of replacing it with `c.env`
+
 ## 0.4.4
 
 ### Patch Changes

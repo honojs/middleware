@@ -1,5 +1,11 @@
 # @hono/ssg-plugins-essential
 
+## 0.1.5
+
+### Patch Changes
+
+- [#2470](https://github.com/honojs/middleware/pull/2470) [`6d55303`](https://github.com/honojs/middleware/commit/6d5530386a0f409d843827d2a3a35e3d1877250a) Thanks [@MohitDesabathina](https://github.com/MohitDesabathina)! - Include page titles in the RSS feed when the opening title tag has attributes.
+
 ## 0.1.4
 
 ### Patch Changes

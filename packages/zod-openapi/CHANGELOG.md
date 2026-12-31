@@ -1,5 +1,18 @@
 # @hono/zod-openapi
 
+## 1.8.0
+
+### Minor Changes
+
+- [#2362](https://github.com/honojs/middleware/pull/2362) [`69175ef`](https://github.com/honojs/middleware/commit/69175efdfc5b64bfae0c3ecb5f6109b17d8207b1) Thanks [@SampsonM](https://github.com/SampsonM)! - fix(zod-openapi): reject unknown keys in `createRoute` so typos such as `middlewares` are compile errors instead of silently skipped middleware
+
+- [#2295](https://github.com/honojs/middleware/pull/2295) [`f8bfff2`](https://github.com/honojs/middleware/commit/f8bfff22521876a64b64f843a91cf6efc63985df) Thanks [@pedrorubinger](https://github.com/pedrorubinger)! - fix(zod-openapi): type `param`, `query`, `header` and `cookie` inputs as the strings the client actually sends. Schemas like `z.number()` or `z.coerce.number()` no longer produce `number` or `unknown` in the RPC client, matching `@hono/zod-validator`
+
+### Patch Changes
+
+- Updated dependencies [[`34056af`](https://github.com/honojs/middleware/commit/34056afc3bc1bd0444ff25b17aa7bbf817a7e129)]:
+  - @hono/zod-validator@0.9.4
+
 ## 1.7.3
 
 ### Patch Changes

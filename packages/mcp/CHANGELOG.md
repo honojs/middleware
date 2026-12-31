@@ -1,5 +1,15 @@
 # @hono/mcp
 
+## 0.4.6
+
+### Patch Changes
+
+- [#2476](https://github.com/honojs/middleware/pull/2476) [`ebda568`](https://github.com/honojs/middleware/commit/ebda56855f3099f1c26e021f3637f13e1b7c9f46) Thanks [@Udene1](https://github.com/Udene1)! - Reject JSON-RPC batches of more than 100 messages with a 400 error.
+
+- [#2465](https://github.com/honojs/middleware/pull/2465) [`2689ca8`](https://github.com/honojs/middleware/commit/2689ca89f85f77cfa6e1f9a0978a0704b07b7a1a) Thanks [@davidbolton1](https://github.com/davidbolton1)! - Send `resource_metadata` when a token is rejected and use the RFC 6750 error codes in the `bearerAuth` challenge
+
+- [#2460](https://github.com/honojs/middleware/pull/2460) [`48c2409`](https://github.com/honojs/middleware/commit/48c2409d28f87d9b788276282b4a6d1f9e12a362) Thanks [@jomylak](https://github.com/jomylak)! - Advertise `none` in `token_endpoint_auth_methods_supported`, since the token endpoint accepts public clients
+
 ## 0.4.5
 
 ### Patch Changes
