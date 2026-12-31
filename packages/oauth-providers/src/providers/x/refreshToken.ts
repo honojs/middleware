@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception'
 import { toQueryParams } from '../../utils/objectToQuery'
-import type { XErrorResponse, XTokenResponse } from './types'
+import type { XApiErrorResponse, XErrorResponse, XTokenResponse } from './types'
 
 export async function refreshToken(
   client_id: string,
@@ -19,10 +19,17 @@ export async function refreshToken(
       'Content-Type': 'application/x-www-form-urlencoded',
       Authorization: `Basic ${authToken}`,
     },
-  }).then((res) => res.json())) as XTokenResponse | XErrorResponse
+  }).then((res) => res.json())) as XTokenResponse | XErrorResponse | XApiErrorResponse
 
   if ('error_description' in response) {
     throw new HTTPException(400, { message: response.error_description })
+  }
+
+  // X API errors, such as a rate limit, have a `title` and a `detail` instead
+  if (!('access_token' in response)) {
+    throw new HTTPException(400, {
+      message: response.detail ?? response.title ?? 'Failed to refresh the token',
+    })
   }
 
   return response

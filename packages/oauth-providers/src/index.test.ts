@@ -1124,6 +1124,23 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(xRefreshTokenError.error_description)
       })
+
+      it.each([
+        [{ title: 'Too Many Requests', detail: 'Rate limit exceeded' }, 'Rate limit exceeded'],
+        [{ title: 'Service Unavailable' }, 'Service Unavailable'],
+        [{}, 'Failed to refresh the token'],
+      ])('Should throw when the X API rejects the refresh: %j', async (body, message) => {
+        server.use(
+          http.post('https://api.twitter.com/2/oauth2/token', () =>
+            HttpResponse.json(body, { status: 429 })
+          )
+        )
+
+        const res = await app.request('/x/refresh')
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe(message)
+      })
     })
 
     describe('Revoke Token', () => {
