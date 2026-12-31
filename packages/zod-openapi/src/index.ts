@@ -857,8 +857,21 @@ export class OpenAPIHono<
   declare notFound: (handler: NotFoundHandler<E>) => OpenAPIHono<E, S, BasePath>
 }
 
+/**
+ * Maps every key of `R` that is not a `RouteConfig` key to `never`.
+ *
+ * `createRoute` infers `R` from its argument, and TypeScript does not run
+ * excess property checks against an inferred type parameter. Without this, a
+ * typo such as `middlewares: [auth]` compiles, and the middleware never runs.
+ * OpenAPI `x-` extensions stay allowed: they are part of `keyof RouteConfig`.
+ * `getRoutingPath` is there when the config spreads another route.
+ */
+type NoUnknownRouteConfigKeys<R> = {
+  [K in Exclude<keyof R, keyof RouteConfig | 'getRoutingPath'>]: never
+}
+
 export const createRoute = <P extends string, R extends Omit<RouteConfig, 'path'> & { path: P }>(
-  routeConfig: R
+  routeConfig: R & NoUnknownRouteConfigKeys<R>
 ): R & {
   getRoutingPath(): ConvertPathType<R['path']>
 } => {
