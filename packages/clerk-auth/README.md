@@ -96,6 +96,8 @@ export default app
 
 ## Using `acceptsToken` to verify other types of token
 
+`acceptsToken` is an option of `getAuth()`, not of `clerkMiddleware()`: the middleware options omit it (`Omit<AuthenticateRequestOptions, 'acceptsToken'>`) and the middleware authenticates with `acceptsToken: 'any'` internally. To verify a specific token type — `session_token` (the default), `api_key`, `oauth_token`, or `machine_token` — pass it to `getAuth()` as a single value, an array of values, or `'any'`. For example, to accept OAuth tokens, use `getAuth(c, { acceptsToken: 'oauth_token' })`.
+
 ```ts
 import { clerkMiddleware, getAuth } from '@hono/clerk-auth'
 import { Hono } from 'hono'
