@@ -168,10 +168,10 @@ function zValidatorFunction<
   // A name that the schema also spells in lowercase stays as Hono passes it, so that spelling keeps working.
   const caseInsensitiveKeymap =
     headerKeys &&
-    Object.fromEntries(
+    new Map(
       headerKeys
         .filter((key) => !headerKeys.includes(key.toLowerCase()))
-        .map((key) => [key.toLowerCase(), key])
+        .map((key) => [key.toLowerCase(), key] as const)
     )
 
   // @ts-expect-error not typed well
@@ -182,7 +182,7 @@ function zValidatorFunction<
     // this might not match the Zod schema, so we want to make sure that we account for that when parsing the schema.
     if (caseInsensitiveKeymap) {
       validatorValue = Object.fromEntries(
-        Object.entries(value).map(([key, value]) => [caseInsensitiveKeymap[key] || key, value])
+        Object.entries(value).map(([key, value]) => [caseInsensitiveKeymap.get(key) || key, value])
       )
     }
 
