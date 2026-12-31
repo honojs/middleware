@@ -768,6 +768,35 @@ describe('OAuth Middleware', () => {
   })
 
   describe('githubAuth middleware', () => {
+    describe.each(['app', 'oauth-app'])('PKCE with /github/%s', (path) => {
+      it('Should send the challenge of the verifier in the cookie', async () => {
+        const res = await app.request(`/github/${path}`)
+        const { searchParams } = new URL(res.headers.get('location') ?? '')
+        const verifier = /code-verifier=([^;]+)/.exec(res.headers.get('set-cookie') ?? '')?.[1]
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
+        expect(searchParams.get('code_challenge_method')).toBe('S256')
+        expect(searchParams.get('code_challenge')).toBe(Buffer.from(digest).toString('base64url'))
+      })
+
+      it.each([
+        ['the verifier', '; code-verifier=valid-code-verifier', 'valid-code-verifier'],
+        ['no verifier for a login that started without one', '', undefined],
+      ])('Should exchange the code with %s', async (_, cookie, expected) => {
+        let body: { code_verifier?: string } = {}
+        server.use(
+          http.post('https://github.com/login/oauth/access_token', async ({ request }) => {
+            body = (await request.json()) as typeof body
+            return HttpResponse.json(githubToken)
+          })
+        )
+        const res = await app.request(`/github/${path}?code=${dummyCode}&state=valid-state`, {
+          headers: { cookie: `state=valid-state${cookie}` },
+        })
+        expect(res.status).toBe(200)
+        expect(body.code_verifier).toBe(expected)
+      })
+    })
+
     describe('Github with Github App', () => {
       it('Should redirect', async () => {
         const res = await app.request('/github/app')

@@ -4,6 +4,7 @@ import { getCookie, setCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 
 import { checkAuthorizationError } from '../../utils/checkAuthorizationError'
+import { getCodeChallenge } from '../../utils/getCodeChallenge'
 import { getRandomState } from '../../utils/getRandomState'
 import { AuthFlow } from './authFlow'
 import type { GitHubScope } from './types'
@@ -25,6 +26,7 @@ export function githubAuth(options: {
       state: newState,
       oauthApp: options.oauthApp || false,
       code: c.req.query('code'),
+      codeVerifier: getCookie(c, 'code-verifier'),
     })
 
     // Avoid CSRF attack by checking state
@@ -47,13 +49,21 @@ export function githubAuth(options: {
         secure: true,
         sameSite: 'Lax',
       })
+      const { codeVerifier, codeChallenge } = await getCodeChallenge()
+      setCookie(c, 'code-verifier', codeVerifier, {
+        maxAge: 60 * 10,
+        httpOnly: true,
+        path: '/',
+        secure: true,
+        sameSite: 'Lax',
+      })
 
       // OAuth apps can't have multiple callback URLs, but GitHub Apps can.
       // As such, we want to make sure we call back to the same location
       // for GitHub apps and not the first configured callbackURL in the app config.
       return c.redirect(
         auth
-          .redirect()
+          .redirect(codeChallenge)
           .concat(
             options.oauthApp
               ? ''
