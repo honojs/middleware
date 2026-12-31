@@ -186,7 +186,7 @@ app.get('/', async (c) => {
 export default app
 ```
 
-The promises returned by `delete` and `set` are awaited before the response is sent.
+The promises returned by `delete` and `set` are awaited before the response is sent. To not delay the response, return nothing and use `waitUntil()`, as in the Cloudflare KV example.
 
 See also:
 
