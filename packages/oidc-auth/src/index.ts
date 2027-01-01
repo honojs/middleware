@@ -648,7 +648,8 @@ export const oidcAuthMiddleware = (): MiddlewareHandler => {
       throw new HTTPException(500, { message: 'Invalid session' })
     }
     await next()
-    c.res.headers.set('Cache-Control', 'private, no-cache')
+    // Unlike `c.res.headers.set()`, `c.header()` also works when the headers of the response are immutable (`fetch()`)
+    c.header('Cache-Control', 'private, no-cache')
     // Workaround to set the session cookie when the response is returned by the origin server,
     // unless the handler has revoked the session
     const session_jwt = c.get('oidcAuthJwt')

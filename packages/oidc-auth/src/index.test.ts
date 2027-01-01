@@ -239,6 +239,18 @@ describe('oidcAuthMiddleware()', () => {
     expect(res.status).toBe(200)
     expect(await res.text()).toBe(`Hello ${MOCK_EMAIL}! Refresh token: DUMMY_REFRESH_TOKEN`)
   })
+  test('Should not throw if the headers of the response are immutable', async () => {
+    const app = new Hono()
+    app.use('/*', oidcAuthMiddleware())
+    // The headers of `Response.redirect()` are immutable, like those of a response from `fetch()`
+    app.get('/*', () => Response.redirect('http://localhost/next'))
+    const res = await app.request('http://localhost/', {
+      headers: { cookie: `oidc-auth=${MOCK_JWT_ACTIVE_SESSION}` },
+    })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('http://localhost/next')
+    expect(res.headers.get('cache-control')).toBe('private, no-cache')
+  })
   test('Should respond with 200 OK with renewed refresh token', async () => {
     const req = new Request('http://localhost/', {
       method: 'GET',
