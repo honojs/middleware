@@ -1,5 +1,11 @@
 # @hono/trpc-server
 
+## 0.5.1
+
+### Patch Changes
+
+- [#2486](https://github.com/honojs/middleware/pull/2486) [`b4f884a`](https://github.com/honojs/middleware/commit/b4f884a69f42e9a4cc0d141ce8713e68c19168d5) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Respect an explicit empty-string `endpoint` option instead of falling back to `'/trpc'`.
+
 ## 0.5.0
 
 ### Minor Changes

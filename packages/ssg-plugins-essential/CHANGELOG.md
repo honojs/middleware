@@ -1,5 +1,11 @@
 # @hono/ssg-plugins-essential
 
+## 0.1.6
+
+### Patch Changes
+
+- [#2482](https://github.com/honojs/middleware/pull/2482) [`ab4b9f8`](https://github.com/honojs/middleware/commit/ab4b9f858994ca27eba3429aba9f4f8762c7a732) Thanks [@TheMahe](https://github.com/TheMahe)! - Read the page description for the RSS feed from `<meta>` tags with the attributes in any order
+
 ## 0.1.5
 
 ### Patch Changes

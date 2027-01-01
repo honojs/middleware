@@ -1,5 +1,11 @@
 # @hono/mcp
 
+## 0.4.7
+
+### Patch Changes
+
+- [#2483](https://github.com/honojs/middleware/pull/2483) [`4ccc682`](https://github.com/honojs/middleware/commit/4ccc6827742d3ff040f96ba7c9bd0c61e46a7fcd) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Parse JSON request bodies with case-insensitive `Content-Type` headers in OAuth authorize and revoke handlers.
+
 ## 0.4.6
 
 ### Patch Changes
