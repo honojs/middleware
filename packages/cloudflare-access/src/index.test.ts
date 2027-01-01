@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import crypto from 'crypto'
 import { promisify } from 'util'
 import { cloudflareAccess } from '.'
+import type { CloudflareAccessAlgorithm } from '.'
 
 const generateKeyPair = promisify(crypto.generateKeyPair)
 
@@ -883,7 +884,17 @@ describe('Cloudflare Access middleware', async () => {
     const jwk1 = publicKeyToJWK(keyPair1.publicKey)
     vi.stubGlobal('fetch', () =>
       Response.json({
-        keys: [{ kid: 'ec-key', kty: 'EC', use: 'sig', crv: 'P-256', x: 'abc', y: 'def' }, jwk1],
+        keys: [
+          {
+            kid: 'ec-key',
+            kty: 'EC',
+            use: 'sig',
+            crv: 'P-256',
+            x: 'abc',
+            y: 'def',
+          },
+          jwk1,
+        ],
       })
     )
 
@@ -938,7 +949,10 @@ describe('Cloudflare Access middleware', async () => {
   it('Should skip keys with key_ops that does not include verify', async () => {
     const jwk1 = publicKeyToJWK(keyPair1.publicKey)
     // Key with key_ops that doesn't include 'verify' — should be skipped
-    const encryptOnlyKey = { ...publicKeyToJWK(keyPair2.publicKey), key_ops: ['encrypt'] }
+    const encryptOnlyKey = {
+      ...publicKeyToJWK(keyPair2.publicKey),
+      key_ops: ['encrypt'],
+    }
     vi.stubGlobal('fetch', () =>
       Response.json({
         keys: [encryptOnlyKey, jwk1],
@@ -1084,7 +1098,10 @@ describe('Cloudflare Access middleware', async () => {
       const token = generateJWTWithHeader(
         keyPair3.privateKey,
         { alg: 'RS256', typ: 'JWT', kid },
-        { sub: '1234567890', iss: 'https://my-cool-team-name.cloudflareaccess.com' }
+        {
+          sub: '1234567890',
+          iss: 'https://my-cool-team-name.cloudflareaccess.com',
+        }
       )
       const res = await app.request('http://localhost/hello-behind-access', {
         headers: { 'cf-access-jwt-assertion': token },
@@ -1106,5 +1123,170 @@ describe('Cloudflare Access middleware', async () => {
     })
     expect(res.status).toBe(401)
     expect(await res.text()).toBe('Authentication error: Unable to decode Bearer token')
+  })
+
+  describe('ML-DSA-44', () => {
+    const issuer = 'https://my-cool-team-name.cloudflareaccess.com'
+
+    // Node.js has ML-DSA from version 24
+    const generateMlDsaKeyPair = () => {
+      try {
+        return crypto.generateKeyPairSync('ml-dsa-44')
+      } catch {
+        return null
+      }
+    }
+    const pqKeyPair = generateMlDsaKeyPair()
+    const pqKeyPair2 = generateMlDsaKeyPair()
+
+    // The runtime tests below do not use the value of this key
+    const fakeJWK = {
+      kid: 'pq',
+      kty: 'AKP',
+      alg: 'ML-DSA-44',
+      use: 'sig',
+      pub: 'AAAA',
+    }
+    const pqJWK = (kid = 'pq', pair = pqKeyPair) =>
+      pair ? { ...pair.publicKey.export({ format: 'jwk' }), kid, use: 'sig' } : fakeJWK
+
+    const createToken = (
+      sign: (data: Buffer) => Uint8Array,
+      header: Record<string, unknown> = {},
+      payload: Record<string, unknown> = {}
+    ) => {
+      const now = Math.floor(Date.now() / 1000)
+      const data = [
+        { alg: 'ML-DSA-44', typ: 'JWT', kid: 'pq', ...header },
+        {
+          sub: '1234567890',
+          iss: issuer,
+          iat: now,
+          exp: now + 3600,
+          ...payload,
+        },
+      ]
+        .map((part) => base64URLEncode(JSON.stringify(part)))
+        .join('.')
+      return `${data}.${Buffer.from(sign(Buffer.from(data))).toString('base64url')}`
+    }
+    const signWith = (pair: typeof pqKeyPair) => (data: Buffer) =>
+      crypto.sign(null, data, pair!.privateKey)
+
+    const setup = (keys: object[], algorithms?: CloudflareAccessAlgorithm[]) => {
+      const fetchSpy = vi.fn((_url: string) => Promise.resolve(Response.json({ keys })))
+      vi.stubGlobal('fetch', fetchSpy)
+      const pqApp = new Hono()
+      pqApp.use('/*', cloudflareAccess('my-cool-team-name', undefined, { algorithms }))
+      pqApp.get('/', (c) => c.text('foo'))
+      const request = async (token: string) => {
+        const res = await pqApp.request('/', {
+          headers: { 'cf-access-jwt-assertion': token },
+        })
+        return [res.status, await res.text()]
+      }
+      return { request, fetchSpy }
+    }
+
+    const rsaJWK = publicKeyToJWK(keyPair1.publicKey)
+    const rsaToken = () =>
+      generateJWTWithHeader(
+        keyPair1.privateKey,
+        { alg: 'RS256', typ: 'JWT', kid: rsaJWK.kid },
+        { sub: '1234567890', iss: issuer }
+      )
+    const ok = [200, 'foo']
+    const invalidToken = [401, 'Authentication error: Invalid Token']
+    const invalidAlgorithm = [401, 'Authentication error: Invalid token algorithm']
+
+    it('Should only accept RS256 and use the certs endpoint by default', async () => {
+      const { request, fetchSpy } = setup([rsaJWK])
+      expect(await request(createToken(() => new Uint8Array(2420)))).toEqual(invalidAlgorithm)
+      expect(await request(rsaToken())).toEqual(ok)
+      expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([`${issuer}/cdn-cgi/access/certs`])
+    })
+
+    it('Should reject RS256 tokens when only ML-DSA-44 is accepted', async () => {
+      const { request } = setup([rsaJWK], ['ML-DSA-44'])
+      expect(await request(rsaToken())).toEqual(invalidAlgorithm)
+    })
+
+    it('Should throw when algorithms is empty or has an unknown algorithm', () => {
+      for (const algorithms of [[], ['none'], ['toString']]) {
+        expect(() =>
+          cloudflareAccess('my-cool-team-name', undefined, {
+            algorithms: algorithms as CloudflareAccessAlgorithm[],
+          })
+        ).toThrow('Invalid algorithms')
+      }
+    })
+
+    it('Should not use an RSA key for an ML-DSA-44 token', async () => {
+      const { request } = setup([rsaJWK], ['RS256', 'ML-DSA-44'])
+      const sign = (data: Buffer) => crypto.sign('RSA-SHA256', data, keyPair1.privateKey)
+      expect(await request(createToken(sign, { kid: rsaJWK.kid }))).toEqual(invalidToken)
+      expect(await request(createToken(sign, { kid: undefined }))).toEqual(invalidToken)
+    })
+
+    it('Should keep RS256 working in a runtime without ML-DSA-44', async () => {
+      const importKey = crypto.webcrypto.subtle.importKey.bind(crypto.webcrypto.subtle)
+      vi.spyOn(globalThis.crypto.subtle, 'importKey').mockImplementation((async (
+        ...args: Parameters<typeof importKey>
+      ) => {
+        if ((args[2] as { name: string }).name === 'ML-DSA-44') {
+          throw new DOMException('Unrecognized algorithm name', 'NotSupportedError')
+        }
+        return importKey(...args)
+      }) as typeof globalThis.crypto.subtle.importKey)
+
+      const { request, fetchSpy } = setup([rsaJWK, fakeJWK], ['RS256', 'ML-DSA-44'])
+      expect(await request(rsaToken())).toEqual(ok)
+      expect(await request(createToken(() => new Uint8Array(2420)))).toEqual([
+        500,
+        'Authentication error: This runtime does not support ML-DSA-44',
+      ])
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+
+    describe.skipIf(!pqKeyPair)('with runtime support', () => {
+      it('Should accept a valid token and use the keys endpoint', async () => {
+        const { request, fetchSpy } = setup([rsaJWK, pqJWK()], ['ML-DSA-44'])
+        expect(await request(createToken(signWith(pqKeyPair)))).toEqual(ok)
+        expect(await request(createToken(signWith(pqKeyPair), { kid: undefined }))).toEqual(ok)
+        expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([`${issuer}/cdn-cgi/access/keys`])
+      })
+
+      it('Should accept both algorithms when both are configured', async () => {
+        const { request } = setup([rsaJWK, pqJWK()], ['RS256', 'ML-DSA-44'])
+        expect(await request(rsaToken())).toEqual(ok)
+        expect(await request(createToken(signWith(pqKeyPair)))).toEqual(ok)
+      })
+
+      it('Should reject a token signed with another key', async () => {
+        const { request } = setup([pqJWK(), pqJWK('pq2', pqKeyPair2)], ['ML-DSA-44'])
+        expect(await request(createToken(signWith(pqKeyPair2)))).toEqual(invalidToken)
+        expect(await request(createToken(signWith(pqKeyPair2), { kid: 'pq2' }))).toEqual(ok)
+      })
+
+      it('Should reject a changed payload and a shortened signature', async () => {
+        const { request } = setup([pqJWK()], ['ML-DSA-44'])
+        const token = createToken(signWith(pqKeyPair))
+        const [header, , signature] = token.split('.')
+        const other = createToken(signWith(pqKeyPair), {}, { sub: 'someone-else' }).split('.')[1]
+        expect(await request(`${header}.${other}.${signature}`)).toEqual(invalidToken)
+        expect(await request(token.slice(0, -4))).toEqual(invalidToken)
+      })
+
+      it('Should not use an ML-DSA-44 key for an RS256 token', async () => {
+        const { request } = setup([rsaJWK, pqJWK()], ['RS256', 'ML-DSA-44'])
+        const token = createToken(signWith(pqKeyPair), { alg: 'RS256' })
+        expect(await request(token)).toEqual(invalidToken)
+      })
+
+      it('Should skip AKP keys of another algorithm', async () => {
+        const { request } = setup([{ ...pqJWK(), alg: 'ML-DSA-65' }], ['ML-DSA-44'])
+        expect(await request(createToken(signWith(pqKeyPair)))).toEqual(invalidToken)
+      })
+    })
   })
 })

@@ -20,6 +20,26 @@ export type CloudflareAccessVariables = {
   accessPayload: CloudflareAccessPayload
 }
 
+export type CloudflareAccessAlgorithm = 'RS256' | 'ML-DSA-44'
+
+export type CloudflareAccessOptions = {
+  /**
+   * Signature algorithms to accept. Add `ML-DSA-44` for applications that use post-quantum JWT signing.
+   * @default ['RS256']
+   */
+  algorithms?: CloudflareAccessAlgorithm[]
+}
+
+// `key` is null when the runtime does not support the algorithm
+type PublicKey = { alg: CloudflareAccessAlgorithm; key: CryptoKey | null }
+
+type JWK = JsonWebKey & { kid?: string }
+
+const KEY_TYPES: Record<CloudflareAccessAlgorithm, string> = {
+  RS256: 'RSA',
+  'ML-DSA-44': 'AKP',
+}
+
 type DecodedToken = {
   header: { alg: string; typ?: string; kid?: string; crit?: string[] }
   payload: CloudflareAccessPayload
@@ -35,12 +55,18 @@ declare module 'hono' {
 
 export const cloudflareAccess = (
   accessTeamName: string,
-  aud?: string | string[]
+  aud?: string | string[],
+  options: CloudflareAccessOptions = {}
 ): MiddlewareHandler => {
   if (!/^[a-zA-Z0-9-]+$/.test(accessTeamName)) {
     throw new Error('Invalid accessTeamName: must contain only alphanumeric characters and hyphens')
   }
   accessTeamName = accessTeamName.toLowerCase()
+
+  const algorithms = options.algorithms ?? ['RS256']
+  if (algorithms.length === 0 || !algorithms.every((alg) => Object.hasOwn(KEY_TYPES, alg))) {
+    throw new Error("Invalid algorithms: must contain 'RS256', 'ML-DSA-44' or both")
+  }
 
   const allowedAuds = aud ? (Array.isArray(aud) ? aud : [aud]) : []
 
@@ -51,11 +77,11 @@ export const cloudflareAccess = (
   }
 
   // This var will hold already imported jwt keys, this reduces the load of importing the key on every request
-  let cacheKeys: Record<string, CryptoKey> = Object.create(null) as Record<string, CryptoKey>
+  let cacheKeys: Record<string, PublicKey> = Object.create(null) as Record<string, PublicKey>
   let cacheExpiration = 0
 
   async function refreshKeys() {
-    const publicKeys = await getPublicKeys(accessTeamName)
+    const publicKeys = await getPublicKeys(accessTeamName, algorithms)
     cacheKeys = publicKeys.keys
     cacheExpiration = publicKeys.cacheExpiration
   }
@@ -80,7 +106,7 @@ export const cloudflareAccess = (
     }
 
     // Validate algorithm
-    if (token.header.alg !== 'RS256') {
+    if (!(algorithms as string[]).includes(token.header.alg)) {
       return c.text('Authentication error: Invalid token algorithm', 401)
     }
 
@@ -143,8 +169,10 @@ export const cloudflareAccess = (
   })
 }
 
-async function getPublicKeys(accessTeamName: string) {
-  const jwtUrl = `https://${accessTeamName}.cloudflareaccess.com/cdn-cgi/access/certs`
+async function getPublicKeys(accessTeamName: string, algorithms: CloudflareAccessAlgorithm[]) {
+  // `certs` only has RS256 keys, `keys` has the RS256 and ML-DSA-44 keys
+  const path = algorithms.includes('ML-DSA-44') ? 'keys' : 'certs'
+  const jwtUrl = `https://${accessTeamName}.cloudflareaccess.com/cdn-cgi/access/${path}`
 
   const result = await fetch(jwtUrl, {
     method: 'GET',
@@ -166,20 +194,25 @@ async function getPublicKeys(accessTeamName: string) {
     })
   }
 
-  const data = (await result.json()) as { keys: (JsonWebKey & { kid?: string })[] }
+  const data = (await result.json()) as { keys: JWK[] }
 
   // Because we keep CryptoKey's in memory between requests, we need to make sure they are refreshed once in a while
   const cacheExpiration = Math.floor(Date.now() / 1000) + 3600 // 1h
 
   // No prototype, so a kid such as "constructor" cannot resolve to an inherited property
-  const importedKeys: Record<string, CryptoKey> = Object.create(null) as Record<string, CryptoKey>
+  const importedKeys: Record<string, PublicKey> = Object.create(null) as Record<string, PublicKey>
   for (const key of data.keys) {
     // Skip keys without kid — we need it to index into the cache for key selection
     if (!key.kid) {
       continue
     }
-    // RFC 7517 §4.1-4.3: Only import RSA keys intended for signature verification
-    if (key.kty !== 'RSA') {
+    // RFC 7517 §4.1-4.3: Only import keys of an accepted algorithm intended for signature verification
+    const alg = algorithms.find((alg) => KEY_TYPES[alg] === key.kty)
+    if (!alg) {
+      continue
+    }
+    // RFC 9964: an AKP key is for the one algorithm named in its "alg"
+    if (key.kty === 'AKP' && key.alg !== alg) {
       continue
     }
     if (key.use && key.use !== 'sig') {
@@ -189,7 +222,21 @@ async function getPublicKeys(accessTeamName: string) {
     if (key.key_ops && !key.key_ops.includes('verify')) {
       continue
     }
-    importedKeys[key.kid] = await crypto.subtle.importKey(
+    importedKeys[key.kid] = { alg, key: await importPublicKey(key, alg) }
+  }
+
+  return {
+    keys: importedKeys,
+    cacheExpiration: cacheExpiration,
+  }
+}
+
+async function importPublicKey(
+  key: JWK,
+  alg: CloudflareAccessAlgorithm
+): Promise<CryptoKey | null> {
+  if (alg === 'RS256') {
+    return crypto.subtle.importKey(
       'jwk',
       key,
       {
@@ -201,9 +248,14 @@ async function getPublicKeys(accessTeamName: string) {
     )
   }
 
-  return {
-    keys: importedKeys,
-    cacheExpiration: cacheExpiration,
+  try {
+    return await crypto.subtle.importKey('jwk', key, { name: alg }, false, ['verify'])
+  } catch (error) {
+    // Keep RS256 tokens working in a runtime without ML-DSA-44
+    if (error instanceof Error && error.name === 'NotSupportedError') {
+      return null
+    }
+    throw error
   }
 }
 
@@ -260,7 +312,7 @@ function decodeJsonObject(segment: string): object {
   return value
 }
 
-async function isValidJwtSignature(token: DecodedToken, keys: Record<string, CryptoKey>) {
+async function isValidJwtSignature(token: DecodedToken, keys: Record<string, PublicKey>) {
   const encoder = new TextEncoder()
   const data = encoder.encode([token.raw.header, token.raw.payload].join('.'))
 
@@ -269,7 +321,8 @@ async function isValidJwtSignature(token: DecodedToken, keys: Record<string, Cry
   // RFC 7515 §4.1.4: Use kid to select the verification key when present
   if (token.header.kid) {
     const key = keys[token.header.kid]
-    if (key) {
+    // A key is only used for its own algorithm
+    if (key?.alg === token.header.alg) {
       return validateSingleKey(key, signature, data)
     }
   }
@@ -277,6 +330,9 @@ async function isValidJwtSignature(token: DecodedToken, keys: Record<string, Cry
   // Fall back to trying all keys only when kid is absent
   if (!token.header.kid) {
     for (const key of Object.values(keys)) {
+      if (key.alg !== token.header.alg) {
+        continue
+      }
       const isValid = await validateSingleKey(key, signature, data)
 
       if (isValid) {
@@ -289,12 +345,18 @@ async function isValidJwtSignature(token: DecodedToken, keys: Record<string, Cry
 }
 
 async function validateSingleKey(
-  key: CryptoKey,
+  { alg, key }: PublicKey,
   signature: Uint8Array,
   data: Uint8Array
 ): Promise<boolean> {
+  if (!key) {
+    throw new HTTPException(500, {
+      message: `Authentication error: This runtime does not support ${alg}`,
+    })
+  }
+
   return crypto.subtle.verify(
-    'RSASSA-PKCS1-v1_5',
+    alg === 'RS256' ? 'RSASSA-PKCS1-v1_5' : alg,
     key,
     signature.buffer as ArrayBuffer,
     data.buffer as ArrayBuffer
