@@ -196,6 +196,63 @@ describe('Input types', () => {
   })
 })
 
+describe('Media types that only start with json', () => {
+  it('Should not infer JSON for application/jsonl', () => {
+    const route = createRoute({
+      method: 'post',
+      path: '/lines',
+      request: {
+        body: { content: { 'application/jsonl': { schema: z.string() } }, required: true },
+      },
+      responses: {
+        200: {
+          content: { 'application/jsonl': { schema: z.string() } },
+          description: 'The same lines',
+        },
+      },
+    })
+
+    const routes = new OpenAPIHono().openapi(route, async (c) => c.body(await c.req.text()))
+
+    type Endpoint = ExtractSchema<typeof routes>['/lines']['$post']
+    expectTypeOf<Endpoint['input']>().not.toHaveProperty('json')
+  })
+
+  it('Should accept any response for application/x-ndjson', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/lines',
+      responses: {
+        200: {
+          content: { 'application/x-ndjson': { schema: z.string() } },
+          description: 'Lines',
+        },
+      },
+    })
+
+    expectTypeOf<Response>().toExtend<Awaited<ReturnType<RouteHandler<typeof route>>>>()
+  })
+
+  it('Should infer JSON for application/json with parameters', () => {
+    const route = createRoute({
+      method: 'post',
+      path: '/json',
+      request: {
+        body: {
+          content: { 'application/json; charset=utf-8': { schema: z.object({ id: z.number() }) } },
+          required: true,
+        },
+      },
+      responses: { 200: { description: 'ok' } },
+    })
+
+    const routes = new OpenAPIHono().openapi(route, (c) => c.text(`${c.req.valid('json').id}`))
+
+    type Endpoint = ExtractSchema<typeof routes>['/json']['$post']
+    expectTypeOf<Endpoint['input']>().toEqualTypeOf<{ json: { id: number } }>()
+  })
+})
+
 describe('Form, header and cookie input types', () => {
   it('Should infer form body input', () => {
     const route = createRoute({

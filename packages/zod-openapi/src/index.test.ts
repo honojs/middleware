@@ -920,6 +920,38 @@ describe('JSON and Form', () => {
     })
   })
 
+  it.each(['application/jsonl', 'application/json-seq'])(
+    'Should pass a %s body to the handler without validating it as JSON',
+    async (type) => {
+      const app = new OpenAPIHono()
+      app.openapi(
+        createRoute({
+          method: 'post',
+          path: '/posts',
+          request: {
+            body: { content: { [type]: { schema: z.string() } }, required: true },
+          },
+          responses: {
+            200: {
+              description: 'Post several posts',
+            },
+          },
+        }),
+        async (c) => c.text(await c.req.text())
+      )
+
+      const body = '{"title":"foo"}\n{"title":"bar"}\n'
+      const res = await app.request('/posts', {
+        method: 'POST',
+        body,
+        headers: { 'content-type': type },
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe(body)
+    }
+  )
+
   describe('required', () => {
     const app = new OpenAPIHono()
     app.openapi(
