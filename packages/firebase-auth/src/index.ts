@@ -21,7 +21,7 @@ export interface VerifyFirebaseAuthConfig {
 
 const defaultKVStoreJWKCacheKey = 'verify-firebase-auth-cached-public-key'
 const defaultKeyStoreInitializer = (c: Context<{ Bindings: VerifyFirebaseAuthEnv }>): KeyStorer => {
-  if (c.env.PUBLIC_JWK_CACHE_KV === undefined) {
+  if (c.env?.PUBLIC_JWK_CACHE_KV === undefined) {
     const status = 501
     throw new HTTPException(status, {
       res: new Response('Not Implemented', { status }),
@@ -64,7 +64,7 @@ export const verifyFirebaseAuth = (userConfig: VerifyFirebaseAuthConfig): Middle
     try {
       const idToken = await auth.verifyIdToken(jwt, checkRevoked, {
         FIREBASE_AUTH_EMULATOR_HOST:
-          config.firebaseEmulatorHost ?? c.env.FIREBASE_AUTH_EMULATOR_HOST,
+          config.firebaseEmulatorHost ?? c.env?.FIREBASE_AUTH_EMULATOR_HOST,
       })
       setFirebaseToken(c, idToken)
     } catch (err) {
@@ -141,7 +141,7 @@ export const verifySessionCookieFirebaseAuth = (
     try {
       const idToken = await auth.verifySessionCookie(session, checkRevoked, {
         FIREBASE_AUTH_EMULATOR_HOST:
-          config.firebaseEmulatorHost ?? c.env.FIREBASE_AUTH_EMULATOR_HOST,
+          config.firebaseEmulatorHost ?? c.env?.FIREBASE_AUTH_EMULATOR_HOST,
       })
       setFirebaseToken(c, idToken)
     } catch (err) {
