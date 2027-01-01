@@ -13,9 +13,25 @@ const extractTitleFromHtml = (html: string): string => {
   return match ? collapseWhitespace(match[1]) : ''
 }
 
+// A quoted attribute can contain ">" without ending the tag.
+const META_TAG_PATTERN = /<meta(?=[\s/])(?:[^"'>]|"[^"]*"|'[^']*')*>/gi
+const ATTRIBUTE_PATTERN = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+
 const extractDescriptionFromHtml = (html: string): string | undefined => {
-  const match = html.match(/<meta\s+name=["']description["']\s+content=(["'])(.*?)\1/is)
-  return match ? collapseWhitespace(match[2]) : undefined
+  for (const [tag] of html.matchAll(META_TAG_PATTERN)) {
+    // The attributes can come in any order, and there can be others between them
+    const attributes = new Map(
+      Array.from(tag.matchAll(ATTRIBUTE_PATTERN), ([, name, double, single, unquoted]) => [
+        name.toLowerCase(),
+        double ?? single ?? unquoted,
+      ])
+    )
+    const content = attributes.get('content')
+    if (attributes.get('name')?.toLowerCase() === 'description' && content !== undefined) {
+      return collapseWhitespace(content)
+    }
+  }
+  return undefined
 }
 
 type FeedType = 'rss2'
