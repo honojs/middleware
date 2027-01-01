@@ -13,6 +13,88 @@ beforeEach(() => {
   delete Auth['instance']
 })
 
+describe('without env', () => {
+  const projectId = 'example-project12345'
+  const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
+  const encode = (value: string | ArrayBuffer) => Buffer.from(value as string).toString('base64url')
+
+  let keyStore: KeyStorer
+  let sign: (issuer: string) => Promise<string>
+
+  beforeAll(async () => {
+    const { privateKey, publicKey } = (await crypto.subtle.generateKey(
+      { ...algorithm, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+      true,
+      ['sign', 'verify']
+    )) as CryptoKeyPair
+    const jwk = { ...(await crypto.subtle.exportKey('jwk', publicKey)), kid: 'test-key' }
+    keyStore = {
+      get: <ExpectedValue>() => Promise.resolve([jwk] as ExpectedValue),
+      put: () => Promise.resolve(),
+    }
+    sign = async (issuer) => {
+      const now = Math.floor(Date.now() / 1000)
+      const header = { alg: 'RS256', kid: 'test-key', typ: 'JWT' }
+      const payload = {
+        iss: `${issuer}/${projectId}`,
+        aud: projectId,
+        sub: 'user-1',
+        auth_time: now - 10,
+        iat: now - 10,
+        exp: now + 3600,
+      }
+      const data = [header, payload].map((part) => encode(JSON.stringify(part))).join('.')
+      const signature = await crypto.subtle.sign(
+        algorithm,
+        privateKey,
+        new TextEncoder().encode(data)
+      )
+      return `${data}.${encode(signature)}`
+    }
+  })
+
+  it('should accept a valid ID token', async () => {
+    const app = new Hono()
+    app.use(verifyFirebaseAuth({ projectId, keyStore, disableErrorLog: true }))
+    app.get('/hello', (c) => c.text(getFirebaseToken(c)?.uid ?? ''))
+
+    const token = await sign('https://securetoken.google.com')
+    const res = await app.fetch(
+      new Request('http://localhost/hello', { headers: { Authorization: `Bearer ${token}` } })
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('user-1')
+  })
+
+  it('should accept a valid session cookie', async () => {
+    const app = new Hono()
+    app.use(
+      verifySessionCookieFirebaseAuth({ projectId, keyStore, redirects: { signIn: '/login' } })
+    )
+    app.get('/hello', (c) => c.text(getFirebaseToken(c)?.uid ?? ''))
+
+    const session = await sign('https://session.firebase.google.com')
+    const res = await app.fetch(
+      new Request('http://localhost/hello', { headers: { Cookie: `session=${session}` } })
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('user-1')
+  })
+
+  it('should respond with 501 when there is no key store', async () => {
+    const app = new Hono()
+    app.use(verifyFirebaseAuth({ projectId, disableErrorLog: true }))
+
+    const res = await app.fetch(
+      new Request('http://localhost/hello', { headers: { Authorization: 'Bearer token' } })
+    )
+
+    expect(res.status).toBe(501)
+  })
+})
+
 describe('verifyFirebaseAuth middleware', () => {
   const emulatorHost = '127.0.0.1:9099'
   const validProjectId = 'example-project12345' // see package.json
