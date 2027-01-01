@@ -53,7 +53,24 @@ const omitFields = (value: unknown, fields: string[]): unknown => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return value
   }
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
+  // Header names are case-insensitive, and the schema may spell them in any case.
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !fields.includes(key.toLowerCase()))
+  )
+}
+
+type SchemaHolder = { entries?: object; wrapped?: unknown; options?: unknown[] }
+
+// Object schemas keep their keys in `entries`. Wrapped schemas (optional, nullable, ...) keep the
+// inner schema in `wrapped`, and unions, variants and intersections keep theirs in `options`.
+const getHeaderKeys = (schema: unknown): string[] => {
+  const s = schema as SchemaHolder
+  if (s.entries) {
+    return Object.keys(s.entries)
+  }
+  return [s.wrapped, ...(s.options ?? [])]
+    .filter((child) => typeof child === 'object' && child !== null)
+    .flatMap(getHeaderKeys)
 }
 
 const sanitizeIssue = (issue: BaseIssue<unknown>, fields: string[]): unknown => ({
@@ -114,10 +131,28 @@ export const vValidator = <
   target: Target,
   schema: T,
   hook?: Hook<T, E, P, Target, R>
-): Handler<E, P, V, MustBeResponse<R, T>> =>
+): Handler<E, P, V, MustBeResponse<R, T>> => {
+  const headerKeys = target === 'header' ? getHeaderKeys(schema) : []
+  // Hono passes header names in lowercase. Give them the spelling the schema uses, unless the
+  // schema also spells the name in lowercase, so that spelling keeps working.
+  const headerKeymap = Object.fromEntries(
+    headerKeys
+      .filter((key) => !headerKeys.includes(key.toLowerCase()))
+      .map((key) => [key.toLowerCase(), key])
+  )
+
   // @ts-expect-error not typed well
-  validator(target, async (value, c) => {
-    const result = await safeParseAsync(schema, value)
+  return validator(target, async (value, c) => {
+    const input: unknown =
+      target === 'header' && Object.keys(headerKeymap).length
+        ? Object.fromEntries(
+            Object.entries(value as Record<string, unknown>).map(([key, item]) => [
+              Object.prototype.hasOwnProperty.call(headerKeymap, key) ? headerKeymap[key] : key,
+              item,
+            ])
+          )
+        : value
+    const result = await safeParseAsync(schema, input)
 
     if (hook) {
       const hookResult = await hook({ ...result, target }, c)
@@ -138,3 +173,4 @@ export const vValidator = <
 
     return result.output
   })
+}
