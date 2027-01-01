@@ -282,6 +282,37 @@ describe('uaBlocker middleware', () => {
       expect(await res.text()).toBe('Forbidden')
     })
 
+    it.each([/GPTBot/, /gptbot/, /GPTBOT/, /gptbot/i, /^Mozilla\/5\.0 \(compatible; GPTBot/])(
+      'Should match %s regardless of case',
+      async (blocklist) => {
+        const app = new Hono()
+        app.use(uaBlocker({ blocklist }))
+        app.get('/', (c) => c.text('ok'))
+
+        const blocked = await app.request('/', {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; GPTBot/1.1)' },
+        })
+        expect(blocked.status).toBe(403)
+
+        const allowed = await app.request('/', {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Firefox/130.0)' },
+        })
+        expect(allowed.status).toBe(200)
+      }
+    )
+
+    it('Should not block browsers with a negative lookahead for their prefix', async () => {
+      const app = new Hono()
+      app.use(uaBlocker({ blocklist: /^(?!Mozilla)/ }))
+      app.get('/', (c) => c.text('ok'))
+
+      const browser = await app.request('/', { headers: { 'User-Agent': 'Mozilla/5.0' } })
+      expect(browser.status).toBe(200)
+
+      const other = await app.request('/', { headers: { 'User-Agent': 'curl/8.0' } })
+      expect(other.status).toBe(403)
+    })
+
     it('Should allow user agents not matching the RegExp pattern', async () => {
       const res = await app.request('http://localhost/custom-regex/test', {
         headers: {

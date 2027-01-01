@@ -23,8 +23,8 @@ app.use(
   '*',
   uaBlocker({
     // Add your custom blocklist here
-    // Can be either a list of User Agents or a RegExp directly
-    blocklist: ['ForbiddenBot', 'Not You'], // or /(FORBIDDENBOT|NOT YOU)/
+    // Can be either a list of User Agents or a RegExp directly (both are case-insensitive)
+    blocklist: ['ForbiddenBot', 'Not You'], // or /(ForbiddenBot|Not You)/
   })
 )
 app.get('/', (c) => c.text('Hello World'))
@@ -139,7 +139,7 @@ Middleware that blocks requests based on their User-Agent header.
 **Parameters:**
 
 - `options.blocklist` (`string[] | RegExp`, default: `[]`) - The list of user-agents to block.
-  If a RegExp is passed, it should match on UPPERCASE User Agents.
+  Both are matched case-insensitively, with or without the `i` flag on a RegExp.
 
 **Returns:** Hono middleware function
 
