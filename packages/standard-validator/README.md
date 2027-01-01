@@ -62,6 +62,8 @@ app.post(
 )
 ```
 
+`result.data` is the original value of the request, before the schema changes it. To get the output of the schema, use `c.req.valid()` in the handler.
+
 ### Headers:
 
 Headers are internally transformed to lower-case in Hono. Hence, you will have to make them lower-cased in validation object.
