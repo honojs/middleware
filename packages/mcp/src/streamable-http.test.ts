@@ -1082,6 +1082,95 @@ describe('MCP helper', () => {
     expect(deleteResponse.status).toBe(200)
   })
 
+  it.each([
+    ['POST', TEST_MESSAGES.toolsList],
+    ['POST', TEST_MESSAGES.initialize],
+    ['GET', undefined],
+    ['DELETE', undefined],
+  ])('should reject %s requests after the session is closed', async (method, message) => {
+    sessionId = await initializeServer()
+    const headers = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      'mcp-session-id': sessionId,
+    }
+    await server.request('/', { method: 'DELETE', headers })
+
+    const response = await server.request('/', {
+      method,
+      headers,
+      body: message && JSON.stringify(message),
+    })
+
+    expect(response.status).toBe(404)
+    expectErrorResponse(await response.json(), -32001, /Session not found/)
+  })
+
+  it.each([
+    ['a tools/list', TEST_MESSAGES.toolsList, () => crypto.randomUUID()],
+    ['a stateless tools/list', TEST_MESSAGES.toolsList, undefined],
+    ['an initialize', TEST_MESSAGES.initialize, () => crypto.randomUUID()],
+  ])(
+    'should reject %s request when the transport closes while its body is read',
+    async (_, message, sessionIdGenerator) => {
+      const onsessioninitialized = vi.fn()
+      const result = await createTestServer({ sessionIdGenerator, onsessioninitialized })
+      server = result.server
+      transport = result.transport
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      }
+      if (message === TEST_MESSAGES.toolsList && sessionIdGenerator) {
+        headers['mcp-session-id'] = await initializeServer()
+        onsessioninitialized.mockClear()
+      }
+      const body = new ReadableStream(
+        {
+          async pull(controller) {
+            await transport.close()
+            controller.enqueue(new TextEncoder().encode(JSON.stringify(message)))
+            controller.close()
+          },
+        },
+        { highWaterMark: 0 }
+      )
+
+      const response = await server.request('/', {
+        method: 'POST',
+        headers,
+        body,
+        duplex: 'half',
+      } as RequestInit)
+
+      expect(response.status).toBe(404)
+      expectErrorResponse(await response.json(), -32001, /Session not found/)
+      expect(onsessioninitialized).not.toHaveBeenCalled()
+    }
+  )
+
+  it('should reject an initialize request when the transport closes in onsessioninitialized', async () => {
+    const result = await createTestServer({
+      sessionIdGenerator: () => crypto.randomUUID(),
+      onsessioninitialized: () => transport.close(),
+    })
+    server = result.server
+    transport = result.transport
+
+    const response = await server.request('/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(TEST_MESSAGES.initialize),
+    })
+
+    expect(response.status).toBe(404)
+    expectErrorResponse(await response.json(), -32001, /Session not found/)
+  })
+
   it('should reject DELETE requests with invalid session ID', async () => {
     // Initialize the server first to activate it
     sessionId = await initializeServer()

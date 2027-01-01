@@ -38,6 +38,7 @@ export class StreamableHTTPTransport implements Transport {
   #started = false
   #hasHandledRequest = false
   #initialized = false
+  #closed = false
   #onSessionInitialized?: (sessionId: string) => void | Promise<void>
   #onSessionClosed?: (sessionId: string) => void | Promise<void>
   #onSessionDisconnected?: (sessionId: string) => void | Promise<void>
@@ -143,6 +144,11 @@ export class StreamableHTTPTransport implements Transport {
    * Handles an incoming HTTP request, whether GET or POST
    */
   async handleRequest(ctx: Context, parsedBody?: unknown): Promise<Response | undefined> {
+    // A closed transport can never answer, so reject before doing anything else
+    if (this.#closed) {
+      this.#throwSessionNotFound()
+    }
+
     // Responses are routed by the JSON-RPC request ID, which the client chooses. Without sessions,
     // nothing ties a request to one client, so a reused transport can mix up the responses.
     if (!this.#sessionIdGenerator && this.#hasHandledRequest) {
@@ -451,6 +457,11 @@ export class StreamableHTTPTransport implements Transport {
         messages = [JSONRPCMessageSchema.parse(rawMessage)]
       }
 
+      // The transport may have been closed while the request body was being read
+      if (this.#closed) {
+        this.#throwSessionNotFound()
+      }
+
       // Check if this is an initialization request
       // https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/lifecycle/
       const isInitializationRequest = messages.some(isInitializeRequest)
@@ -499,6 +510,11 @@ export class StreamableHTTPTransport implements Transport {
         this.#validateSession(ctx)
         // Mcp-Protocol-Version header is required for all requests after initialization.
         this.#validateProtocolVersion(ctx)
+      }
+
+      // onsessioninitialized is awaited above, so the transport may have been closed since
+      if (this.#closed) {
+        this.#throwSessionNotFound()
       }
 
       // check if it contains requests
@@ -696,19 +712,23 @@ export class StreamableHTTPTransport implements Transport {
 
     if (sessionId !== this.sessionId) {
       // Reject requests with invalid session ID with 404 Not Found
-      throw new HTTPException(404, {
-        res: Response.json({
-          jsonrpc: '2.0',
-          error: {
-            code: ErrorCode.RequestTimeout,
-            message: 'Session not found',
-          },
-          id: null,
-        }),
-      })
+      this.#throwSessionNotFound()
     }
 
     return true
+  }
+
+  #throwSessionNotFound(): never {
+    throw new HTTPException(404, {
+      res: Response.json({
+        jsonrpc: '2.0',
+        error: {
+          code: ErrorCode.RequestTimeout,
+          message: 'Session not found',
+        },
+        id: null,
+      }),
+    })
   }
 
   #validateProtocolVersion(ctx: Context): boolean {
@@ -735,6 +755,8 @@ export class StreamableHTTPTransport implements Transport {
   }
 
   async close(): Promise<void> {
+    this.#closed = true
+
     // Close all SSE connections
 
     for (const { stream } of this.#streamMapping.values()) {
