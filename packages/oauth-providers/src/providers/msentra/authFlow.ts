@@ -1,7 +1,13 @@
 import { HTTPException } from 'hono/http-exception'
 
 import { toQueryParams } from '../../utils/objectToQuery'
-import type { MSEntraErrorResponse, MSEntraToken, MSEntraTokenResponse, MSEntraUser } from './types'
+import type {
+  MSEntraErrorResponse,
+  MSEntraGraphErrorResponse,
+  MSEntraToken,
+  MSEntraTokenResponse,
+  MSEntraUser,
+} from './types'
 
 type MSEntraAuthFlow = {
   client_id: string
@@ -111,10 +117,10 @@ export class AuthFlow {
       headers: {
         authorization: `Bearer ${this.token?.token}`,
       },
-    }).then(async (res) => res.json())) as MSEntraUser | MSEntraErrorResponse
+    }).then(async (res) => res.json())) as MSEntraUser | MSEntraGraphErrorResponse
 
     if ('error' in response) {
-      throw new HTTPException(400, { message: response.error })
+      throw new HTTPException(400, { message: response.error.message })
     }
 
     if ('id' in response) {
