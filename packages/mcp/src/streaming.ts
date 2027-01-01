@@ -31,6 +31,9 @@ const run = async (
     } else {
       console.error(e)
     }
+
+    // Nothing else will be written, and the client would wait for it forever
+    await stream.close()
   }
 }
 

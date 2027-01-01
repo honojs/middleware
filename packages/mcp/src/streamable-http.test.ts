@@ -2207,6 +2207,27 @@ describe('StreamableHTTPServerTransport with an unknown Last-Event-ID', () => {
     expect(onerror).toHaveBeenCalledWith(error)
   })
 
+  it('should close the stream when replaying the events fails', async () => {
+    const consoleError = vitest.spyOn(console, 'error').mockImplementation(() => {})
+    const onerror = vitest.fn()
+    transport.onerror = onerror
+    const error = new Error('replay failed')
+    vitest.spyOn(eventStore, 'getStreamIdForEventId').mockResolvedValueOnce('stream')
+    vitest.spyOn(eventStore, 'replayEventsAfter').mockRejectedValueOnce(error)
+
+    const response = await openStream('some-id')
+
+    expect(await response.text()).toBe('')
+    expect(onerror).toHaveBeenCalledWith(error)
+    consoleError.mockRestore()
+
+    // The client can open a stream again
+    const second = await openStream()
+    expect(second.status).toBe(200)
+    await notify('after the failure')
+    expect(await readSSEEvent(second)).toContain('after the failure')
+  })
+
   it('should reject an evicted event id and resume from a stored one', async () => {
     const first = await openStream()
     const reader = first.body!.getReader()

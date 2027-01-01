@@ -305,6 +305,9 @@ export class StreamableHTTPTransport implements Transport {
               })
             }
           }
+        } catch (error) {
+          this.onerror?.(error as Error)
+          throw error
         } finally {
           this.#eventsDuringReplay.delete(newEvents)
         }
