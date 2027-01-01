@@ -25,6 +25,7 @@ import {
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { routePath } from 'hono/route'
 import packageJson from '../package.json' with { type: 'json' }
 import { createMockMeterProvider, createTestMeter, createTestTracer } from './test-utils'
 import { httpInstrumentationMiddleware } from './index'
@@ -836,5 +837,185 @@ describe('OpenTelemetry middleware - Metrics (combined)', () => {
     assert.strictEqual(errorType('/error'), 'TypeError')
     assert.strictEqual(errorType('/unavailable'), '503')
     assert.strictEqual(errorType('/denied'), undefined)
+  })
+})
+
+describe('OpenTelemetry middleware - Route tracking when routeIndex is restored (Hono v5)', () => {
+  let memoryExporter: InMemorySpanExporter
+  let tracerProvider: NodeTracerProvider
+  let memoryMetricExporter: InMemoryMetricExporter
+  let meterProvider: MeterProvider
+  let metricReader: PeriodicExportingMetricReader
+
+  // Hono v5 compose restores `c.req.routeIndex` to the middleware's own index
+  // once `await next()` settles. Installing this middleware right after
+  // `httpInstrumentationMiddleware` reproduces that behavior under Hono v4 as well.
+  const restoreRouteIndexAfterNext = async (c: Context, next: () => Promise<void>) => {
+    const saved = c.req.routeIndex
+    try {
+      await next()
+    } finally {
+      c.req.routeIndex = saved
+    }
+  }
+
+  beforeEach(() => {
+    const tracerSetup = createTestTracer()
+    memoryExporter = tracerSetup.exporter
+    tracerProvider = tracerSetup.tracerProvider
+
+    const meterSetup = createTestMeter()
+    memoryMetricExporter = meterSetup.exporter
+    meterProvider = meterSetup.meterProvider
+    metricReader = meterSetup.reader
+  })
+
+  afterEach(async () => {
+    await meterProvider.shutdown()
+  })
+
+  it('Should report the matched route for spans and metrics when routeIndex is restored after next()', async () => {
+    const app = new Hono()
+    app.use(httpInstrumentationMiddleware({ tracerProvider, meterProvider }))
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/items/:id', (c) => c.text('ok'))
+
+    const res = await app.request('http://localhost/items/42')
+    assert.strictEqual(res.status, 200)
+
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /items/:id')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/items/:id')
+
+    await metricReader.forceFlush()
+    const metrics = memoryMetricExporter.getMetrics()[0].scopeMetrics[0].metrics
+    const durationMetric = metrics.find((m) => m.descriptor.name === 'http.server.request.duration')
+    assert.ok(durationMetric)
+    const dp = durationMetric.dataPoints.find((d) => d.attributes['http.route'] === '/items/:id')
+    assert.ok(dp)
+  })
+
+  it('Should report the matched route for metrics when disableTracing is true and routeIndex is restored', async () => {
+    const routes: unknown[] = []
+    const mockMeterProvider = createMockMeterProvider({
+      createHistogram: () => ({
+        record(_value: number, attrs?: Record<string, unknown>) {
+          routes.push(attrs?.['http.route'])
+        },
+      }),
+    })
+
+    const app = new Hono()
+    app.use(
+      httpInstrumentationMiddleware({
+        meterProvider: mockMeterProvider,
+        disableTracing: true,
+      })
+    )
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/items/:id', (c) => c.text('ok'))
+
+    await app.request('http://localhost/items/1')
+    assert.deepStrictEqual(routes, ['/items/:id'])
+  })
+
+  it('Should report the responding route rather than a trailing catch-all middleware', async () => {
+    const app = new Hono()
+    app.use(httpInstrumentationMiddleware({ tracerProvider, meterProvider }))
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/health', (c) => c.text('ok'))
+    app.use('*', async (_c, next) => {
+      await next()
+    })
+    app.get('/api/items/:id', (c) => c.text('item'))
+
+    await app.request('http://localhost/health')
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /health')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/health')
+
+    await metricReader.forceFlush()
+    const metrics = memoryMetricExporter.getMetrics()[0].scopeMetrics[0].metrics
+    const durationMetric = metrics.find((m) => m.descriptor.name === 'http.server.request.duration')
+    assert.ok(durationMetric)
+    assert.strictEqual(durationMetric.dataPoints[0].attributes['http.route'], '/health')
+  })
+
+  it('Should report the short-circuiting middleware route instead of an unreached downstream route', async () => {
+    const app = new Hono()
+    app.use(httpInstrumentationMiddleware({ tracerProvider }))
+    app.use(restoreRouteIndexAfterNext)
+    app.use('/api/*', (c) => Promise.resolve(c.text('unauthorized', 401)))
+    app.get('/api/items/:id', (c) => c.text('item'))
+
+    const res = await app.request('http://localhost/api/items/1')
+    assert.strictEqual(res.status, 401)
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /api/*')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/api/*')
+  })
+
+  it('Should expose the deepest route to spanNameFactory and getRoute during finalize', async () => {
+    const app = new Hono()
+    app.use(
+      httpInstrumentationMiddleware({
+        tracerProvider,
+        spanNameFactory: (c) => `${c.req.method} ${routePath(c)} id=${c.req.param('id') ?? ''}`,
+        getRoute: (c) => `${routePath(c)}#${c.req.param('id') ?? ''}`,
+      })
+    )
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/items/:id', (c) => c.text('ok'))
+
+    await app.request('http://localhost/items/99')
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /items/:id id=99')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/items/:id#99')
+  })
+
+  it('Should still report the failing route when an error escapes and routeIndex is restored', async () => {
+    const app = new Hono()
+    app.use(httpInstrumentationMiddleware({ tracerProvider, meterProvider }))
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/escape', () => {
+      const boom: unknown = 'boom'
+      throw boom
+    })
+
+    await expect(app.request('http://localhost/escape')).rejects.toBe('boom')
+    const [span] = memoryExporter.getFinishedSpans()
+    assert.strictEqual(span.name, 'GET /escape')
+    assert.strictEqual(span.attributes[ATTR_HTTP_ROUTE], '/escape')
+
+    await metricReader.forceFlush()
+    const metrics = memoryMetricExporter.getMetrics()[0].scopeMetrics[0].metrics
+    const durationMetric = metrics.find((m) => m.descriptor.name === 'http.server.request.duration')
+    assert.ok(durationMetric)
+    assert.strictEqual(durationMetric.dataPoints[0].attributes['http.route'], '/escape')
+  })
+
+  it('Should restore the original routeIndex property descriptor after the middleware finishes', async () => {
+    const app = new Hono()
+    let outerRouteAfterNext: string | undefined
+    let ownDescriptorAfterNext: PropertyDescriptor | undefined
+
+    app.use('*', async (c: Context, next) => {
+      const saved = c.req.routeIndex
+      try {
+        await next()
+      } finally {
+        c.req.routeIndex = saved
+      }
+      outerRouteAfterNext = routePath(c)
+      ownDescriptorAfterNext = Object.getOwnPropertyDescriptor(c.req, 'routeIndex')
+    })
+    app.use(httpInstrumentationMiddleware({ tracerProvider }))
+    app.use(restoreRouteIndexAfterNext)
+    app.get('/items/:id', (c) => c.text('ok'))
+
+    await app.request('http://localhost/items/1')
+    assert.strictEqual(outerRouteAfterNext, '/*')
+    assert.strictEqual('get' in (ownDescriptorAfterNext ?? {}), false)
+    assert.strictEqual(ownDescriptorAfterNext?.value, 0)
   })
 })
