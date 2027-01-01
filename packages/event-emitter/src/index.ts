@@ -195,7 +195,9 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
     emit<Key extends keyof EPMap>(c: Context, key: Key, payload: EPMap[Key]) {
       const handlerArray = handlers.get(key as EventKey)
       if (handlerArray) {
-        for (const handler of handlerArray) {
+        // Iterate over a snapshot so handlers added or removed while
+        // emitting do not affect this emit.
+        for (const handler of handlerArray.slice()) {
           handler(c, payload)
         }
       }
@@ -216,8 +218,11 @@ export const createEmitter = <EPMap extends EventPayloadMap>(
       payload: EPMap[Key],
       options: EmitAsyncOptions = { mode: 'concurrent' }
     ) {
-      const handlerArray = handlers.get(key as EventKey)
-      if (handlerArray) {
+      const foundHandlers = handlers.get(key as EventKey)
+      if (foundHandlers) {
+        // Iterate over a snapshot so handlers added or removed while
+        // emitting do not affect this emit.
+        const handlerArray = foundHandlers.slice()
         if (options.mode === 'sequencial') {
           for (const handler of handlerArray) {
             await handler(c, payload)

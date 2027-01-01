@@ -343,6 +343,110 @@ describe('Event Emitter Middleware', () => {
       }).not.toThrow()
     })
 
+    it('should not call handlers added or skip handlers removed during emit', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const ee = createEmitter<EventPayloadMap>()
+      const calls: string[] = []
+      const late = () => {
+        calls.push('late')
+      }
+      const second = () => {
+        calls.push('second')
+      }
+      ee.on('test', () => {
+        calls.push('first')
+        ee.on('test', late)
+        ee.off('test', second)
+      })
+      ee.on('test', second)
+
+      ee.emit({} as Context, 'test', 'payload')
+      expect(calls).toEqual(['first', 'second'])
+
+      calls.length = 0
+      ee.emit({} as Context, 'test', 'payload')
+      expect(calls).toEqual(['first', 'late'])
+    })
+
+    it('should not call handlers added or skip handlers removed during emitAsync', async () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const ee = createEmitter<EventPayloadMap>()
+      const calls: string[] = []
+      const late = () => {
+        calls.push('late')
+      }
+      const second = () => {
+        calls.push('second')
+      }
+      ee.on('test', async () => {
+        calls.push('first')
+        ee.on('test', late)
+        ee.off('test', second)
+      })
+      ee.on('test', second)
+
+      await ee.emitAsync({} as Context, 'test', 'payload', { mode: 'sequencial' })
+      expect(calls).toEqual(['first', 'second'])
+
+      calls.length = 0
+      await ee.emitAsync({} as Context, 'test', 'payload', { mode: 'sequencial' })
+      expect(calls).toEqual(['first', 'late'])
+    })
+
+    it('should not skip the next handler when a handler removes itself during emit', () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const ee = createEmitter<EventPayloadMap>()
+      const calls: string[] = []
+      const selfRemoving = () => {
+        calls.push('self')
+        ee.off('test', selfRemoving)
+      }
+      ee.on('test', selfRemoving)
+      ee.on('test', () => {
+        calls.push('second')
+      })
+
+      ee.emit({} as Context, 'test', 'payload')
+      expect(calls).toEqual(['self', 'second'])
+
+      calls.length = 0
+      ee.emit({} as Context, 'test', 'payload')
+      expect(calls).toEqual(['second'])
+    })
+
+    it('should snapshot handlers for concurrent emitAsync too', async () => {
+      type EventPayloadMap = {
+        test: string
+      }
+      const ee = createEmitter<EventPayloadMap>()
+      const calls: string[] = []
+      const late = () => {
+        calls.push('late')
+      }
+      const second = () => {
+        calls.push('second')
+      }
+      ee.on('test', async () => {
+        calls.push('first')
+        ee.on('test', late)
+        ee.off('test', second)
+      })
+      ee.on('test', second)
+
+      await ee.emitAsync({} as Context, 'test', 'payload', { mode: 'concurrent' })
+      expect(calls).toEqual(['first', 'second'])
+
+      calls.length = 0
+      await ee.emitAsync({} as Context, 'test', 'payload', { mode: 'concurrent' })
+      expect(calls).toEqual(['first', 'late'])
+    })
+
     it('should do nothing when emitting an async event with no handlers', async () => {
       type EventPayloadMap = {
         test: string
