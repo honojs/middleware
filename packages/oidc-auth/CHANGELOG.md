@@ -1,5 +1,11 @@
 # @hono/oidc-auth
 
+## 1.12.1
+
+### Patch Changes
+
+- [#2490](https://github.com/honojs/middleware/pull/2490) [`b8c3c7e`](https://github.com/honojs/middleware/commit/b8c3c7e87c8ec7dcf6aaf9df1dc14dba440a25ea) Thanks [@taheerahmed](https://github.com/taheerahmed)! - fix(oidc-auth): do not respond with 500 when a handler returns a response with immutable headers, such as one from `fetch()`
+
 ## 1.12.0
 
 ### Minor Changes
