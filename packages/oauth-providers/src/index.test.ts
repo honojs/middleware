@@ -1462,6 +1462,19 @@ describe('OAuth Middleware', () => {
         expect(res.status).toBe(400)
         expect(await res.text()).toBe(twitchRevokeTokenError.message)
       })
+
+      it('Should return a generic error for revoke when the response is not JSON', async () => {
+        server.use(
+          http.post(
+            'https://id.twitch.tv/oauth2/revoke',
+            () => new HttpResponse('Bad Gateway', { status: 502 })
+          )
+        )
+        const res = await app.request('/twitch/revoke/error')
+
+        expect(res.status).toBe(400)
+        expect(await res.text()).toBe('Token revocation failed with status: 502')
+      })
     })
 
     describe('Validate Token', () => {
