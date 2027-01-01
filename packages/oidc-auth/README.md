@@ -117,18 +117,16 @@ export default app
 ## Using original response or additional claims
 
 ```typescript
-import type { IDToken, OidcAuth, TokenEndpointResponses } from '@hono/oidc-auth';
+import type { IDToken, OidcAuth, OidcClaimsHook } from '@hono/oidc-auth';
 import { processOAuthCallback } from '@hono/oidc-auth';
-import type { Context, OidcAuthClaims } from 'hono';
 
 declare module 'hono' {
   interface OidcAuthClaims {
     name: string
-    sub: string
   }
 }
 
-const oidcClaimsHook = async (orig: OidcAuth | undefined, claims: IDToken | undefined, _response: TokenEndpointResponses): Promise<OidcAuthClaims> => {
+const oidcClaimsHook: OidcClaimsHook = async (orig: OidcAuth | undefined, claims: IDToken | undefined, _response) => {
   /*
   const { someOtherInfo } = await fetch(c.get('oidcAuthorizationServer').userinfo_endpoint, {
     header: _response.access_token
@@ -138,7 +136,7 @@ const oidcClaimsHook = async (orig: OidcAuth | undefined, claims: IDToken | unde
     name: claims?.name as string ?? orig?.name ?? '',
     sub: claims?.sub ?? orig?.sub ?? ''
   };
-}),
+}
 ...
 app.get('/callback', async (c) => {
   c.set('oidcClaimsHook', oidcClaimsHook); // also assure to set before any getAuth(), in case the token is refreshed
