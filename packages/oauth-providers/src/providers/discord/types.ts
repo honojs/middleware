@@ -91,4 +91,6 @@ export interface DiscordUser {
   global_name: string
   avatar_decoration_data: string | null
   banner_color: string | null
+  email?: string | null
+  verified?: boolean
 }
