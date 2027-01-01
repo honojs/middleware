@@ -114,6 +114,7 @@ export function getSession<Data extends SessionData>({
   generateId,
 }: CreateSessionOptions<Data>): SessionStore<Data> {
   let session: SessionResult<Data> | null = null
+  let loadedSid: string | undefined
 
   return {
     get data() {
@@ -245,6 +246,8 @@ export function getSession<Data extends SessionData>({
       return { action: 'update', payload, data }
     }
 
+    loadedSid = typeof payload.sid === 'string' ? payload.sid : undefined
+
     // Return the existing session if it has not expired
     // or the refresh function was not provided
     if (!result?.expired || refresh === undefined) {
@@ -276,14 +279,16 @@ export function getSession<Data extends SessionData>({
    */
   async function persistSession(): Promise<void> {
     if (session?.action === 'update') {
-      if (session.payload.sid && session.data) {
-        storage?.set(session.payload.sid, session.data)
+      const { sid } = session.payload
+      if (storage && sid && session.data) {
+        if (sid === loadedSid && !(await storage.get(sid))) {
+          return
+        }
+        storage.set(sid, session.data)
       }
 
-      if (!storage || session.payload.exp === undefined) {
-        const { jwe, maxAge } = await cookie.encrypt(session.payload)
-        cookie.set(jwe, maxAge)
-      }
+      const { jwe, maxAge } = await cookie.encrypt(session.payload)
+      cookie.set(jwe, maxAge)
     }
 
     if (session?.action === 'destroy') {
