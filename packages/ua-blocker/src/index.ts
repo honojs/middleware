@@ -14,23 +14,28 @@ function listToRegex(list: string[]): RegExp | undefined {
   let regex
 
   if (list.length > 0) {
-    const formatted = list.map((item) => escape(item.toUpperCase())).join('|')
-    regex = new RegExp(`(${formatted})`)
+    const formatted = list.map((item) => escape(item)).join('|')
+    regex = new RegExp(`(${formatted})`, 'i')
   }
 
   return regex
 }
 
+function ignoreCase(regex: RegExp): RegExp {
+  return regex.ignoreCase ? regex : new RegExp(regex.source, `${regex.flags}i`)
+}
+
 /**
  *
- * @param params - `blocklist`: An array of user-agents to block, or a RegExp to match against. NOTE: If passing a RegExp, it should match on UPPERCASE User Agents.
+ * @param params - `blocklist`: An array of user-agents to block, or a RegExp to match against. Both are matched case-insensitively.
  * @returns the Hono middleware to block requests based on User-Agent header.
  */
 export function uaBlocker(params = { blocklist: [] as string[] | RegExp }) {
-  const regex = Array.isArray(params.blocklist) ? listToRegex(params.blocklist) : params.blocklist
+  const pattern = Array.isArray(params.blocklist) ? listToRegex(params.blocklist) : params.blocklist
+  const regex = pattern && ignoreCase(pattern)
 
   return createMiddleware(async (c, next) => {
-    const userAgent = c.req.header('User-Agent')?.toUpperCase()
+    const userAgent = c.req.header('User-Agent')
 
     if (userAgent && regex && userAgent.match(regex)) {
       return c.text('Forbidden', 403)
