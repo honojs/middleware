@@ -66,9 +66,12 @@ type RequestTypes = {
   headers?: ZodType | ZodType[]
 }
 
+// What may follow `json` in a JSON media type. `application/jsonl` is not JSON.
+type JsonEnd = '' | `;${string}` | ` ${string}`
+
 type IsJson<T> = T extends string
-  ? T extends `application/${infer Start}json${infer _End}`
-    ? Start extends '' | `${string}+` | `vnd.${string}+`
+  ? T extends `application/${infer Start}json${infer End}`
+    ? [Start, End] extends ['' | `${string}+` | `vnd.${string}+`, JsonEnd]
       ? 'json'
       : never
     : never
@@ -89,10 +92,10 @@ type ReturnJsonOrTextOrResponse<
   Content,
   Code extends StatusCode,
 > = ContentType extends string
-  ? ContentType extends `application/${infer Start}json${infer _End}`
-    ? Start extends '' | `${string}+` | `vnd.${string}+`
+  ? ContentType extends `application/${infer Start}json${infer End}`
+    ? [Start, End] extends ['' | `${string}+` | `vnd.${string}+`, JsonEnd]
       ? TypedResponse<JSONParsed<Content>, Code, 'json'>
-      : never
+      : Response
     : ContentType extends `text/plain${infer _Rest}`
       ? TypedResponse<Content, Code, 'text'>
       : Response
@@ -909,7 +912,7 @@ function addBasePathToDocument(document: Record<string, any>, basePath: string) 
 }
 
 function isJSONContentType(contentType: string) {
-  return /^application\/([\w.-]+\+)?json/i.test(contentType)
+  return /^application\/([\w.-]+\+)?json\s*(?:;|$)/i.test(contentType)
 }
 
 // Mirrors hono/validator's checks. Anything looser lets Hono skip parsing and validate {}.
