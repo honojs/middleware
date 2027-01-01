@@ -228,6 +228,27 @@ describe('Revocation Handler', () => {
       })
     })
 
+    it('successfully revokes token with a case-insensitive JSON Content-Type', async () => {
+      const response = await app.request('/revoke', {
+        method: 'POST',
+        body: JSON.stringify({
+          client_id: 'valid-client',
+          client_secret: 'valid-secret',
+          token: 'token_to_revoke',
+        }),
+        headers: {
+          'Content-Type': 'Application/JSON',
+        },
+      })
+
+      expect(response.status).toBe(200)
+      expect(await response.text()).toEqual('{}')
+      expect(spyRevokeToken).toHaveBeenCalledTimes(1)
+      expect(spyRevokeToken).toHaveBeenCalledWith(validClient, {
+        token: 'token_to_revoke',
+      })
+    })
+
     it('accepts a form-encoded body per RFC 7009', async () => {
       const response = await app.request('/revoke', {
         method: 'POST',

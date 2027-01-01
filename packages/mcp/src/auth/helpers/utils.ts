@@ -23,4 +23,4 @@ export function isJsonContentType(contentType: string | undefined): boolean {
 
 /** OAuth request bodies are form-encoded (RFC 6749, RFC 7009). JSON is still accepted. */
 export const readBody = (c: Context): Promise<unknown> =>
-  c.req.header('Content-Type')?.includes('application/json') ? c.req.json() : c.req.parseBody()
+  isJsonContentType(c.req.header('Content-Type')) ? c.req.json() : c.req.parseBody()
