@@ -833,6 +833,35 @@ describe('MCP helper', () => {
     expectErrorResponse(errorData, -32000, /Content-Type must be application\/json/)
   })
 
+  it.each(['Application/JSON', 'application/json; charset=utf-8'])(
+    'should accept the JSON Content-Type %s',
+    async (contentType) => {
+      const response = await server.request('/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': contentType,
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify(TEST_MESSAGES.initialize),
+      })
+
+      expect(response.status).toBe(200)
+    }
+  )
+
+  it('should reject a Content-Type that only mentions application/json in a parameter', async () => {
+    const response = await server.request('/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain; note=application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(TEST_MESSAGES.initialize),
+    })
+
+    expect(response.status).toBe(415)
+  })
+
   it('should handle JSON-RPC batch notification messages with 202 response', async () => {
     sessionId = await initializeServer()
 
