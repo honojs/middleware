@@ -134,7 +134,7 @@ type OAuthMiddlewareOpts = {
    *   throw new HTTPException(401, { res: errorResponse })
    * }
    */
-  onError?: (c: Context, error: Error) => void
+  onError?: (c: Context, error: Error) => Response | void | Promise<Response | void>
 }
 
 /**
@@ -168,7 +168,7 @@ type B2BOAuthMiddlewareOpts = {
    *   throw new HTTPException(401, { res: errorResponse })
    * }
    */
-  onError?: (c: Context, error: Error) => void
+  onError?: (c: Context, error: Error) => Response | void | Promise<Response | void>
 }
 
 /**
@@ -361,7 +361,10 @@ export const Consumer = {
         c.set('stytchOAuthToken', bearerToken)
       } catch (error) {
         if (opts?.onError) {
-          opts.onError(c, error as Error)
+          const result = await opts.onError(c, error as Error)
+          if (result instanceof Response) {
+            return result
+          }
         }
         throw new HTTPException(401, { message: 'Unauthenticated' })
       }
@@ -528,7 +531,10 @@ export const B2B = {
         c.set('stytchB2BOAuthToken', bearerToken)
       } catch (error) {
         if (opts?.onError) {
-          opts.onError(c, error as Error)
+          const result = await opts.onError(c, error as Error)
+          if (result instanceof Response) {
+            return result
+          }
         }
         throw new HTTPException(401, { message: 'Unauthenticated' })
       }
