@@ -71,6 +71,10 @@ export type DistSwaggerUIOptions = {
   withCredentials?: boolean
   modelPropertyMacro?: string
   parameterMacro?: string
+  /**
+   * The `name` of the definition in `urls` to show first. Defaults to the first one.
+   */
+  'urls.primaryName'?: string
 } & RequireOne<{
   url?: SwaggerConfigs['url']
   urls?: SwaggerConfigs['urls']
@@ -95,6 +99,7 @@ const RENDER_TYPE_MAP = {
   spec: RENDER_TYPE.JSON_STRING,
   url: RENDER_TYPE.STRING,
   urls: RENDER_TYPE.JSON_STRING,
+  'urls.primaryName': RENDER_TYPE.STRING,
   layout: RENDER_TYPE.STRING,
   docExpansion: RENDER_TYPE.STRING,
   maxDisplayedTags: RENDER_TYPE.RAW,
@@ -156,7 +161,8 @@ export const renderSwaggerUIOptions = (options: DistSwaggerUIOptions): string =>
 
       switch (RENDER_TYPE_MAP[key]) {
         case RENDER_TYPE.STRING:
-          return `${key}: ${toScriptLiteral(String(v))}`
+          // `urls.primaryName` has a dot, so it must be quoted
+          return `${key.includes('.') ? `'${key}'` : key}: ${toScriptLiteral(String(v))}`
         case RENDER_TYPE.STRING_ARRAY:
           if (!Array.isArray(v)) {
             return ''
