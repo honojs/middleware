@@ -20,13 +20,13 @@ export const secret = cookies.generateId(16)
 export const app = new Hono<SessionEnv<StorageData>>().use(
   useSessionStorage({
     delete(sid) {
-      storage.remove(sid)
+      return storage.remove(sid)
     },
     get(sid) {
       return storage.get(sid)
     },
     set(sid, data) {
-      storage.set(sid, data)
+      return storage.set(sid, data)
     },
   }),
   useSession({ secret })

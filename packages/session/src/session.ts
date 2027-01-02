@@ -168,7 +168,7 @@ export function getSession<Data extends SessionData>({
             // Remove the session data from storage when refresh returns null
             const sid = cookieResult?.expired?.payload.sid
             if (!refreshed && typeof sid === 'string') {
-              storage?.delete(sid)
+              await storage?.delete(sid)
             }
           }
         } finally {
@@ -208,16 +208,19 @@ export function getSession<Data extends SessionData>({
       } else {
         const oldPayload =
           destroyed?.payload ?? cookieResult?.expired?.payload ?? cookieResult?.payload
-        session = createSession(updateFn(null), oldPayload)
+        session = await createSession(updateFn(null), oldPayload)
         onCreate?.(session.data)
       }
     },
   }
 
-  function createSession(data: Data, oldPayload?: cookies.CookiePayload): UpdateSession<Data> {
+  async function createSession(
+    data: Data,
+    oldPayload?: cookies.CookiePayload
+  ): Promise<UpdateSession<Data>> {
     // Remove the old session data from storage if it exists
     if (typeof oldPayload?.sid === 'string') {
-      storage?.delete(oldPayload.sid)
+      await storage?.delete(oldPayload.sid)
     }
 
     return updateSession(data)
@@ -277,7 +280,7 @@ export function getSession<Data extends SessionData>({
   async function persistSession(): Promise<void> {
     if (session?.action === 'update') {
       if (session.payload.sid && session.data) {
-        storage?.set(session.payload.sid, session.data)
+        await storage?.set(session.payload.sid, session.data)
       }
 
       if (!storage || session.payload.exp === undefined) {
@@ -287,11 +290,12 @@ export function getSession<Data extends SessionData>({
     }
 
     if (session?.action === 'destroy') {
-      if (session.payload?.sid) {
-        storage?.delete(session.payload.sid)
-      }
-
+      // Delete the cookie first, so the client is logged out even when the storage fails
       cookie.delete()
+
+      if (session.payload?.sid) {
+        await storage?.delete(session.payload.sid)
+      }
     }
   }
 
