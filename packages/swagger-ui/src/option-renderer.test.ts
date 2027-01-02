@@ -228,6 +228,17 @@ describe('SwaggerUIOption Rendering', () => {
       `parameterMacro: (parameter) => parameter,url: "${baseUrl}"`,
     ],
     [
+      'urls.primaryName',
+      {
+        urls: [
+          { name: 'v1', url: '/v1/doc' },
+          { name: 'v2', url: '/v2/doc' },
+        ],
+        'urls.primaryName': 'v2',
+      },
+      `urls: [{"name":"v1","url":"/v1/doc"},{"name":"v2","url":"/v2/doc"}],'urls.primaryName': "v2"`,
+    ],
+    [
       'filters out properties not in RENDER_TYPE_MAP',
       { url: baseUrl, title: 'My API', customProperty: 'value' } as DistSwaggerUIOptions & {
         title: string

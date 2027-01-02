@@ -157,6 +157,7 @@ such as:
 
 - `url` (string, optional): The URL pointing to the OpenAPI definition (v2 or v3) that describes the API.
 - `urls` (array, optional): An array of OpenAPI definitions (v2 or v3) that describe the APIs. Each definition must have a `name` and `url`.
+- `urls.primaryName` (string, optional): The `name` of the definition in `urls` to show first. Defaults to the first one.
 - `presets` (array, optional): An array of presets to use for Swagger UI.
 - `plugins` (array, optional): An array of plugins to use for Swagger UI.
 
