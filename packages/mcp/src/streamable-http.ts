@@ -515,6 +515,23 @@ export class StreamableHTTPTransport implements Transport {
       }
 
       if (hasRequests) {
+        // Responses are routed by request ID, so a reused ID would take over a pending request
+        const ids = messages.filter(isJSONRPCRequest).map(({ id }) => id)
+        const isPending = (id: RequestId) =>
+          this.#streamMapping.has(this.#requestToStreamMapping.get(id) ?? '')
+        if (new Set(ids).size !== ids.length || ids.some(isPending)) {
+          throw new HTTPException(400, {
+            res: Response.json({
+              jsonrpc: '2.0',
+              error: {
+                code: ErrorCode.InvalidRequest,
+                message: 'Invalid Request: Request ID is already in use',
+              },
+              id: null,
+            }),
+          })
+        }
+
         // The default behavior is to use SSE streaming
         // but in some cases server will return JSON responses
         const streamId = crypto.randomUUID()
