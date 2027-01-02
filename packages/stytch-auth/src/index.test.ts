@@ -430,6 +430,42 @@ describe('Consumer', () => {
       expect(response.status).toBe(401)
     })
 
+    it('uses onError return value when provided', async () => {
+      oauthMock.introspectTokenLocal.mockRejectedValue(new Error('Invalid token'))
+
+      const app = new Hono()
+      app.use(
+        '*',
+        Consumer.authenticateOAuthToken({
+          onError: (c) => c.json({ error: 'invalid_token' }, 403),
+        })
+      )
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer invalid_token' },
+      })
+      const response = await app.request(req)
+
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ error: 'invalid_token' })
+    })
+
+    it('returns 401 when an async onError returns nothing', async () => {
+      oauthMock.introspectTokenLocal.mockRejectedValue(new Error('Invalid token'))
+
+      const app = new Hono()
+      app.use('*', Consumer.authenticateOAuthToken({ onError: async () => {} }))
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer invalid_token' },
+      })
+      const response = await app.request(req)
+
+      expect(response.status).toBe(401)
+    })
+
     it('demonstrates using onError to set WWW-Authenticate header', async () => {
       const app = new Hono()
       app.use(
@@ -951,6 +987,42 @@ describe('B2B', () => {
       const response = await app.request(req)
 
       expect(mockOnError).toHaveBeenCalled()
+      expect(response.status).toBe(401)
+    })
+
+    it('uses onError return value when provided', async () => {
+      b2bIdpMock.introspectTokenLocal.mockRejectedValue(new Error('Invalid token'))
+
+      const app = new Hono()
+      app.use(
+        '*',
+        B2B.authenticateOAuthToken({
+          onError: (c) => c.json({ error: 'invalid_token' }, 403),
+        })
+      )
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer invalid_token' },
+      })
+      const response = await app.request(req)
+
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ error: 'invalid_token' })
+    })
+
+    it('returns 401 when an async onError returns nothing', async () => {
+      b2bIdpMock.introspectTokenLocal.mockRejectedValue(new Error('Invalid token'))
+
+      const app = new Hono()
+      app.use('*', B2B.authenticateOAuthToken({ onError: async () => {} }))
+      app.get('/', (c) => c.json({ ok: true }))
+
+      const req = new Request('http://localhost/', {
+        headers: { Authorization: 'Bearer invalid_token' },
+      })
+      const response = await app.request(req)
+
       expect(response.status).toBe(401)
     })
 

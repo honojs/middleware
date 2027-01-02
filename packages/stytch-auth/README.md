@@ -232,7 +232,7 @@ app.get('/org-settings', (c) => {
 ```ts
 {
   getCredential?: (c: Context) => { access_token: string },
-  onError?: (c: Context, error: Error) => void
+  onError?: (c: Context, error: Error) => Response | void | Promise<Response | void>
 }
 ```
 
