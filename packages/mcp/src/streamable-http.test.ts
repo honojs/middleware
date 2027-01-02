@@ -3014,3 +3014,28 @@ async function createTestServerWithDnsProtection(config: {
     mcpServer,
   }
 }
+
+describe('close() with a pending JSON response', () => {
+  it('answers the request with an error instead of leaving it waiting', async () => {
+    const transport = new StreamableHTTPTransport({ enableJsonResponse: true })
+    const received = new Promise((resolve) => {
+      transport.onmessage = resolve
+    })
+    const app = new Hono().post('/mcp', (c) => transport.handleRequest(c))
+
+    const pending = app.request('/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    })
+    await received
+    await transport.close()
+
+    const response = await pending
+    expect(await response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      error: { code: -32000, message: 'Connection closed' },
+    })
+  })
+})

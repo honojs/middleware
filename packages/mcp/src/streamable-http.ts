@@ -737,8 +737,23 @@ export class StreamableHTTPTransport implements Transport {
   async close(): Promise<void> {
     // Close all SSE connections
 
-    for (const { stream } of this.#streamMapping.values()) {
+    for (const [streamId, { ctx, stream }] of this.#streamMapping) {
       stream?.abort()
+
+      // A JSON response has no stream to abort, so answer its requests or they wait forever
+      if (ctx.json) {
+        const responses = Array.from(this.#requestToStreamMapping)
+          .filter(([, id]) => id === streamId)
+          .map(
+            ([id]) =>
+              this.#requestResponseMap.get(id) ?? {
+                jsonrpc: '2.0',
+                id,
+                error: { code: ErrorCode.ConnectionClosed, message: 'Connection closed' },
+              }
+          )
+        ctx.json(responses.length === 1 ? responses[0] : responses)
+      }
     }
 
     this.#streamMapping.clear()
