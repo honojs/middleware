@@ -27,6 +27,7 @@ import {
 import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { SSEStreamingApi } from 'hono/streaming'
+import { isJsonContentType } from './auth/helpers/utils'
 import { streamSSE } from './streaming'
 
 // Same limit as the official MCP TypeScript SDK
@@ -408,8 +409,7 @@ export class StreamableHTTPTransport implements Transport {
         })
       }
 
-      const ct = ctx.req.header('Content-Type')
-      if (!ct?.includes('application/json')) {
+      if (!isJsonContentType(ctx.req.header('Content-Type'))) {
         throw new HTTPException(415, {
           res: Response.json({
             jsonrpc: '2.0',
