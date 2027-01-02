@@ -2330,7 +2330,11 @@ describe('StreamableHTTPServerTransport in stateless mode', () => {
     const sessionId = initResponse.headers.get('mcp-session-id') ?? ''
 
     const response1 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
-    const response2 = await sendPostRequest(result.server, TEST_MESSAGES.toolsList, sessionId)
+    const response2 = await sendPostRequest(
+      result.server,
+      { ...TEST_MESSAGES.toolsList, id: 'tools-2' },
+      sessionId
+    )
     expect(response1.status).toBe(200)
     expect(response2.status).toBe(200)
   })
@@ -3014,3 +3018,68 @@ async function createTestServerWithDnsProtection(config: {
     mcpServer,
   }
 }
+
+describe('duplicate request IDs', () => {
+  const call = { jsonrpc: '2.0' as const, id: 1, method: 'tools/list' }
+  const setup = () => {
+    const transport = new StreamableHTTPTransport({ enableJsonResponse: true })
+    const onmessage = vi.fn()
+    transport.onmessage = onmessage
+    const app = new Hono().post('/mcp', (c) => transport.handleRequest(c))
+    const post = async (body: unknown) =>
+      app.request('/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+      })
+    return { onmessage, post }
+  }
+
+  it('rejects a batch that repeats an ID', async () => {
+    const { onmessage, post } = setup()
+
+    const response = await post([call, call])
+
+    expect(response.status).toBe(400)
+    expect(onmessage).not.toHaveBeenCalled()
+  })
+
+  it('rejects the ID of a pending request and still answers the first one', async () => {
+    const transport = new StreamableHTTPTransport({
+      sessionIdGenerator: () => 'session',
+      enableJsonResponse: true,
+    })
+    const onmessage = vi.fn((message: any) => {
+      if (message.method === 'initialize') {
+        void transport.send({ jsonrpc: '2.0', id: message.id, result: {} })
+      }
+    })
+    transport.onmessage = onmessage
+    const app = new Hono().post('/mcp', (c) => transport.handleRequest(c))
+    const post = async (body: unknown) =>
+      app.request('/mcp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'mcp-session-id': 'session',
+        },
+        body: JSON.stringify(body),
+      })
+    const params = {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    }
+    await post({ jsonrpc: '2.0', id: 'init', method: 'initialize', params })
+
+    const first = post(call)
+    await vi.waitFor(() => {
+      expect(onmessage).toHaveBeenCalledTimes(2)
+    })
+    expect((await post(call)).status).toBe(400)
+
+    await transport.send({ jsonrpc: '2.0', id: 1, result: { ok: true } })
+    expect(await (await first).json()).toEqual({ jsonrpc: '2.0', id: 1, result: { ok: true } })
+  })
+})
